@@ -1,11 +1,13 @@
+import type { Tackle } from '../src/sim/tackle.ts';
+import type { Lure } from '../src/sim/lures.ts';
 import { LURES } from '../src/sim/lures.ts';
 import type { Pond } from '../src/sim/pond.ts';
 import { DT, Game, type Input, type Stand } from '../src/sim/game.ts';
 
 import type { Pole } from '../src/sim/pole.ts';
-/** Vist met de vaste stok tot er een vis geland of verspeeld is; geeft de tijd in seconden. */
+/** Let op de spanning en tilt geen vis van meer dan ruim een kilo op. Vist met de vaste stok tot er een vis geland of verspeeld is; geeft de tijd in seconden. */
 export function whip(g: Pole, react = 0.45, careful = true): number {
-  let t = 0; while (g.phase !== 'einde' && t < 400) { t += DT; if (g.phase === 'klaar') g.cast(0.7, 0); const up = g.phase === 'aanbeet' ? g.phaseTime > react + (g.species === 'brasem' ? 0.6 : 0) : g.phase === 'dril' ? !careful || g.tension < 6.5 : g.phase === 'binnenvissen' && g.bare; g.step({ reel: false, rodUp: up, drag: 0 }, DT); } return t;
+  let t = 0; while (g.phase !== 'einde' && t < 400) { t += DT; if (g.phase === 'klaar') g.cast(0.7, 0); const up = g.phase === 'aanbeet' ? g.phaseTime > react + (g.species === 'brasem' ? 0.6 : 0) : g.phase === 'dril' ? !careful || (g.tension < g.tackle.breakN * 0.48 && !(g.pos.y < -0.15 && g.fish.mass > 1.2)) : g.phase === 'binnenvissen' && g.bare; g.step({ reel: false, rodUp: up, drag: 0 }, DT); } return t;
 }
 export type Bot = (g: Game) => Input;
 /** Werpt voorbij de planten en vist stop-and-go. */
@@ -18,7 +20,7 @@ export const brute: Bot = () => ({ reel: true, rodUp: false, drag: 55 });
 export const lazy: Bot = () => ({ reel: false, rodUp: false, drag: 1.5 });
 
 export function play(seed: number, bot: Bot, max = 400, power = 0.92, bait = LURES[0]) { return run(new Game(seed, bait), bot, max, power, 0); }
-export function playFrom(seed: number, bot: Bot, pond: Pond, stand: Stand, aim: number, power: number) { return run(new Game(seed, LURES[0], pond, stand), bot, 400, power, aim); }
+export function playFrom(seed: number, bot: Bot, pond: Pond, stand: Stand, aim: number, power: number, bait: Lure = LURES[0], tackle?: Tackle, flow = 0) { const g = new Game(seed, bait, pond, stand, tackle); g.flow = flow; return run(g, bot, 400, power, aim); }
 function run(g: Game, bot: Bot, max: number, power: number, aim: number) {
   g.cast(power, aim);
   while (g.phase !== 'einde' && g.time < max) {

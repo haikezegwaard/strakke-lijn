@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Boat } from '../src/sim/boat.ts';
-import { Pond, shore } from '../src/sim/pond.ts';
+import { BANK, Pond, shore } from '../src/sim/pond.ts';
 import { brute, good, lazy, play, playFrom, type Bot } from './bots.ts';
 import { BAITCASTER, dragForce, tensionFor, SPINNING } from '../src/sim/tackle.ts';
 import { DT, Game } from '../src/sim/game.ts';
@@ -91,4 +91,9 @@ test('baitcaster: duim remt de worp, te laat geeft een pruik', () => {
 test('snoek is actiever bij bewolking dan in de felle zon', () => {
   const bites = (sky: 'zon' | 'goud' | 'grijs') => { let n = 0; for (const s of SEEDS) { const g = new Game(s); g.sky = sky; g.cast(0.92, 0); while (g.phase !== 'einde' && g.phase !== 'aanbeet' && g.time < 120) g.step({ reel: g.time % 2.6 < 1.7, rodUp: false, drag: 11 }); if (g.phase === 'aanbeet') n++; } return n / SEEDS.length; };
   const [z, m, b] = [bites('zon'), bites('goud'), bites('grijs')]; console.log('aanbeten zon/goud/grijs:', z.toFixed(2), m.toFixed(2), b.toFixed(2)); assert.ok(b > m && m > z); assert.ok(z > 0.12, 'zon moet leuk blijven');
+});
+
+test('in het riet geworpen loopt je aas soms vast; rustig wippen redt het vaker', () => {
+  const run = (lift: boolean, bait = LURES[0]) => { let stuck = 0, gone = 0; for (let s = 1; s <= 400; s++) { const g = new Game(s, bait, new Pond(s), { x: BANK.x, z: BANK.z + 8, boat: true }); g.cast(1, Math.PI / 2 + 0.25); while (g.phase === 'vlucht') g.step({ reel: false, rodUp: false, drag: 11 }); if (!g.stuck) continue; stuck++; for (let i = 0; i < 240 * 6 && g.stuck; i++) g.step({ reel: !lift, rodUp: lift, drag: 11 }); if (g.result?.cause === 'kwijt') gone++; } return [stuck, gone]; };
+  const [a, x] = run(true), [b, y] = run(false); console.log('vast/kwijt wippen', a, x, 'inhalen', b, y); assert.ok(a > 60 && a < 320); assert.ok(x / a < y / b - 0.1); assert.equal(run(true, LURES.find(l => l.id === 'kikker')!)[0], 0);
 });

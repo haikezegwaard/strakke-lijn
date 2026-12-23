@@ -2,12 +2,14 @@ import { DT, Game, kg, type Cause, type Stand } from '../sim/game.ts';
 import { ALL_BAIT, BAITS, LURES, isBait, type Lure } from '../sim/lures.ts';
 import { Pole } from '../sim/pole.ts';
 import { isPole, RODS, type RodId } from '../sim/tackle.ts';
-import { NAMES } from '../sim/white.ts';
-import { ITEMS, LEVELS, blocked, buy, has, levelOf, openPlaces, openQuests, QUESTS, revive, rodsOf, settle, start as newCareer, stockOf, tackleOf, type Career, type Item, type News } from '../sim/career.ts';
+import { NAMES, type SpeciesId } from '../sim/white.ts';
+import { LEGENDS, LEGEND_STEP, MEDALS, SIZES, challenge, chance, gradeOf, legendFor, legendPike } from '../sim/rewards.ts';
+import { BOARDS, boardOpen, connect, join, joined, leave, report, top, type BoardId } from './board.ts';
+import { ITEMS, LEVELS, blocked, buy, goals, has, relief, spend, todays, levelOf, openPlaces, openQuests, QUESTS, revive, rodsOf, settle, start as newCareer, stockOf, tackleOf, type Career, type Item, type News, type StockId } from '../sim/career.ts';
 import { BANK, Pond, depth, place, setPlace, shore } from '../sim/pond.ts';
 import { PLACES, type PlaceId } from '../sim/places.ts';
 import { Boat } from '../sim/boat.ts';
-import { clamp } from '../sim/rng.ts';
+import { Rng, clamp } from '../sim/rng.ts';
 import { Gaze } from './gaze.ts';
 import { View, type Product } from './view.ts';
 import { drawing } from './art.ts';
@@ -19,7 +21,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const cv = $<HTMLCanvasElement>('view'), drag = $<HTMLInputElement>('drag');
 const HEAD: Record<Cause, string> = {
   geland: 'Geland!', lijnbreuk: 'Lijnbreuk', slap: 'Los geschud', uitgescheurd: 'Haak uitgescheurd',
-  plant: 'Stuk op de planten', doorgebeten: 'Doorgebeten', 'te-laat': 'Te laat', 'geen-interesse': 'Geen beet', geweigerd: 'Hij draaide af',
+  plant: 'Stuk op de planten', doorgebeten: 'Doorgebeten', 'te-laat': 'Te laat', 'geen-interesse': 'Geen beet', geweigerd: 'Hij draaide af', kwijt: 'Aas kwijt',
 };
 interface Hot { snapshot?(f: () => unknown): void; ready?(f: (d: { career?: unknown }) => void): void }
 const hot = (globalThis as unknown as { claude?: { hot?: Hot } }).claude?.hot;
@@ -29,20 +31,25 @@ const seed = () => Math.floor(Math.random() * 2 ** 31);
 const KEY = 'strakke-lijn';
 const load0 = (): Career => { try { return revive(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return newCareer(); } };
 let career = load0();
-function keep(c: Career) { career = c; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* alleen deze sessie */ } startCards(); }
+function keep(c: Career) { career = c; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* alleen deze sessie */ } startCards(); report(c); }
 const ROD: Record<RodId, string> = { bamboe: 'Bamboe stok', carbon: 'Carbon stok', werphengel: 'Werphengel', baitcaster: 'Baitcaster' };
 /** Je begint met je beste hengel en het gratis aas dat erbij hoort. */
 let rod: RodId = rodsOf(career).at(-1)!;
-const standard = (): Lure => (isPole(rod) ? BAITS[0] : LURES[0]), fits = (l: Lure) => isBait(l.id) === isPole(rod);
+const fits = (l: Lure) => isBait(l.id) === isPole(rod) && (!l.heavy || rod === 'baitcaster');
+/** Eerste aas dat je hebt en dat bij je hengel past. Heb je geen kunstaas meer, dan pak je de vaste stok. */
+function standard(): Lure {
+  const l = ALL_BAIT.find(l => fits(l) && stockOf(career, l.id)); if (l) return l;
+  if (!isPole(rod)) { rod = rodsOf(career).filter(isPole).at(-1)!; return standard(); } return BAITS[0];
+}
 let view: View | null = null, bait = standard();
 /** Foto's van de echte 3D-modellen, gemaakt tijdens het laden. */
-const SHOTS: [Product, number, number][] = [['spinner', 220, 160], ['lepel', 220, 160], ['plug', 220, 160], ['shad', 220, 160], ['staal', 220, 160], ['lijn', 220, 160], ['molen', 280, 200], ['boot', 320, 220], ['anker', 220, 160], ['diepte', 220, 160], ['riem', 260, 120], ['snoek', 640, 180],
+const SHOTS: [Product, number, number][] = [['spinner', 220, 160], ['lepel', 220, 160], ['plug', 220, 160], ['shad', 220, 160], ['staal', 220, 160], ['lijn', 220, 160], ['kikker', 220, 160], ['jerk', 220, 160], ['brood', 220, 160], ['doosje', 220, 160], ['broodje', 220, 160], ['lokvoer', 220, 160], ['elastiek', 220, 160], ['schepnet', 220, 160], ['bril', 220, 160], ['molen', 280, 200], ['boot', 320, 220], ['anker', 220, 160], ['diepte', 220, 160], ['riem', 260, 120], ['snoek', 640, 180],
   ['maden', 220, 160], ['mais', 220, 160], ['worm', 220, 160], ['blik', 220, 160], ['bakje', 220, 160], ['werphengel', 320, 160], ['baitcaster', 320, 160], ['carbon', 320, 160], ['bamboe', 320, 160], ['blankvoorn', 400, 160], ['rietvoorn', 400, 170], ['baars', 400, 170], ['brasem', 400, 210]];
 /** Wat er op de plank ligt: het aas in zijn verpakking. */
-const goods = (id: string): Product => (id === 'mais' ? 'blik' : id === 'worm' ? 'bakje' : (id as Product));
+const goods = (id: string): Product => (({ mais: 'blik', worm: 'bakje', maden: 'doosje', brood: 'broodje' } as Record<string, Product>)[id] ?? (id as Product));
 const photos: Partial<Record<Product, string>> = {};
 function photo(id: Product): HTMLImageElement { const i = document.createElement('img'); i.alt = ''; i.dataset.ph = id; if (photos[id]) i.src = photos[id]!; return i; }
-const priceOf = (id: string) => ITEMS.find(i => i.id === id || i.lure === id)?.price ?? 0;
+const priceOf = (id: string) => ITEMS.find(i => i.id === id)?.price ?? 0;
 // Sfeer: het weer wisselt vanzelf, of blijft staan op wat je kiest; elke keer een andere stek
 interface Mood { last?: SceneId; pick?: SceneId | null; quiet?: boolean; place?: PlaceId }
 const MOOD = 'strakke-sfeer', isScene = (x: unknown): x is SceneId => SCENES.some(s => s.id === x);
@@ -53,7 +60,18 @@ let seen = PLACES.findIndex(p => p.id === place.id), moving = false;
 let pond = new Pond(seed()), boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35); const stand: Stand = { x: BANK.x, z: BANK.z, boat: false };
 /** Afstelling van de vaste stok: meters tussen dobber en haak. */
 let deep = 0.8, slipN = 11;
-function rig(): Game { if (rod === 'werphengel' || rod === 'baitcaster') return new Game(seed(), bait, pond, stand, tackleOf(career, rod)); const p = new Pole(seed(), bait, pond, stand, rod); deep = Math.min(deep, rod === 'carbon' ? 2.6 : 2); p.deep = deep; return p; }
+/** Lokvoer op je stek: seconden dat het nog werkt. */
+let feed = 0;
+/** Zwemt er bij dit weer en dit aas een legende langs? De kans groeit elke keer dat het niet zo is. */
+const rare = () => legendFor(career.legends, place.id, view?.scene.id ?? 'goud', bait.id);
+function rig(): Game {
+  let g: Game; for (let i = pond.fish.length; i--;) if (LEGENDS.some(l => l.fish === 'snoek' && l.cm === pond.fish[i].pike.length)) pond.fish.splice(i, 1); /* een legende blijft niet hangen */ pond.luck = Math.min(1.5, career.dry.big * 0.08);
+  if (rod === 'werphengel' || rod === 'baitcaster') g = new Game(seed(), bait, pond, stand, tackleOf(career, rod));
+  else { const p = new Pole(seed(), bait, pond, stand, rod, { elastic: has(career, 'elastiek'), net: has(career, 'schepnet') }); deep = Math.min(deep, rod === 'carbon' ? 2.6 : 2); p.deep = deep; p.chum = feed; g = p; }
+  g.flow = challenge(career.skill, levelOf(career)); const l = rare(); // zelfde stand, zelfde worp: van aas wisselen helpt niet
+  if (l && new Rng(career.total * 7919 + career.lost * 104729 + career.dry.legend * 31 + 5).next() < chance(LEGEND_STEP, career.dry.legend)) g.legend = { id: l.id, pike: legendPike(l), species: l.fish };
+  return g;
+}
 const saveMood = () => { try { localStorage.setItem(MOOD, JSON.stringify(mood)); } catch { /* alleen deze sessie */ } };
 const opening = (): SceneId => { if (mood.pick) return mood.pick; const o = (['goud', 'mist', 'zon', 'wolken', 'avond'] as SceneId[]).filter(s => s !== mood.last); return mood.last ? o[Math.floor(Math.random() * o.length)] : 'goud'; };
 /** Seconden tot het volgende weer, en hoelang het beeld al stilstaat. */
@@ -67,6 +85,7 @@ function dissolve() {
 }
 /** Reist naar een andere stek; het oude beeld blijft staan tot het nieuwe landschap klaar is. */
 function travel(id: PlaceId) {
+  feed = 0;
   if (id === place.id || moving || !view) return; veil.width = cv.width; veil.height = cv.height; veil.getContext('2d')?.drawImage(cv, 0, 0); veil.style.transition = 'none'; veil.style.opacity = '1';
   setPlace(id); mood.place = id; saveMood(); pond = new Pond(seed()); boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35); stand.boat = false; sail = false; look = 0; seat(); gaze.reset(); view.relocate(); moving = true; turnIn = Math.max(turnIn, 90); fresh();
 }
@@ -92,7 +111,7 @@ const overWater = () => shore(stand.x + Math.sin(look) * 6, stand.z + Math.cos(l
 
 function seat() { if (stand.boat) { stand.x = boat.x - Math.sin(boat.yaw) * 0.35; stand.z = boat.z - Math.cos(boat.yaw) * 0.35; } else { stand.x = BANK.x; stand.z = BANK.z; } }
 function release() { for (const k of Object.keys(held) as Hold[]) held[k] = false; charging = false; document.querySelectorAll('button.on').forEach(b => b.classList.remove('on')); }
-function fresh() { if (view?.mat) cv.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' }); view?.fit(has(career, 'molen'), has(career, 'lijn')); if (!rodsOf(career).includes(rod)) rod = rodsOf(career).at(-1)!; if (!stockOf(career, bait.id) || !fits(bait)) bait = standard(); game = rig(); showLures(); showDrag(); wasPhase = game.phase; charge = 0; view?.reset(); release(); }
+function fresh() { career = relief(career); if (view) view.shaded = has(career, 'bril'); if (view?.mat) cv.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' }); view?.fit(has(career, 'molen'), has(career, 'lijn')); if (!rodsOf(career).includes(rod)) rod = rodsOf(career).at(-1)!; if (!stockOf(career, bait.id) || !fits(bait)) bait = standard(); game = rig(); showLures(); showDrag(); wasPhase = game.phase; charge = 0; view?.reset(); release(); }
 /** Kies kant of boot. De boot ligt vlak bij de visplek afgemeerd en blijft liggen waar je hem achterlaat. */
 function go(toBoat: boolean) {
   tray = false;
@@ -106,7 +125,7 @@ function press(k: Hold, down: boolean, el: HTMLElement) {
   if (down) wake();
   el.classList.toggle('on', down);
   if (k === 'reel' && game.phase === 'klaar') {
-    if (view?.throwing || (down && !overWater())) return;
+    if (view?.throwing || (down && !overWater())) return; if (!charging && !stockOf(career, bait.id)) { if (!down) setTimeout(() => shop('winkel', 'maden'), 60); return; }
     if (down) { charging = true; charge = 0; }
     else if (charging) {
       const p = Math.max(charge, 0.12), g = game; charging = false; swish(p);
@@ -125,7 +144,7 @@ for (const [id, k] of Object.entries(HOLD)) {
 }
 const keyFor = (key: string): Hold | null => sail ? ({ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'ahead' } as Record<string, Hold>)[key] ?? null : ({ ' ': 'reel', ArrowUp: 'rod' } as Record<string, Hold>)[key] ?? null;
 addEventListener('keydown', e => {
-  if (e.target instanceof HTMLInputElement && e.target.id === 'pname') return;
+  if (e.target instanceof HTMLInputElement && (e.target.id === 'pname' || e.target.id === 'bname')) return;
   if (!$('shop').hidden) { if (e.key === 'Escape') closeShop(); return; }
   if (!playing || !$('end').hidden || (e.key === ' ' && e.target instanceof HTMLButtonElement && e.target.id !== 'reel')) return;
   const k = keyFor(e.key); if (k) { e.preventDefault(); if (!e.repeat) press(k, true, $(k)); return; }
@@ -152,15 +171,24 @@ for (const l of ALL_BAIT) {
   const b = document.createElement('button'); b.id = `aas-${l.id}`; b.append(photo(l.id), document.createElement('em'));
   b.addEventListener('click', () => { if (!stockOf(career, l.id)) { shop('winkel', l.id); return; } bait = l; tray = false; change(); }); $(isBait(l.id) ? 'baits' : 'casts').append(b);
 }
+{ // Lokvoer: gooi een bal bij je stek
+  const b = document.createElement('button'); b.id = 'voer'; b.append(photo('lokvoer'), document.createElement('em')); $('baits').append(b);
+  b.addEventListener('click', () => {
+    if (!stockOf(career, 'lokvoer')) { shop('winkel', 'lokvoer'); return; } const p = stok(); if (!p || p.phase !== 'klaar') return;
+    keep(spend(career, 'lokvoer')); feed = p.chum = Math.min(p.chum, 60) + 180; tray = false; showLures(); const d = p.far * 0.8, x = stand.x + Math.sin(look) * d, z = stand.z + Math.cos(look) * d;
+    note('Je voer ligt erin: een paar minuten meer beet', 5); setTimeout(() => { view?.splash(x, z, 0.8); splash(0.5); }, 350);
+  });
+}
 $('bait').addEventListener('click', () => { tray = !tray; click(); });
 function showLures() {
   const art = photos[bait.id]; if (art) $<HTMLImageElement>('baitart').src = art; $('bait').setAttribute('aria-label', `Aas: ${bait.name}. Tik om te wisselen`);
   const mine = rodsOf(career); show('rods', mine.length > 1); for (const r of RODS) { show(`hengel-${r}`, mine.includes(r)); $(`hengel-${r}`).setAttribute('aria-pressed', String(r === rod)); } show('baits', isPole(rod)); show('casts', !isPole(rod));
   for (const l of ALL_BAIT) {
-    const n = stockOf(career, l.id), b = $(`aas-${l.id}`), e = b.querySelector('em')!; b.setAttribute('aria-pressed', String(l === bait)); b.classList.toggle('none', !n);
-    b.setAttribute('aria-label', n ? `${l.name}, ${n === Infinity ? 'altijd gratis' : `${n} in je koffer`}` : `${l.name}, te koop voor ${priceOf(l.id)} euro`);
-    e.textContent = n && n !== Infinity ? String(n) : '';
+    const n = stockOf(career, l.id), b = $(`aas-${l.id}`), it = ITEMS.find(i => i.id === l.id)!; b.hidden = !n && (levelOf(career) < it.level || !!(it.needs && !has(career, it.needs))) || !!l.heavy && rod !== 'baitcaster'; const e = b.querySelector('em')!; b.setAttribute('aria-pressed', String(l === bait)); b.classList.toggle('none', !n);
+    b.setAttribute('aria-label', n ? `${l.name}, ${`${n} over`}` : `${l.name}, te koop voor ${priceOf(l.id)} euro`);
+    e.textContent = n ? String(n) : '';
   }
+  { const n = stockOf(career, 'lokvoer'), b = $('voer'); b.classList.toggle('none', !n); b.querySelector('em')!.textContent = n ? String(n) : ''; b.setAttribute('aria-label', n ? `Lokvoer gooien, ${n} over` : `Lokvoer, te koop voor ${priceOf('lokvoer')} euro`); text('baitn', stockOf(career, bait.id) < 6 ? String(stockOf(career, bait.id)) : ''); }
 }
 /** De knop regelt de slip van de molen, of bij de stok hoe diep het aas hangt. */
 function setKnob() { if (game.pole) { deep = drag.valueAsNumber / 100; const p = stok(); if (p) p.deep = deep; } else slipN = drag.valueAsNumber; showDrag(); }
@@ -197,9 +225,13 @@ $('bank').addEventListener('click', () => { wake(); go(false); });
 $('boat').addEventListener('click', () => { wake(); go(true); });
 $('money').addEventListener('click', () => shop('winkel')); $('spend').addEventListener('click', () => shop('winkel')); $('close').addEventListener('click', closeShop);
 
+/** Kort bericht boven de knoppen. */
+let told = '', toldFor = 0; const note = (t: string, s = 4) => { told = t; toldFor = s; };
 let earlySeen = 0, earlyAt = 0;
 function say(): string {
   const g = game;
+  if (toldFor > 0) return told;
+  if (g.stuck > 0) return `Je aas zit vast in ${g.snag === 'riet' ? 'het riet' : 'de planten'}: ${g.pole ? 'wip het los met je hengel' : 'wip het los, trek niet te hard'}`;
   if (sail) return boat.anchor ? 'Het anker ligt uit: haal het eerst op' : boat.speed < 0.15 && !held.ahead ? aimed ? 'Roei naar een stek en laat je het laatste stuk drijven' : 'Sleep om rond te kijken' : '';
   if (g.phase === 'klaar') return view?.throwing ? '' : charging ? (career.total < 3 ? game.pole ? 'Langer vasthouden is verder' : 'Loslaten om te werpen' : '') : !overWater() ? 'Draai naar het water' : tray ? `${ROD[rod]}, ${bait.name.toLowerCase()}` : hint > 0 && career.total > 2 ? game.pole ? poleTip(game.sky, place.fish) : FEED[game.sky].cast : aimed || career.total > 2 ? '' : 'Sleep om te richten';
   if (g instanceof Pole) {
@@ -236,11 +268,15 @@ function say(): string {
 
 function ended() {
   const r = game.result; if (!r) return; const won = r.cause === 'geland', cm = Math.round(r.length);
-  text('head', won ? NAMES[r.species] : HEAD[r.cause]); text('tip', won ? '' : r.tip); show('tip', !won); show('size', won);
-  const { career: next, news } = settle(career, { result: r, rod, lure: bait.id, boat: stand.boat, day: today() }); keep(next); showLures();
+  const L = LEGENDS.find(l => l.id === r.legend); text('head', won ? L?.name ?? NAMES[r.species] : r.cause === 'kwijt' ? `Kwijt in ${game.snag === 'riet' ? 'het riet' : 'de planten'}` : HEAD[r.cause]); text('tip', won ? '' : r.tip); show('tip', !won); show('size', won);
+  const near = rare(), { career: next, news } = settle(career, { result: r, rod, lure: bait.id, boat: stand.boat, day: today(), place: place.id });
+  if (near) next.dry = { ...next.dry, legend: r.legend && r.time ? 0 : next.dry.legend + 1 }; keep(next); showLures();
   if (won) $('size').replaceChildren(`${cm} cm`, el('small', weight(r.mass)));
-  const line = (n: News) => el('li', '', n.kind, el('span', n.kind === 'level' ? `${n.text}, er is meer te koop` : n.text), ...('amount' in n ? [sum(n.amount, '+')] : []));
-  $('log').replaceChildren(...news.map(line)); $('log').hidden = !news.length; if (won) setTimeout(coin, 380);
+  // Eerst wat telt; bij een grote vangst vat de laatste regel de rest samen
+  const RANK: Partial<Record<News['kind'], number>> = { pay: 0, lost: 1, legend: 2, up: 3, place: 4, record: 5, medal: 6, daily: 7, quest: 7, gift: 8, find: 8, count: 9, first: 9 }, list = [...news].sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9)), head = list.slice(0, list.length > 6 ? 5 : 6), rest = list.slice(head.length), more = rest.reduce((t, n) => t + ('amount' in n ? n.amount : 0), 0);
+  const line = (n: News, i: number) => { const e = el('li', '', n.kind, el('span', n.text), ...('amount' in n && n.amount ? [sum(n.amount, '+')] : [])); e.style.animationDelay = `${0.25 + i * 0.22}s`; return e; };
+  $('log').replaceChildren(...head.map(line)); if (rest.length) { const e = el('li', '', '', el('span', `En nog ${rest.length} beloningen`), ...(more ? [sum(more, '+')] : [])); e.style.animationDelay = `${0.25 + head.length * 0.22}s`; $('log').append(e); }
+  $('log').hidden = !news.length; if (won) setTimeout(coin, 380);
   onEnd = false; $('end').hidden = false; $('told').scrollTop = 0;
 }
 
@@ -276,11 +312,11 @@ function showShop() {
 }
 function counter() {
   for (const i of ITEMS) {
-    const b = $(`plank-${i.id}`), e = b.querySelector('em')!, n = i.lure ? stockOf(career, i.lure) : 0, own = !i.lure && has(career, i.id), far = !own && (levelOf(career) < i.level || !!(i.needs && !has(career, i.needs)));
+    const b = $(`plank-${i.id}`), e = b.querySelector('em')!, n = i.pack ? stockOf(career, i.id as StockId) : 0, own = !i.pack && has(career, i.id), far = !own && (levelOf(career) < i.level || !!(i.needs && !has(career, i.needs)));
     b.setAttribute('aria-pressed', String(i === item)); b.classList.toggle('far', far); b.setAttribute('aria-label', `${i.name}, ${own ? 'in bezit' : `${i.price} euro`}`); e.hidden = !(n || own || far); e.replaceChildren(own ? icon('check') : far ? icon('lock') : document.createTextNode(String(n)));
   }
   text('iname', item.name); text('itext', item.text); $('iart').innerHTML = drawing(goods(item.id), id => photos[id] ?? '');
-  const b = $<HTMLButtonElement>('buy'), own = !item.lure && has(career, item.id), low = levelOf(career) < item.level, needs = item.needs && !has(career, item.needs); b.disabled = own || low || !!needs || career.money < item.price; b.className = 'pill';
+  const b = $<HTMLButtonElement>('buy'), own = !item.pack && has(career, item.id), low = levelOf(career) < item.level, needs = item.needs && !has(career, item.needs); b.disabled = own || low || !!needs || career.money < item.price; b.className = 'pill';
   if (own) b.replaceChildren(icon('check'), el('span', 'Van jou')); else if (low) b.replaceChildren(icon('lock'), el('span', LEVELS[item.level].name)); else if (needs) b.replaceChildren(icon('lock'), el('span', item.needs === 'werphengel' && item.id !== 'baitcaster' ? 'Voor de werphengel' : `Eerst de ${ITEMS.find(i => i.id === item.needs)!.name.toLowerCase()}`));
   else if (career.money < item.price) { const bar = el('i'); bar.style.width = `${(career.money / item.price) * 100}%`; const t = sum(item.price); t.prepend(`${career.money} van `); b.replaceChildren(bar, t); }
   else b.replaceChildren(el('span', 'Kopen'), sum(item.price));
@@ -288,7 +324,7 @@ function counter() {
 }
 $('buy').addEventListener('click', () => {
   if (blocked(career, item)) return; keep(buy(career, item.id)); coin(); if (view) view.pop = 1; { // Wat je koopt heb je meteen in handen
-    const r = RODS.find(r => r === item.id), l = ALL_BAIT.find(l => l.id === item.id); if (game.phase === 'klaar') { if (r) rod = r; if (l) { bait = l; if (!fits(l)) rod = rodsOf(career).filter(q => isPole(q) === isBait(l.id)).at(-1)!; } }
+    const r = RODS.find(r => r === item.id), l = ALL_BAIT.find(l => l.id === item.id); if (game.phase === 'klaar') { if (r) rod = r; if (l) { const q = rodsOf(career).filter(q => isPole(q) === isBait(l.id) && (!l.heavy || q === 'baitcaster')).at(-1); if (q) { bait = l; if (!fits(l)) rod = q; } } }
   }
   try { navigator.vibrate?.(30); } catch { /* niet beschikbaar */ } showLures(); showShop();
 });
@@ -298,40 +334,67 @@ $('buy').addEventListener('click', () => {
   st.addEventListener('pointermove', e => { if (e.pointerId !== id || !view) return; const d = (x - e.clientX) * 0.012; view.spin += d; view.spinV = d / Math.max((e.timeStamp - t) / 1000, 0.008) * 0.6; x = e.clientX; t = e.timeStamp; });
   for (const n of ['pointerup', 'pointercancel'] as const) st.addEventListener(n, () => { id = -1; });
 }
+const bar = (k: number) => { const i = el('i'), e = el('em', '', '', i); e.className = 'bar'; i.style.width = `${clamp(k, 0, 1) * 100}%`; return e; };
 function quests() {
-  const open = openQuests(career);
-  $('page').replaceChildren(...open.map(q => { const d = el('div', '', '', document.createTextNode(q.text)); const n = q.id === 'drie' ? career.streak : q.id === 'soorten' ? Object.keys(career.top).filter(k => k !== 'snoek').length : -1; if (n >= 0) d.append(el('div', '', 'pips', ...[0, 1, 2].map(i => el('i', '', i < n ? 'hit' : '')))); return el('div', '', 'quest', photo(q.art), d, sum(q.pay)); }),
-    el('div', `${career.done.length} van ${QUESTS.length} gehaald`, 'note'));
+  const day = today(), list = todays(career, day), prog = career.daily.day === day ? career.daily.prog : [0, 0, 0], open = openQuests(career);
+  const daily = list.map((d, i) => { const n = Math.min(prog[i], d.goal), done = n >= d.goal; return el('div', '', done ? 'quest day done' : 'quest day', el('div', '', '', document.createTextNode(d.text), ...(done ? [] : [bar(n / d.goal)])), done ? icon('check') : sum(d.pay)); });
+  $('page').replaceChildren(el('h3', 'Vandaag'), ...daily, el('h3', 'Opdrachten'),
+    ...open.map(q => { const d = el('div', '', '', document.createTextNode(q.text)); const n = q.id === 'drie' ? career.streak : q.id === 'soorten' ? Object.keys(career.top).filter(k => k !== 'snoek').length : -1; if (n >= 0) d.append(el('div', '', 'pips', ...[0, 1, 2].map(i => el('i', '', i < n ? 'hit' : '')))); return el('div', '', 'quest', photo(q.art), d, sum(q.pay)); }),
+    el('div', `${career.done.length} van ${QUESTS.length} gehaald`, 'note'), el('h3', 'Onderweg'), ...goals(career).map(g => el('div', '', 'quest day', el('div', '', '', document.createTextNode(g.text), bar(g.at)), sum(g.pay))));
 }
+let shelfOf: 'boek' | 'legendes' | 'scores' = 'boek', board: BoardId = 'xp', asked = 0;
+const chip = (t: string, on: boolean, f: () => void) => { const b = el('button', t, 'chip'); b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', () => { click(); f(); }); return b; };
+/** Drie bladen in het vangstboek: je vangsten, de legendes en het scorebord. */
 function book() {
+  const pages: [typeof shelfOf, string][] = [['boek', 'Vangsten'], ['legendes', 'Legendes'], ...(boardOpen() ? [['scores', 'Scores'] as [typeof shelfOf, string]] : [])];
+  const nav = el('div', '', 'chips', ...pages.map(([id, t]) => chip(t, shelfOf === id, () => { shelfOf = id; $('page').scrollTop = 0; book(); }))), body = el('div'); $('page').replaceChildren(nav, body);
+  if (shelfOf === 'legendes') legends(body); else if (shelfOf === 'scores' && boardOpen()) scores(body); else catches(body);
+}
+function legends(to: HTMLElement) {
+  to.replaceChildren(...LEGENDS.map(l => { const got = career.legends.includes(l.id), p = PLACES.find(p => p.id === l.place)!, seenPlace = openPlaces(career).includes(l.place); return el('div', '', got ? 'legend got' : 'legend', photo(l.fish), el('div', '', '', el('b', l.name), el('small', got ? `${NAMES[l.fish]}, ${l.cm} cm` : seenPlace ? `${p.name}. ${l.clue}` : `Leeft op een stek die je nog moet ontdekken`))); }),
+    el('div', `${career.legends.length} van ${LEGENDS.length} gevangen`, 'note'));
+}
+function scores(to: HTMLElement) {
+  const turn = ++asked, list = el('ol', '', 'ranks'), say = (t: string) => { list.replaceChildren(el('li', t, 'dimmed')); }, foot = el('div', '', 'wipe');
+  to.replaceChildren(el('div', '', 'chips small', ...BOARDS.map(b => chip(b.name, b.id === board, () => { board = b.id; book(); }))), list, foot); say('Even kijken...');
+  top(board, career).then(rows => { if (turn !== asked) return; if (!rows.length) { say('Nog niemand. Jij kunt de eerste zijn.'); return; } list.replaceChildren(...rows.map(r => el('li', '', r.me ? 'mine' : '', el('i', String(r.rank)), el('span', r.name), el('b', board === 'xp' ? r.score.toLocaleString('nl-NL') : `${r.score} cm`)))); }).catch(() => { if (turn === asked) say('Het scorebord is nu niet bereikbaar.'); });
+  const again = () => { if (tab === 'vangstboek' && shelfOf === 'scores') book(); }, fail = () => { foot.append(el('p', 'Dat lukte niet. Probeer het later nog eens.')); };
+  if (joined()) { const b = el('button', 'Van het bord af', 'pill soft'); b.id = 'unjoin'; b.addEventListener('click', () => { leave().then(ok => (ok ? again() : fail())).catch(fail); }); foot.append(b); return; }
+  const name = document.createElement('input'), b = el('button', 'Doe mee', 'pill') as HTMLButtonElement; name.id = 'bname'; name.className = 'line'; name.maxLength = 20; name.placeholder = 'Naam op het bord'; name.value = career.name; name.autocomplete = 'off'; name.setAttribute('aria-label', 'Naam op het scorebord'); b.id = 'join'; const ok = () => { b.disabled = !name.value.trim(); }; ok(); name.addEventListener('input', ok);
+  b.addEventListener('click', () => { b.disabled = true; keep({ ...career, name: name.value.trim() }); join(career).then(done => (done ? again() : fail())).catch(fail); });
+  foot.append(el('p', 'Iedereen ziet deze naam, je punten en je grootste vissen. Gebruik een bijnaam.'), name, b);
+}
+function catches(to: HTMLElement) {
   const date = (d: string) => { const [y, m, k] = d.split('-').map(Number); return y ? new Date(y, m - 1, k).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : ''; };
-  $('page').replaceChildren(...(career.catches.length ? career.catches.map(c => {
+  to.replaceChildren(...(career.catches.length ? career.catches.map(c => {
     const p = photo(c.fish), n = el('b', c.fish === 'snoek' ? `${c.cm} cm` : `${NAMES[c.fish]} ${c.cm} cm`); p.className = c.fish === 'snoek' ? 'pike' : 'pike white'; p.style.width = `${(c.cm / RULE) * 100}%`; if (c.cm === career.top[c.fish]) n.append(icon('star'));
     return el('div', '', 'fish', ruler(document.createElementNS('http://www.w3.org/2000/svg', 'svg')), p, n, el('span', `${weight(c.kg)}, ${date(c.day)}`));
   }) : [el('div', '', 'none-yet', photo('blankvoorn'), el('b', 'Hier komt je eerste vis'))]));
 }
+/** Medailles voor maat: brons, zilver, goud, platina. */
+function medals(k: SpeciesId, cm = 0) { const g = gradeOf(k, cm), e = el('small', '', 'medals', ...MEDALS.map((m, i) => el('i', '', i < g ? m : '')), document.createTextNode(g < 4 ? `${MEDALS[g]} vanaf ${SIZES[k][g]} cm` : 'alles gehaald')); return e; }
 /** Wie je bent, wat je hebt bereikt en je hengels. Hier begin je ook opnieuw. */
 function profile() {
   const lv = levelOf(career), up = LEVELS[lv + 1], name = document.createElement('input'), own = rodsOf(career);
   name.id = 'pname'; name.value = career.name; name.maxLength = 20; name.placeholder = 'Je naam'; name.autocomplete = 'off'; name.spellcheck = false; name.setAttribute('aria-label', 'Je naam');
   name.addEventListener('input', () => keep({ ...career, name: name.value.trimStart() })); name.addEventListener('keydown', e => { if (e.key === 'Enter') name.blur(); });
   const stat = (n: number, t: string) => el('div', '', '', el('b', String(n)), el('span', t));
-  const kinds = (Object.keys(NAMES) as (keyof typeof NAMES)[]).map(k => { const p = photo(k), cm = career.top[k]; return el('li', '', cm ? '' : 'none', p, el('span', NAMES[k]), el('b', cm ? `${cm} cm` : '')); });
+  const kinds = (Object.keys(NAMES) as (keyof typeof NAMES)[]).map(k => { const p = photo(k), cm = career.top[k]; return el('li', '', cm ? '' : 'none', p, el('span', NAMES[k], '', medals(k, cm)), el('b', cm ? `${cm} cm` : '')); });
   const wipe = el('div', '', 'wipe');
   if (!sure) { const b = el('button', 'Opnieuw beginnen', 'pill soft'); b.id = 'wipe'; b.addEventListener('click', () => { sure = true; profile(); $('wipe').scrollIntoView({ block: 'end' }); }); wipe.append(b); }
   else {
     const no = el('button', 'Annuleren', 'pill soft'), yes = el('button', 'Ja, opnieuw', 'pill'); yes.id = 'wipe'; no.id = 'nowipe';
     no.addEventListener('click', () => { sure = false; profile(); }); yes.addEventListener('click', restart); wipe.append(el('p', 'Je geld, hengels en vangsten gaan weg. Je begint weer met de bamboe stok.'), el('div', '', 'two', no, yes));
   }
-  const chip = (t: string, on: boolean, f: () => void) => { const b = el('button', t, 'chip'); b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', () => { click(); f(); saveMood(); profile(); }); return b; };
-  const sky = el('div', '', 'chips', chip('Wisselend', !mood.pick, () => { mood.pick = null; turnIn = Math.min(turnIn, 200); }), ...SCENES.map(s => chip(s.name, mood.pick === s.id, () => { mood.pick = s.id; view?.plan(s.id); })));
-  const sound = el('div', '', 'chips', chip('Aan', !mood.quiet, () => { mood.quiet = false; mute(false); }), chip('Uit', !!mood.quiet, () => { mood.quiet = true; mute(true); }));
+  const pick = (t: string, on: boolean, f: () => void) => chip(t, on, () => { f(); saveMood(); profile(); });
+  const sky = el('div', '', 'chips', pick('Wisselend', !mood.pick, () => { mood.pick = null; turnIn = Math.min(turnIn, 200); }), ...SCENES.map(s => pick(s.name, mood.pick === s.id, () => { mood.pick = s.id; view?.plan(s.id); })));
+  const sound = el('div', '', 'chips', pick('Aan', !mood.quiet, () => { mood.quiet = false; mute(false); }), pick('Uit', !!mood.quiet, () => { mood.quiet = true; mute(true); }));
   const at = $('page').scrollTop; $('page').replaceChildren(name, el('p', `${LEVELS[lv].name}${up ? `, nog ${up.xp - career.xp} punten tot ${up.name}` : ''}`, 'rank'), el('div', '', 'stats', stat(career.total, 'gevangen'), stat(career.lost, 'verspeeld'), stat(career.done.length, 'opdrachten')),
     el('h3', own.length > 1 ? 'Je hengels' : 'Je hengel'), el('div', '', 'gear', ...own.map(q => el('div', '', '', photo(q), el('span', ROD[q])))), el('h3', 'Grootste per soort'), el('ul', '', 'kinds', ...kinds), el('h3', 'Weer'), sky, el('h3', 'Geluid'), sound, wipe); $('page').scrollTop = at;
 }
 /** Alles op nul, naam blijft; je komt weer op het hoofdscherm. */
 function restart() {
-  keep({ ...newCareer(), name: career.name }); sure = false; rod = 'bamboe'; bait = standard(); deep = 0.8; earlySeen = 0; stand.boat = false; sail = false; boat.anchor = null; look = 0; seat(); gaze.reset(); fresh(); if (view) view.yaw = 0;
+  keep({ ...newCareer(), name: career.name }); sure = false; feed = 0; rod = 'bamboe'; bait = standard(); deep = 0.8; earlySeen = 0; stand.boat = false; sail = false; boat.anchor = null; look = 0; seat(); gaze.reset(); fresh(); if (view) view.yaw = 0;
   item = ITEMS[0]; seen = 0; closeShop(); showPlace(); playing = false; $('end').hidden = true; $('start').hidden = false; $('page').scrollTop = 0;
 }
 /** Hoofdscherm: wie je bent, wat je hebt en waar je heen kunt. */
@@ -356,6 +419,11 @@ function frame(ms: number) {
   if (charging) charge = clamp(charge + dt / 1.1, 0, 1);
   acc += dt; const input = { reel: held.reel, rodUp: held.rod, drag: slipN }, helm = sail && !boat.anchor ? held : { left: false, right: false, ahead: false };
   while (acc >= DT) { const [fx, fz] = stand.boat ? game.pullOnStand() : [0, 0]; boat.step(DT, helm, fx, fz); seat(); game.step(input); acc -= DT; }
+  toldFor -= dt; if (game instanceof Pole) feed = game.chum; else feed = Math.max(0, feed - dt);
+  if (game.found) { // iemand anders was hier ook al eens iets kwijt
+    game.found = false; const pool = has(career, 'werphengel') ? ['spinner', 'lepel', 'shad', 'plug'] as const : ['worm'] as const, id = pool[Math.floor(Math.random() * pool.length)], n = id === 'worm' ? 4 : 1;
+    keep({ ...career, stock: { ...career.stock, [id]: stockOf(career, id) + n } }); showLures(); note(id === 'worm' ? 'Gevonden in het riet: een bakje met wat wormen' : `Gevonden in het riet: een ${id}`, 6); coin();
+  }
   pond.disturb(boat.x, boat.z, helm.ahead || helm.left || helm.right ? 1 : 0, dt);
   if (sail) look = boat.yaw;
   { const t = gaze.step(dt, body(), game.phase !== 'klaar' || (sail && (helm.ahead || helm.left || helm.right)), charging || view!.throwing || game.phase === 'einde'); if (!charging && !view!.throwing) look += t; }
@@ -364,6 +432,9 @@ function frame(ms: number) {
   if (game.phase !== wasPhase) {
     if (game.phase === 'binnenvissen') { view!.splash(game.lure.x, game.lure.z, 0.35); splash(0.15); }
     if (game.phase === 'aanbeet' && !game.pole) { try { navigator.vibrate?.([40, 40, 80]); } catch { /* niet beschikbaar */ } }
+    if (game.phase === 'klaar' && stok()?.bare) { // kaal opgehaald: er is een portie op
+      stok()!.bare = false; keep(spend(career, bait.id)); if (!stockOf(career, bait.id)) { const was = bait.name.toLowerCase(), y = view!.yaw; fresh(); view!.yaw = y; note(stockOf(career, bait.id) ? `Je ${was} ${was === 'maden' ? 'zijn' : 'is'} op, je vist nu met ${bait.name.toLowerCase()}` : `Je ${was} ${was === 'maden' ? 'zijn' : 'is'} op`, 5); } else showLures();
+    }
     if (game.phase === 'klaar') { release(); look = view!.yaw; charge = 0; } // stok opgehaald: meteen weer inleggen
     wasPhase = game.phase;
     if (game.phase === 'einde') { release(); const g = game; setTimeout(() => { if (g === game) ended(); }, 700); }
@@ -400,7 +471,7 @@ function frame(ms: number) {
 }
 function boot(d: { career?: unknown }) { if (d?.career) { keep(revive(d.career)); rod = rodsOf(career).at(-1)!; fresh(); } hot?.snapshot?.(() => ({ career })); }
 if (hot?.ready) hot.ready(boot); else boot({});
-showDrag(); showLures();
+showDrag(); showLures(); connect().then(ok => { if (ok && !$('shop').hidden && tab === 'vangstboek') book(); });
 let shot = 0;
 function load(t: number) {
   const p = view!.prepare(); $('bar').style.width = `${(p * 0.8 + (shot / SHOTS.length) * 0.2) * 100}%`;

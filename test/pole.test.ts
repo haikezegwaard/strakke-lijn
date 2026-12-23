@@ -35,3 +35,7 @@ test('weer stuurt de vis: rietvoorn bij zon, grote brasem in de schemer', () => 
 test('advies past bij weer en stek', () => {
   const [plas, ven] = ['plas', 'ven'].map(id => PLACES.find(p => p.id === id)!.fish); assert.match(poleTip('schemer', plas), /brasem/); assert.match(poleTip('schemer', ven), /weinig beet/); assert.match(poleTip('zon', ven), /Rietvoorn/); assert.equal(poleTip('goud', plas), 'Van alles bijt');
 });
+
+test('lokvoer geeft sneller en grotere vis', () => {
+  const run = (chum: number) => { let t = 0, cm = 0; for (let s = 1; s <= 80; s++) { const g = make(s, 0, 1.1); g.chum = chum; t += whip(g); cm += g.result?.length ?? 0; } return [t / 80, cm / 80]; }; const [t0, a] = run(0), [t1, b] = run(999); assert.ok(t1 < t0 * 0.9, `${t0} ${t1}`); assert.ok(b > a + 1, `${a} ${b}`);
+});

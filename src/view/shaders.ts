@@ -124,7 +124,7 @@ void main(){
 
 export const waterFs = () => `${HEAD}${COMMON}${ENVMAP}${pondGlsl()}
 in vec2 uv; out vec4 o;
-uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform sampler2D env,noi,refl; uniform vec4 rings[8];
+uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform sampler2D env,noi,refl; uniform vec4 rings[8]; uniform float pola;
 vec3 envAt(float az,float s,float lod){ vec3 q=skyAt(env,az,s,lod,T); return q*q*4.; }
 /** Kringen van regendruppels. */
 vec2 drops(vec2 p,float t){ vec2 s=vec2(0.); for(int i=0;i<3;i++){ float fi=float(i),c=.30+.17*fi; vec2 g=p/c+fi*7.3, id=floor(g); float h=h21(id+fi*13.), ph=t*(1.15+.3*h)+h*7.; float k=floor(ph), a=fract(ph); if(h21(id+k*3.1)>.62*RAIN) continue; vec2 q=fract(g)-.5-.42*(vec2(h21(id+k),h21(id+k+5.))-.5); float d=length(q)+1e-4, w=(d-a*.30)*c; s+=q/d*sin(w*150.)*exp(-w*w*1500.)*(1.-a)*(1.-a)*smoothstep(.5,.36,max(abs(fract(g.x)-.5),abs(fract(g.y)-.5))); } return s; }
@@ -172,14 +172,14 @@ void main(){
       sl+=q/dd*sin(w*17./(.6+.4*r.w))*exp(-w*w*(9./(.5+r.w)))*.34*r.w*exp(-r.z*1.1)/(1.+dd*.35); }
     if(RAIN>.01&&t<34.) sl+=drops(p.xz,T)*.55*smoothstep(34.,6.,t);
     vec3 nn=normalize(vec3(-sl.x,1.,-sl.y)); float cs=max(dot(-d,nn),.02);
-    float fr=.02+.98*pow(1.-cs,5.); fr=min(fr,.93);
+    float fr=.02+.98*pow(1.-cs,5.); fr=min(fr,.93)*(1.-.82*pola*smoothstep(.02,.26,cs));
     vec3 rd=reflect(d,nn); rd.y=abs(rd.y)+.002; float rl=length(rd.xz), rs=rd.y/rl;
     float sg=(.010+.022*smoothstep(3.,40.,t))*(.35+wind), lod=.2+1.8*smoothstep(4.,40.,t)*wind;
     vec3 up=vec3(0.,sg,0.); vec3 rf=.42*mirror(p,rd,lod)+.24*mirror(p,rd+up,lod+.4)+.2*mirror(p,rd-up,lod+.4)+.14*mirror(p,rd+2.4*up,lod+.8);
     rf=min(rf,vec3(2.6));
     // Onder water: absorptie en bodem
     vec3 q=refract(d,nn,.752); float depth=bed(p.xz,sd), path=depth/max(-q.y,.2); vec2 b=p.xz+q.xz*path;
-    vec3 ab=exp(-path*CLEAR); vec3 bot=vec3(0.); if(ab.g>.012){ float g1=fbm(b*3.,4), g2=vn(b*22.); bot=mix(vec3(.075,.058,.034),vec3(.21,.165,.10),g1*.8+g2*.3);
+    vec3 ab=exp(-path*CLEAR*(1.-.55*pola)); vec3 bot=vec3(0.); if(ab.g>.012){ float g1=fbm(b*3.,4), g2=vn(b*22.); bot=mix(vec3(.075,.058,.034),vec3(.21,.165,.10),g1*.8+g2*.3);
     bot=mix(bot,vec3(.045,.07,.02),max(smoothstep(.52,.7,fbm(b*1.3+5.,4)),smoothstep(.1,.5,weed(b))));
     float ca=pow(1.-abs(texture(noi,b*.35+T*.03).b-texture(noi,b*.31-T*.026+.5).b),7.); bot*=.62+.38*ca; }
     vec3 body=BODY+BODY*vec3(.6,.4,.25)*nn.x;

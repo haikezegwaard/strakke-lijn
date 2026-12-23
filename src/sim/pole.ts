@@ -26,13 +26,17 @@ export class Pole extends Game {
   float = { x: 0, z: 0, dip: 0, lean: 1 };
   /** Aas opgegeten; van boven zie je dat niet. */
   bare = false;
+  /** Er is een portie aas op: opgegeten, vis gehaakt of verspeeld. */
+  get used() { return this.bare || this.phase === 'dril' || this.phase === 'einde'; }
+  /** Lokvoer op de stek: seconden dat het nog werkt. */
+  chum = 0;
   /** Te vroeg geslagen, en het aantal keren dat je hebt ingelegd. */
   early = 0; swings = 0;
   private dipV = 0; private from = { x: 0, z: 0 }; private to = { x: 0, z: 0 };
   private stage: Stage = 'geen'; private left = 0; private nibbles = 0; private pulse = 0; private kind: White = WHITES[0]; private was = false; private up = 0; private quiet = 0; private away = { x: 0, z: 0 };
 
   readonly len: number; readonly line: number;
-  constructor(seed: number, bait: Lure, pond: Pond, stand: Stand, kind: keyof typeof POLES = 'bamboe') { const p = POLES[kind]; super(seed, bait, pond, stand, p.tackle); this.len = p.len; this.line = p.line; this.rod = 0; }
+  constructor(seed: number, bait: Lure, pond: Pond, stand: Stand, kind: keyof typeof POLES = 'bamboe', extra: { elastic?: boolean; net?: boolean } = {}) { const p = POLES[kind]; super(seed, bait, pond, stand, { ...p.tackle, breakN: p.tackle.breakN * (extra.elastic ? 1.45 : 1), net: extra.net }); this.len = p.len; this.line = p.line; this.rod = 0; }
 
   override tip() { const a = poleAngle(this.rod), f = 0.25 + this.len * Math.cos(a); return { x: this.stand.x + Math.sin(this.aim) * f, y: -(1.35 + this.len * Math.sin(a)), z: this.stand.z + Math.cos(this.aim) * f }; }
   /** Verste plek waar dobber en haak bij deze afstelling kunnen komen. */
@@ -53,7 +57,7 @@ export class Pole extends Game {
 
   override step(input: Input, dt = DT) {
     if (this.phase === 'einde' || this.phase === 'klaar') return;
-    this.time += dt; this.phaseTime += dt;
+    this.time += dt; this.phaseTime += dt; this.chum = Math.max(0, this.chum - dt);
     const strike = input.rodUp && !this.was; this.was = input.rodUp;
     const go = this.phase === 'dril' ? (input.rodUp ? 0.85 : -1.1) : input.rodUp ? 1.5 : -1.2;
     if (this.phase !== 'vlucht') this.rod = clamp(this.rod + go * dt, 0, 1);
@@ -66,11 +70,13 @@ export class Pole extends Game {
     const t = clamp(this.phaseTime / 0.95, 0, 1), k = t * (2 - t), l = this.lure;
     l.x = this.from.x + (this.to.x - this.from.x) * k; l.z = this.from.z + (this.to.z - this.from.z) * k; l.y = -(1.3 * (1 - t) + 0.75 * Math.sin(Math.PI * t) * (1 - 0.4 * t));
     void dt; if (t < 1) return;
-    l.y = 0.02; this.float = { x: this.to.x, z: this.to.z, dip: 0.02, lean: 1 }; this.dipV = 0; this.lineOut = this.line; this.setPhase('binnenvissen');
+    l.y = 0.02; this.float = { x: this.to.x, z: this.to.z, dip: 0.02, lean: 1 }; this.dipV = 0; this.lineOut = this.line; this.setPhase('binnenvissen'); this.hang(shore(this.to.x, this.to.z) + 0.15);
   }
+  protected override lose() { this.end('kwijt'); }
 
   /** Dobber in de gaten houden: aas zakt, vis komt kijken, tikt en neemt. */
   private watch(strike: boolean, up: boolean, dt: number) {
+    if (this.stuck) { this.tug({ reel: false, rodUp: up, drag: 0 }, dt); this.float.lean += (0.8 - this.float.lean) * Math.min(1, 4 * dt); if (!this.stuck && this.phase === 'binnenvissen') { this.up = 0; this.quiet = 2; this.tension = 0; } return; }
     const l = this.lure, f = this.float, bed = depth(f.x, f.z), p = this.pos, b = this.bait.id as BaitId;
     const want = Math.min(this.deep, bed - 0.02), down = l.y >= want - 0.01;
     if (!down) l.y = Math.min(want, l.y + 0.33 * dt); l.vy = down ? 0 : 0.33; l.x = f.x; l.z = f.z;
@@ -85,7 +91,7 @@ export class Pole extends Game {
       const go = this.kind.take === 'onder' ? 0.1 : 0.32; f.x += this.away.x * go * k * dt; f.z += this.away.z * go * k * dt;
       p.x = f.x; p.z = f.z; p.y = l.y; this.tension = 0.4 * k;
       if (strike) return this.hook(t);
-      if (t > this.kind.holds) { this.bare = this.rng.next() < 0.6; this.leave(); }
+      if (t > this.kind.holds * (1 - 0.25 * this.flow)) { this.bare = this.rng.next() < 0.6; this.leave(); }
     } else if (this.stage === 'proeft') {
       if (this.pulse <= 0 && (this.left -= dt) <= 0) {
         if (this.nibbles-- <= 0) { const a = this.rng.range(-2.2, 2.2) + this.aim; this.away = { x: Math.sin(a), z: Math.cos(a) }; this.stage = 'geen'; this.setPhase('aanbeet'); return; }
@@ -96,7 +102,7 @@ export class Pole extends Game {
     } else if (this.stage === 'komt') {
       this.mood = 'volgt'; if (this.follow(l, 0.16, dt) < 0.22) { this.stage = 'proeft'; this.nibbles = Math.round(this.rng.range(0.6, 3.4)); this.left = this.rng.range(0.2, 0.8); }
     } else {
-      this.quiet -= dt; if (p.vx || p.vz) { p.x += p.vx * dt; p.z += p.vz * dt; if (Math.hypot(p.x - l.x, p.z - l.z) > 4) this.mood = 'rust'; }
+      this.quiet -= dt * (this.chum > 0 ? 2.5 : 1); if (p.vx || p.vz) { p.x += p.vx * dt; p.z += p.vz * dt; if (Math.hypot(p.x - l.x, p.z - l.z) > 4) this.mood = 'rust'; }
       if (down && !this.bare && this.quiet <= 0 && this.rod < 0.15) this.visit(b, bed, dt);
     }
     // Veer van de dobber in het water
@@ -106,10 +112,11 @@ export class Pole extends Game {
   }
   private visit(b: BaitId, bed: number, dt: number) {
     const reed = clamp(1.6 - shore(this.float.x, this.float.z) / 2.6, 0, 1), w = WHITES.map(s => appetite(s, b, this.level, reed, this.sky)), sum = w.reduce((a, c) => a + c, 0);
-    if (this.rng.next() > sum * (this.flat ? 0.45 : 1) * 0.2 * dt) return;
+    if (this.rng.next() > sum * (this.flat ? 0.45 : 1) * (this.chum > 0 ? 3.2 : 1) * 0.2 * dt) return;
     let r = this.rng.next() * sum; this.kind = WHITES[w.findIndex(x => (r -= x) <= 0)] ?? WHITES[0];
     const a = this.rng.range(0, 6.283), l = this.lure; this.species = this.kind.id;
-    this.who = { pike: spawnWhite(this.rng, this.kind, b, bed, this.sky), x: l.x, z: l.z, spooked: 0 };
+    this.who = { pike: spawnWhite(this.rng, this.kind, b, bed + (this.chum > 0 ? 0.9 : 0) + this.pond.luck, this.sky), x: l.x, z: l.z, spooked: 0 };
+    if (this.legend && WHITES.some(w => w.id === this.legend!.species)) { this.kind = whiteOf(this.legend.species)!; this.species = this.kind.id; this.who.pike = this.legend.pike; }
     this.pos = { x: l.x + Math.cos(a) * 2.6, y: l.y, z: l.z + Math.sin(a) * 2.6, vx: 0, vy: 0, vz: 0 }; this.stage = 'komt';
   }
   private follow(l: { x: number; y: number; z: number }, gap: number, dt: number) {
@@ -129,17 +136,17 @@ export class Pole extends Game {
   private turnTo(time: number) { const a = this.aim + this.rng.range(-1.5, 1.5); this.dirX = Math.sin(a); this.dirZ = Math.cos(a); this.leftMove = time; }
 
   private play(input: Input, dt: number) {
-    const f = this.fish, p = this.pos, m = f.mass * 1.1, burst = burstForce(f) * this.kind.power, power = burst * (0.2 + 0.8 * this.energy);
+    const f = this.fish, p = this.pos, m = f.mass * 1.1, burst = burstForce(f) * this.kind.power * (1 + 0.3 * this.flow), power = burst * (0.2 + 0.8 * this.energy);
     if ((this.leftMove -= dt) <= 0) {
       const r = this.rng.next(); this.move = r < 0.2 + 0.45 * this.energy ? 'vlucht' : r < 0.45 + 0.4 * this.energy ? 'kopschudden' : 'rust'; if (this.move === 'vlucht') this.runs++;
       this.turnTo(this.rng.range(0.5, 1.5));
     }
-    const ph = this.time * 6.283, run = this.move === 'vlucht' ? 1 : this.move === 'kopschudden' ? 0.4 + 0.5 * Math.sin(ph * 4) : 0.12, air = p.y < 0;
+    const ph = this.time * 6.283, run = this.move === 'vlucht' ? 1 : this.move === 'kopschudden' ? 0.4 + 0.5 * Math.sin(ph * 4) : 0.12, air = p.y < 0, wet = clamp(1 + p.y / 0.14, 0, 1); // half boven water draagt en remt het water nog mee
     let fx = power * run * this.dirX, fz = power * run * this.dirZ, fy = power * (this.move === 'vlucht' ? 0.3 : 0.1);
     const tip = this.tip(), d = Math.max(Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z), 0.1), T = tensionFor(this.tackle, this.rod, d - this.line, this.line), pull = T / d;
-    if (air) { fx = 0; fz = 0; fy = f.mass * 9.81 + 0.4 * power * Math.sin(ph * 5); }
+    if (air) { fx *= wet; fz *= wet; fy = f.mass * 9.81 * (1 - wet) + 0.4 * power * Math.sin(ph * 5); }
     fx += (tip.x - p.x) * pull; fy += (tip.y - p.y) * pull; fz += (tip.z - p.z) * pull;
-    const k = air ? 1.6 * m : 0.55 * burst + 2.2 * m; p.vx += ((fx - k * p.vx) / m) * dt; p.vy += ((fy - k * p.vy) / m) * dt; p.vz += ((fz - k * p.vz) / m) * dt;
+    const k = 1.6 * m + wet * (0.55 * burst * (0.3 + 0.7 * this.energy) + 0.6 * m); p.vx += ((fx - k * p.vx) / m) * dt; p.vy += ((fy - k * p.vy) / m) * dt; p.vz += ((fz - k * p.vz) / m) * dt;
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     if (p.y > 0) { keepIn(p, 0.45); const bed = Math.max(depth(p.x, p.z) - 0.06, 0.1); if (p.y > bed) { p.y = bed; p.vy = Math.min(p.vy, 0); } }
     { const R = this.reach(p); if (R < 1) { const j = 1 / (R || 1); p.x = this.stand.x + (p.x - this.stand.x) * j; p.z = this.stand.z + (p.z - this.stand.z) * j; } }
@@ -147,19 +154,20 @@ export class Pole extends Game {
     const tire = 0.055 * clamp(0.3 / Math.sqrt(f.mass), 0.35, 3); this.energy = clamp(this.energy - tire * (0.3 + 1.2 * run) * (0.3 + clamp(T / (burst + 0.5), 0, 1.2)) * dt * 1.4, 0, 1);
     this.tension = T; if (T > this.peakN) this.peakN = T;
     this.loose = T < 0.06 ? this.loose + dt : Math.max(0, this.loose - 3 * dt); if (this.loose > 0.8) this.hold -= 0.3 * dt;
-    if (air) this.hold -= clamp(f.mass - 0.12, 0, 2) * 1.1 * dt; { const soft = this.tackle.breakN / 2; if (T > soft) this.hold -= (T - soft) * 0.035 * dt; }
+    if (p.y < -0.2) this.hold -= Math.min(0.03 + 0.24 * f.mass * f.mass, 1.4) * dt; // hangt er echt uit; aan de oppervlakte draagt het water hem nog
+    { const soft = this.tackle.breakN / 2; if (T > soft) this.hold -= (T - soft) * 0.035 * dt; }
     if (T > this.tackle.breakN) return this.end('lijnbreuk');
     if (this.hold <= 0) return this.end(this.loose > 0.8 ? 'slap' : 'uitgescheurd');
     // Kleine vis zwaai je in je hand; een grote moet moe zijn voor het schepnet
-    const R = this.reach(p); if ((p.y < -0.45 && R < 3) || (R < 3.4 && p.y < 0.6 && this.energy < 0.3 && this.phaseTime > 1.5)) this.end('geland');
+    const R = this.reach(p); if ((p.y < -0.45 && R < 3) || (R < 3.4 && p.y < 0.6 && this.energy < (this.tackle.net ? 0.55 : 0.3) && this.phaseTime > 1.5)) this.end('geland');
     void input;
   }
   private end(cause: Cause) {
     const tips: Partial<Record<Cause, string>> = {
-      geland: '', lijnbreuk: 'De haaklijn brak. Met een vaste stok kun je geen lijn geven: laat de stok zakken als een grote vis wegzwemt.',
+      geland: '', kwijt: 'Je haakje bleef in het riet hangen en de lijn knapte. Leg een stukje van de kant af in.', lijnbreuk: 'De haaklijn brak. Met een vaste stok kun je geen lijn geven: laat de stok zakken als een grote vis wegzwemt.',
       slap: 'De lijn hing slap en de haak viel eruit. Houd je stok omhoog.', uitgescheurd: 'De haak scheurde uit. Til een zware vis niet uit het water, maar trek hem moe naar de kant.',
     };
-    const r: Result = { cause, species: this.species, length: this.fish.length, mass: this.fish.mass, time: this.phaseTime, peakN: this.peakN, dragN: 0, runs: this.runs, jumps: 0, maxDrag: 0, tip: tips[cause] ?? '' };
+    const r: Result = { cause, legend: this.legend && this.legend.pike === this.fish ? this.legend.id : undefined, species: this.species, length: this.fish.length, mass: this.fish.mass, time: this.phaseTime, peakN: this.peakN, dragN: 0, runs: this.runs, jumps: 0, maxDrag: 0, tip: tips[cause] ?? '' };
     this.result = r; this.setPhase('einde');
   }
 }

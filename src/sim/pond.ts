@@ -39,6 +39,8 @@ setPlace('plas');
 
 export interface Resident { pike: Pike; x: number; z: number; spooked: number }
 export class Pond {
+  /** Vangnet: groeit zolang er geen mooie vis is gevangen (0..1,5). */
+  luck = 0;
   readonly rng: Rng;
   readonly fish: Resident[];
   constructor(seed: number) {
@@ -48,7 +50,7 @@ export class Pond {
   }
   private settle(x: number, z: number, r: number): Resident {
     const a = this.rng.range(0, 6.283), q = r * this.rng.range(0.4, 1);
-    return { pike: spawnPike(this.rng, place.boost), x: x + Math.cos(a) * q, z: z + Math.sin(a) * q, spooked: 0 };
+    return { pike: spawnPike(this.rng, place.boost + 0.35 * this.luck), x: x + Math.cos(a) * q, z: z + Math.sin(a) * q, spooked: 0 };
   }
   /** Roeien of ankeren vlak boven een snoek maakt hem schuw; hij kalmeert langzaam. */
   disturb(x: number, z: number, noise: number, dt: number) {

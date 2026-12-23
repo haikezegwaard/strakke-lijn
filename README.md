@@ -2,7 +2,7 @@
 
 Realistische visgame in de browser. Je leest het water, kiest je aanpak en drilt de vis met hengel, molen en slip.
 
-**Status: prototype.** Je begint met een vaste stok van bamboe en een dobber, op blankvoorn, rietvoorn, baars en brasem. Met de opbrengst koop je een langere carbon stok en daarna een werphengel, en daarmee vis je op snoek met vier soorten kunstaas. Topstuk is de baitcaster, waarbij je de spoel met je duim remt. Later volgen betere spullen en een roeiboot. Het beeld vanaf de oever is geschreven in WebGL2, zonder bibliotheken: water, lucht, bomen (`trees.ts`, met takken en blad per soort), riet, hengel en snoek worden volledig in code gemaakt.
+**Status: prototype.** Je begint met een vaste stok van bamboe en een dobber, op blankvoorn, rietvoorn, baars en brasem. Met de opbrengst koop je een langere carbon stok en daarna een werphengel, en daarmee vis je op snoek met zes soorten kunstaas. Aas en lokvoer raken op, en in het riet kan je aas blijven hangen. Topstuk is de baitcaster, waarbij je de spoel met je duim remt. Later volgen betere spullen en een roeiboot. Het beeld vanaf de oever is geschreven in WebGL2, zonder bibliotheken: water, lucht, bomen (`trees.ts`, met takken en blad per soort), riet, hengel en snoek worden volledig in code gemaakt.
 
 ## Draaien
 
@@ -21,6 +21,8 @@ npm run build   # maakt docs/index.html, los te openen in de browser
 - `src/view`: het 3D-beeld (WebGL2), geluid en bediening. Leest de simulatie, verandert er niets aan. Vorm en diepte van de plas komen voor beeld en simulatie uit dezelfde getallen.
 - `src/view/index.html`, `art.ts`: de bediening en de winkel. Productfoto's worden bij het laden gemaakt van dezelfde 3D-modellen als in het spel.
 - `src/view/fish.ts`: de vissen, opgebouwd naar hun anatomie (profiel, kop in reliëf, vinstralen, schubben). Na een vangst ligt de vis op een onthaakmat met meetlat op ware grootte.
+- `src/sim/rewards.ts`: moeilijkheid en beloningen: medailles, aantallen, dagopdrachten, vondsten en acht legendarische vissen. De moeilijkheid volgt hoe goed je het doet, en geluk heeft een vangnet: na elke misser groeit de kans.
+- `src/view/board.ts`, `server/scorebord.sql`: het scorebord (zie onder).
 - `src/sim/sky.ts`: invloed van het weer op wat er bijt.
 - `src/sim/places.ts`: vier visstekken (Polderplas, Poldervaart, Bosven, Groot meer) met eigen vorm, diepte, planten en vis. Nieuwe stekken ontdek je door te levelen. De vorm staat er dubbel: voor de simulatie en als GLSL.
 - `src/view/weather.ts`: acht sfeerbeelden (licht, lucht, nevel, wind, regen) die in elkaar overvloeien. `nature.ts` maakt daar het geluid bij, zonder geluidsbestanden.
@@ -42,3 +44,13 @@ Materiaal- en gewichtswaarden zijn startwaarden en nog niet geijkt aan echt mate
 ## Online zetten
 
 GitHub Pages serveert de map `docs`. Eenmalig instellen: Settings, Pages, bron "Deploy from a branch", branch `main`, map `/docs`. Draai na een wijziging `npm run build` en commit `docs/index.html` mee.
+
+## Scorebord
+
+Het scorebord staat uit zolang `docs/scorebord.json` leeg is. Aanzetten kan met een gratis Supabase-project:
+
+1. Voer `server/scorebord.sql` uit in de SQL Editor van het project.
+2. Zet in `docs/scorebord.json` de Project URL bij `url` en de publishable key bij `key`. Die sleutel is openbaar; gebruik nooit de secret key.
+3. Commit en push. In het spel verschijnt onder Vangsten het blad Scores.
+
+Spelers doen zelf mee met een naam naar keuze en kunnen zich er weer afhalen. De tabel is dicht; alleen de drie functies in het SQL-bestand zijn bereikbaar. Scores komen van het toestel van de speler, dus wie wil kan binnen de grenzen van de tabel vals spelen.

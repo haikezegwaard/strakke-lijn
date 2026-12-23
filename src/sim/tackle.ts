@@ -24,6 +24,8 @@ export interface Tackle {
   steel: boolean;
   /** Baitcaster: de spoel draait mee tijdens de worp en moet je met je duim remmen. */
   thumb?: boolean;
+  /** Schepnet: een vis hoeft minder uitgeput te zijn om hem te landen. */
+  net?: boolean;
 }
 /** Van eerste hengel tot topstuk. */
 export type RodId = 'bamboe' | 'carbon' | 'werphengel' | 'baitcaster';
