@@ -18,11 +18,15 @@ export interface Tackle {
   reelSpeed: number;
   /** Spanning waarbij de molen stilvalt. */
   reelStallN: number;
+  /** Losbreekweerstand van de slip: 1 = volkomen soepel. */
+  stick: number;
+  /** Stalen onderlijn: een snoek bijt er niet doorheen. */
+  steel: boolean;
 }
 
 export const SPINNING: Tackle = {
   breakN: 60, stretch: 0.03, rodSoft: 26, rodStiff: 420, rodLength: 2.4,
-  lureSpeed: 0.95, reelSpeed: 1.9, reelStallN: 34,
+  lureSpeed: 0.95, reelSpeed: 1.9, reelStallN: 34, stick: 1.15, steel: true,
 };
 
 /** Hengelstand 0 = wijst naar de vis, 1 = rechtop. */

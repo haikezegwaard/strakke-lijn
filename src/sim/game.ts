@@ -8,12 +8,12 @@ import { BANK, Pond, WEEDS, WEED_HEIGHT, depth, shore, weedAt, type Resident } f
 export const DT = 1 / 240;
 export type Phase = 'klaar' | 'vlucht' | 'binnenvissen' | 'aanbeet' | 'dril' | 'einde';
 export type Mood = 'rust' | 'merkt' | 'volgt' | 'weigert';
-export type Cause = 'geland' | 'lijnbreuk' | 'slap' | 'uitgescheurd' | 'plant' | 'te-laat' | 'geen-interesse' | 'geweigerd';
+export type Cause = 'geland' | 'lijnbreuk' | 'slap' | 'uitgescheurd' | 'plant' | 'doorgebeten' | 'te-laat' | 'geen-interesse' | 'geweigerd';
 
 export interface Input { reel: boolean; rodUp: boolean; drag: number }
 /** Waar de visser staat; bij de boot beweegt dit mee. */
 export interface Stand { x: number; z: number; boat: boolean }
-export interface Result { cause: Cause; length: number; mass: number; time: number; peakN: number; dragN: number; runs: number; jumps: number; tip: string }
+export interface Result { cause: Cause; length: number; mass: number; time: number; peakN: number; dragN: number; runs: number; jumps: number; maxDrag: number; tip: string }
 
 export class Game {
   readonly tackle: Tackle; readonly rng: Rng; readonly pond: Pond; readonly stand: Stand;
@@ -33,6 +33,8 @@ export class Game {
   /** 1 = haak zit muurvast, 0 = haak valt eruit. */
   hold = 1;
   wear = 0; inWeeds = 0; interest = 0; peakN = 0; peakDrag = 0; runs = 0; jumps = 0;
+  /** Slijtage van een dunne onderlijn tussen de tanden; bij 1 is hij door. */
+  fray = 0; private maxDrag = 0;
   result: Result | null = null;
   private moveLeft = 0; private slack = 0; private leapt = false; private turn = 0; private speedAvg = 0; private boredom = 0; private nearest = 99;
 
@@ -178,7 +180,7 @@ export class Game {
     if (airborne) this.leapt = true;
     else if (this.leapt && this.move === 'sprong') this.moveLeft = 0; // één keer springen, dan iets anders
     const setting = dragForce(input.drag, this.lineOut), d = Math.max(this.span(p), 0.1);
-    const T = tensionFor(t, this.rod, d - this.lineOut, this.lineOut), threshold = this.slip > 0.02 ? setting : setting * 1.15;
+    const T = tensionFor(t, this.rod, d - this.lineOut, this.lineOut), threshold = this.slip > 0.02 ? setting : setting * t.stick;
     if (T > threshold || this.slip > 0) this.slip = clamp(this.slip + ((T - setting) / 0.25) * dt, 0, 12);
     this.lineOut += this.slip * dt;
     if (input.reel) this.winding = t.reelSpeed * clamp(1 - T / t.reelStallN, 0, 1);
@@ -215,7 +217,12 @@ export class Game {
     if (T > 17) this.hold -= (T - 17) * (shaking ? 0.022 : 0.006) * dt;
     if (airborne && T > 9) this.hold -= 0.35 * dt;
 
-    // 7. Afloop.
+    // 7. Een dunne onderlijn schuurt langs de tanden: hoe groter de snoek en hoe langer de dril, hoe erger
+    this.maxDrag = Math.max(this.maxDrag, input.drag);
+    if (!t.steel) this.fray += Math.pow(clamp((f.length - 62) / 40, 0, 1.2), 1.5) * (this.move === 'kopschudden' ? 0.04 : 0.008) * dt;
+
+    // 8. Afloop.
+    if (this.fray > 1) return this.finish('doorgebeten');
     if (T > this.strength) return this.finish(this.wear > 0.2 ? 'plant' : 'lijnbreuk');
     if (this.hold <= 0) return this.finish(this.slack > 0.6 ? 'slap' : 'uitgescheurd');
     if (this.reach(p) < 2.7 && this.energy < 0.3 && this.move !== 'vlucht') this.finish('geland');
@@ -240,12 +247,13 @@ export class Game {
       'slap': 'De lijn hing slap en hij schudde de haak eruit. Blijf inhalen als hij naar je toe zwemt.',
       'uitgescheurd': this.jumps > 0 ? 'De haak scheurde uit. Zet minder druk en laat de hengel zakken als hij springt.' : 'De haak scheurde uit door te veel druk. Zet de slip iets lichter.',
       'plant': 'Hij trok je lijn door de waterplanten en die sleet door. Keer hem met iets meer slip vóór hij de planten haalt.',
+      'doorgebeten': 'Hij beet door je dunne onderlijn. Een kortere dril helpt; met een stalen onderlijn gebeurt dit niet.',
       'te-laat': `Hij had je ${aas} en spuugde hem weer uit. Haal de hengel op zodra je de tik ziet.`,
       'geen-interesse': this.nearest > 6.5 ? 'Hier lag geen snoek in de buurt. Zoek waterplanten, de rietkant of een diepteverschil op.' : `Er lag een snoek, maar je ${aas} kwam niet goed langs. Vis er dichter en op zijn diepte langs, of kies ander kunstaas.`,
       'geweigerd': this.who.spooked > 0.35 ? 'Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven.' : `Hij volgde je ${aas}, maar vertrouwde het niet. Wissel meer van tempo of kies een ander formaat.`,
     };
     const fought = this.phase === 'dril';
-    this.result = { cause, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, tip: tips[cause] };
+    this.result = { cause, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: tips[cause] };
     if (fought) this.who.spooked = 1;
     this.setPhase('einde');
   }

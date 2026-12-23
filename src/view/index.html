@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>Strakke Lijn drilproef</title>
-<meta name="claude:search" content="Speelbaar prototype van een realistische visgame in 3D op een polderplas bij laag zonlicht. Je vist vanaf de kant of vaart met een roeiboot naar een stek, kiest kunstaas, werpt, verleidt een snoek en drilt hem met hengel, molen en slip. Schermvullend water met spiegeling, bomen en riet rondom, met grote knoppen voor de telefoon. Visgame, fishing simulator, snoekvissen.">
+<meta name="claude:search" content="Speelbaar prototype van een realistische visgame in 3D op een polderplas bij laag zonlicht. Je begint op de kant, kiest kunstaas, werpt, verleidt een snoek en drilt hem met hengel, molen en slip. Schermvullend water met spiegeling, bomen en riet rondom, met grote knoppen voor de telefoon. Met vangsten en opdrachten verdien je geld en ervaring voor kunstaas, betere uitrusting en een roeiboot. Visgame, fishing simulator, snoekvissen.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--ink:#fbf6ea;--glass:rgba(24,27,20,.46);--hot:#ff8a3c}
@@ -23,6 +23,13 @@ body:has(#end:not([hidden])) #ctl{visibility:hidden}
 input[type=range]{flex:1;height:44px;margin:0;accent-color:var(--hot);touch-action:none}
 .btns{display:flex;gap:12px}
 #lures button[aria-pressed=true]{background:var(--ink);color:#1d1f17}.small{gap:8px;margin:8px 0}.small button{min-height:46px;font-size:15px;border-radius:12px}
+#money{left:auto!important;right:16px}#lures button.none{opacity:.62}#lures button{padding:0 4px;font-size:14px}.small button[aria-pressed=true]{background:var(--ink);color:#1d1f17}
+#shop{position:fixed;inset:0;display:flex;flex-direction:column;background:#1b2119;padding:max(14px,env(safe-area-inset-top)) max(16px,calc(50% - 320px)) 0;touch-action:pan-y}
+#shop header{display:flex;gap:16px;align-items:flex-start}#shop header div{flex:1}#purse{display:block;font-size:34px;line-height:1.05}#level{display:block;color:#d3cdb9;font-size:15px;margin:2px 0 6px}#shop i{display:block;height:5px;border-radius:3px;background:#0007;overflow:hidden}#xp{display:block;height:100%;background:var(--hot)}
+#close{flex:none;min-height:46px;padding:0 16px;font-size:15px;border-radius:12px}#shop nav{flex:none;margin:14px 0 6px}
+#list{list-style:none;margin:0;padding:0 0 max(20px,env(safe-area-inset-bottom));overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}#list li{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #fff2}#list li:first-child{border:0}#list div{flex:1}#list b{display:block}#list span{color:#d3cdb9;font-size:15px;line-height:1.35}#list .note{color:#d3cdb9;font-size:15px}#list .mine div{opacity:.7}
+#list .buy{flex:0 0 108px;min-height:48px;font-size:15px;line-height:1.15;padding:4px 6px;border-radius:12px;background:var(--hot);border:0;color:#241104;touch-action:manipulation}#list .buy:disabled{background:none;border:1px solid #fff3;color:#d3cdb9}.wipe{min-height:46px;font-size:15px;touch-action:manipulation}
+#end{max-height:60%}#end .btns{position:sticky;bottom:calc(-1 * max(16px,env(safe-area-inset-bottom)));margin:0 -16px calc(-1 * max(16px,env(safe-area-inset-bottom)));padding:10px 16px max(16px,env(safe-area-inset-bottom));background:#191c15}#end .btns button{min-height:52px;width:auto}
 #start{position:fixed;inset:auto 0 0;padding:22px max(16px,calc(50% - 320px)) max(18px,env(safe-area-inset-bottom));background:linear-gradient(rgba(22,24,18,0),rgba(22,24,18,.78) 38%)}#start h1{margin:26px 0 2px;font-size:40px;line-height:1.05}#start p{margin:0 0 12px}
 #view{touch-action:none}
 button{flex:1;min-height:64px;border:1px solid rgba(251,246,234,.32);border-radius:16px;font:600 18px/1.1 "Barlow",system-ui,sans-serif;color:var(--ink);background:var(--glass);touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -35,7 +42,7 @@ button.tab{position:fixed;top:44px;left:16px;min-height:44px;padding:0 14px;bord
 #end p{margin:0 0 8px;max-width:60ch}
 #facts,#log{color:#d3cdb9}
 #log{list-style:none;margin:0 0 12px;padding:8px 0 0;border-top:1px solid #fff3;font-size:14px}
-#log li{display:flex;justify-content:space-between;gap:12px;padding:1px 0}
+#log li{padding:1px 0;font-size:16px;color:var(--ink)}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:linear-gradient(#7d8a92,#d9b183 48%,#4a4a38 52%,#23271d)}
 #load h1{margin:0;font-size:40px;line-height:1.05}
 #load div{height:4px;width:220px;margin:auto;background:#0005;border-radius:2px}#bar{display:block;height:100%;width:0;background:var(--ink);border-radius:2px}
@@ -43,7 +50,7 @@ button.tab{position:fixed;top:44px;left:16px;min-height:44px;padding:0 14px;bord
 </style></head><body>
 <canvas id="view" aria-label="Uitzicht over een polderplas, vanaf de kant of vanuit een roeiboot; sleep om te richten"></canvas>
 <div id="top"><span id="dist"></span><span id="state"></span></div>
-<button id="uw" class="tab" aria-pressed="false" hidden>Onder water</button><button id="place" class="tab" hidden>Naar de boot</button>
+<button id="uw" class="tab" aria-pressed="false" hidden>Onder water</button><button id="place" class="tab" hidden>Naar de boot</button><button id="money" class="tab" hidden></button>
 <div id="ctl" hidden>
   <div id="say" role="status"></div>
   <div id="meterbox"><div id="meter" aria-hidden="true"><div id="fill"></div><div id="mark"></div></div></div>
@@ -53,8 +60,10 @@ button.tab{position:fixed;top:44px;left:16px;min-height:44px;padding:0 14px;bord
   <div class="btns" id="fishing"><button id="rod">Hengel op</button><button id="reel">Werpen</button></div>
   <div class="btns" id="rowing" hidden><button id="left">Links</button><button id="ahead">Roeien</button><button id="right">Rechts</button></div>
 </div>
-<section id="end" hidden><h1 id="head"></h1><p id="tip"></p><p id="facts"></p><ul id="log"></ul><button id="again">Opnieuw werpen</button></section>
-<section id="start" hidden><h1>Strakke Lijn</h1><p>Waar wil je vissen?</p><div class="btns"><button id="bank">Vanaf de kant</button><button id="boat">Met de boot</button></div></section>
+<section id="end" hidden><h1 id="head"></h1><p id="tip"></p><p id="facts"></p><ul id="log"></ul><div class="btns"><button id="spend"></button><button id="again">Opnieuw werpen</button></div></section>
+<section id="start" hidden><h1>Strakke Lijn</h1><p id="rank"></p><div class="btns"><button id="bank">Vanaf de kant</button><button id="boat">Met de boot</button></div></section>
+<section id="shop" hidden aria-label="Winkel, opdrachten en vangstboek"><header><div><b id="purse"></b><span id="level"></span><i><em id="xp"></em></i></div><button id="close">Sluiten</button></header>
+<nav class="btns small"><button id="tab-winkel">Winkel</button><button id="tab-opdrachten">Opdrachten</button><button id="tab-vangstboek">Vangstboek</button></nav><ul id="list"></ul></section>
 <div id="load"><h1>Strakke Lijn</h1><p id="loadmsg" style="margin:0">De plas wordt opgebouwd</p><div><span id="bar"></span></div></div>
 <script>
 /*BUNDLE*/

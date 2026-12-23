@@ -72,6 +72,8 @@ export class View {
   private scaler: Scaler;
   /** Kijk mee op aasdiepte in plaats van boven water. */
   under = false;
+  /** De boot ligt er pas als hij gekocht is. */
+  boatVisible = true;
   /** 0..1: hoe ver de hengel naar achteren is gebracht. */
   charge = 0;
   /** Bezig met doorzwiepen; `release` wordt aangeroepen op het moment van loslaten. */
@@ -257,7 +259,7 @@ export class View {
         t.set('at', ...p, q.size); t.set('turn', Math.cos(q.turn), Math.sin(q.turn)); t.set('kind', KINDS.indexOf(q.kind)); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
       }
       gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-      this.boatParts(cam, boat, bp, BX, BY, BZ, sail);
+      if (this.boatVisible) this.boatParts(cam, boat, bp, BX, BY, BZ, sail);
     };
 
     // 1. Spiegelbeeld op halve resolutie
