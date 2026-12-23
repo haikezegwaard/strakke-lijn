@@ -10,7 +10,8 @@ import { clamp } from '../sim/rng.ts';
 import { Gaze } from './gaze.ts';
 import { View, type Product } from './view.ts';
 import { drawing } from './art.ts';
-import { click, coin, lineSounds, splash, swish, wake } from './sound.ts';
+import { ambience, click, coin, lineSounds, mute, splash, swish, wake } from './sound.ts';
+import { SCENES, after, type SceneId } from './weather.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const cv = $<HTMLCanvasElement>('view'), drag = $<HTMLInputElement>('drag');
@@ -44,6 +45,23 @@ const pond = new Pond(seed()), boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35), 
 /** Afstelling van de vaste stok: meters tussen dobber en haak. */
 let deep = 0.8, slipN = 11;
 function rig(): Game { if (rod === 'werphengel' || rod === 'baitcaster') return new Game(seed(), bait, pond, stand, tackleOf(career, rod)); const p = new Pole(seed(), bait, pond, stand, rod); deep = Math.min(deep, rod === 'carbon' ? 2.6 : 2); p.deep = deep; return p; }
+// Sfeer: het weer wisselt vanzelf, of blijft staan op wat je kiest
+interface Mood { last?: SceneId; pick?: SceneId | null; quiet?: boolean }
+const MOOD = 'strakke-sfeer', isScene = (x: unknown): x is SceneId => SCENES.some(s => s.id === x);
+let mood: Mood = {}; try { const m = JSON.parse(localStorage.getItem(MOOD) ?? '{}') as Mood; mood = { last: isScene(m.last) ? m.last : undefined, pick: isScene(m.pick) ? m.pick : null, quiet: !!m.quiet }; } catch { /* standaard */ }
+const saveMood = () => { try { localStorage.setItem(MOOD, JSON.stringify(mood)); } catch { /* alleen deze sessie */ } };
+const opening = (): SceneId => { if (mood.pick) return mood.pick; const o = (['goud', 'mist', 'zon', 'wolken', 'avond'] as SceneId[]).filter(s => s !== mood.last); return mood.last ? o[Math.floor(Math.random() * o.length)] : 'goud'; };
+/** Seconden tot het volgende weer, en hoelang het beeld al stilstaat. */
+let turnIn = 240, still = 0;
+mute(!!mood.quiet);
+const veil = $<HTMLCanvasElement>('veil');
+/** Laat het oude beeld langzaam wegvloeien over het nieuwe weer. */
+function dissolve() {
+  veil.width = cv.width; veil.height = cv.height; const x = veil.getContext('2d'); if (x) x.drawImage(cv, 0, 0);
+  view!.turn(); mood.last = view!.scene.id; saveMood(); turnIn = 200 + Math.random() * 130; veil.style.transition = 'none'; veil.style.opacity = '1'; void veil.offsetWidth; veil.style.transition = 'opacity 7s ease-in-out'; veil.style.opacity = '0';
+}
+/** Beweegt het beeld, dan mag het oude niet als schim blijven hangen. */
+const hurry = () => { if (veil.style.opacity === '0' && veil.style.transition.includes('7s')) veil.style.transition = 'opacity .5s'; };
 let game = rig();
 const stok = () => (game instanceof Pole ? game : null);
 /** `look` is de gekozen richting; `sail` = aan de riemen in plaats van de hengel. */
@@ -290,8 +308,11 @@ function profile() {
     const no = el('button', 'Annuleren', 'pill soft'), yes = el('button', 'Ja, opnieuw', 'pill'); yes.id = 'wipe'; no.id = 'nowipe';
     no.addEventListener('click', () => { sure = false; profile(); }); yes.addEventListener('click', restart); wipe.append(el('p', 'Je geld, hengels en vangsten gaan weg. Je begint weer met de bamboe stok.'), el('div', '', 'two', no, yes));
   }
-  $('page').replaceChildren(name, el('p', `${LEVELS[lv].name}${up ? `, nog ${up.xp - career.xp} punten tot ${up.name}` : ''}`, 'rank'), el('div', '', 'stats', stat(career.total, 'gevangen'), stat(career.lost, 'verspeeld'), stat(career.done.length, 'opdrachten')),
-    el('h3', own.length > 1 ? 'Je hengels' : 'Je hengel'), el('div', '', 'gear', ...own.map(q => el('div', '', '', photo(q), el('span', ROD[q])))), el('h3', 'Grootste per soort'), el('ul', '', 'kinds', ...kinds), wipe);
+  const chip = (t: string, on: boolean, f: () => void) => { const b = el('button', t, 'chip'); b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', () => { click(); f(); saveMood(); profile(); }); return b; };
+  const sky = el('div', '', 'chips', chip('Wisselend', !mood.pick, () => { mood.pick = null; turnIn = Math.min(turnIn, 200); }), ...SCENES.map(s => chip(s.name, mood.pick === s.id, () => { mood.pick = s.id; view?.plan(s.id); })));
+  const sound = el('div', '', 'chips', chip('Aan', !mood.quiet, () => { mood.quiet = false; mute(false); }), chip('Uit', !!mood.quiet, () => { mood.quiet = true; mute(true); }));
+  const at = $('page').scrollTop; $('page').replaceChildren(name, el('p', `${LEVELS[lv].name}${up ? `, nog ${up.xp - career.xp} punten tot ${up.name}` : ''}`, 'rank'), el('div', '', 'stats', stat(career.total, 'gevangen'), stat(career.lost, 'verspeeld'), stat(career.done.length, 'opdrachten')),
+    el('h3', own.length > 1 ? 'Je hengels' : 'Je hengel'), el('div', '', 'gear', ...own.map(q => el('div', '', '', photo(q), el('span', ROD[q])))), el('h3', 'Grootste per soort'), el('ul', '', 'kinds', ...kinds), el('h3', 'Weer'), sky, el('h3', 'Geluid'), sound, wipe); $('page').scrollTop = at;
 }
 /** Alles op nul, naam blijft; je komt weer op het hoofdscherm. */
 function restart() {
@@ -310,6 +331,7 @@ function frame(ms: number) {
   requestAnimationFrame(frame);
   const dt = Math.min((ms - last) / 1000, 0.05); last = ms; clock += dt;
   if (!$('shop').hidden) { // de plas staat stil zolang je in de winkel bent
+    view!.bake(3); ambience({ scene: view!.scene.id, boat: 0, stroke: false, under: false, indoors: true }, dt);
     const q = tab === 'winkel' ? $('stage').getBoundingClientRect() : { left: 0, width: cv.clientWidth, top: -cv.clientHeight * 0.9, height: 0 };
     view!.drawShop(goods(item.id), clock, dt, ((q.left + q.width / 2) / cv.clientWidth) * 2 - 1, 1 - ((q.top + q.height * 0.52) / cv.clientHeight) * 2); return;
   }
@@ -348,6 +370,11 @@ function frame(ms: number) {
   text('dist', ready || game.pole || game.phase === 'einde' ? '' : `${Math.round(game.reach(game.phase === 'dril' || game.phase === 'aanbeet' ? game.pos : game.lure))} m`);
   text('state', game.phase === 'dril' && !game.pole ? `${kg(game.tension)} kg` : stand.boat && ready && playing && has(career, 'diepte') ? `${depth(boat.x, boat.z).toFixed(1).replace('.', ',')} m diep` : '');
   text('say', playing ? say() : '');
+  // Weer: op de achtergrond voorbereiden, en wisselen op een rustig moment
+  const calmNow = game.phase === 'klaar' && !charging && !view!.throwing && !finger && !sail; still = calmNow || game.phase === 'einde' ? still + dt : 0; if (!calmNow && game.phase !== 'einde') hurry();
+  if (!mood.pick && (turnIn -= dt) < 0) { turnIn = 1e9; view!.plan(after(view!.scene.id, Math.random())); }
+  if (game.phase !== 'dril' && game.phase !== 'aanbeet' && view!.bake(1) && still > 1.2) dissolve();
+  ambience({ scene: view!.scene.id, boat: Math.abs(boat.speed), stroke: wasWet[0] || wasWet[1], under: under && (game.phase === 'binnenvissen' || game.phase === 'aanbeet'), indoors: false }, dt);
 }
 function boot(d: { career?: unknown }) { if (d?.career) { keep(revive(d.career)); rod = rodsOf(career).at(-1)!; fresh(); } hot?.snapshot?.(() => ({ career })); }
 if (hot?.ready) hot.ready(boot); else boot({});
@@ -357,7 +384,7 @@ function load(t: number) {
   const p = view!.prepare(); $('bar').style.width = `${(p * 0.8 + (shot / SHOTS.length) * 0.2) * 100}%`;
   if (p < 1) { requestAnimationFrame(load); return; }
   if (shot < SHOTS.length) { const [id, w, h] = SHOTS[shot++], src = view!.photo(id, w, h); photos[id] = src; document.querySelectorAll<HTMLImageElement>(`img[data-ph="${id}"]`).forEach(i => { i.src = src; }); requestAnimationFrame(load); return; }
-  $('load').hidden = true; $('start').hidden = false; startCards(); last = t; frame(t);
+  $('load').hidden = true; $('start').hidden = false; mood.last = view!.scene.id; saveMood(); startCards(); last = t; frame(t);
 }
-try { view = new View(cv); requestAnimationFrame(load); }
+try { view = new View(cv, opening()); requestAnimationFrame(load); }
 catch (e) { $('loadmsg').textContent = 'Het 3D-beeld kon niet starten op dit toestel.'; console.error(e); }

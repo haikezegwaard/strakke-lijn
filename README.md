@@ -20,6 +20,7 @@ npm run build   # maakt docs/index.html, los te openen in de browser
 - `src/sim`: de simulatie, zonder beeld of browser: plas (`pond.ts`), boot (`boat.ts`), worp en dril (`game.ts`), vaste stok en dobber (`pole.ts`, `white.ts`), materiaal en vis, en de loopbaan met geld, winkel en opdrachten (`career.ts`). Vaste tijdstap van 1/240 s; dezelfde seed geeft dezelfde dril.
 - `src/view`: het 3D-beeld (WebGL2), geluid en bediening. Leest de simulatie, verandert er niets aan. Vorm en diepte van de plas komen voor beeld en simulatie uit dezelfde getallen.
 - `src/view/index.html`, `art.ts`: de bediening en de winkel. Productfoto's worden bij het laden gemaakt van dezelfde 3D-modellen als in het spel.
+- `src/view/weather.ts`: acht sfeerbeelden (licht, lucht, nevel, wind, regen) die in elkaar overvloeien. `nature.ts` maakt daar het geluid bij, zonder geluidsbestanden.
 - `test`: gesimuleerde vissers die goed drillen, forceren of niets doen.
 
 Materiaal- en gewichtswaarden zijn startwaarden en nog niet geijkt aan echt materiaal.

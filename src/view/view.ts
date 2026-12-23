@@ -11,6 +11,7 @@ import { AXIS, CAST_AXIS, CRANK, anchor, baitcastRod, bambooRod, carbonRod, cast
 import { BANK, shore, shoreR } from '../sim/pond.ts';
 import { Rng } from '../sim/rng.ts';
 import { KINDS, sprigs, tree, type Kind } from './trees.ts';
+import { SCENES, pack, sceneOf, type Scene, type SceneId } from './weather.ts';
 import type { Boat } from '../sim/boat.ts';
 import type { Lure } from '../sim/lures.ts';
 
@@ -54,6 +55,7 @@ class Prog {
     }
     gl.linkProgram(this.p);
     if (!gl.getProgramParameter(this.p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.p) ?? 'link');
+    const b = gl.getUniformBlockIndex(this.p, 'Light'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(this.p, b, 0);
   }
   set(name: string, ...v: number[]) {
     if (!this.loc.has(name)) this.loc.set(name, this.gl.getUniformLocation(this.p, name));
@@ -88,6 +90,8 @@ export class View {
   spin = 0; spinV = 0; pop = 0; private shown: Product | null = null; private enter = 1;
   private uwYaw = Math.PI; private roll = spring(0); private pitchB = spring(0); private stow = 0;
   private scaler: Scaler;
+  /** Huidig weer, en het weer waarvan de lucht op de achtergrond wordt voorbereid. */
+  scene: Scene; private coming: Scene | null = null; private env2: WebGLTexture | null = null; private step2 = 0; private light: WebGLBuffer; private light2: WebGLBuffer; private pRain: Prog;
   /** Kijk mee op aasdiepte in plaats van boven water. */
   under = false;
   /** De boot ligt er pas als hij gekocht is. */
@@ -97,8 +101,8 @@ export class View {
   /** Bezig met doorzwiepen; `release` wordt aangeroepen op het moment van loslaten. */
   throwing = false; private power = 0; private release: (() => void) | null = null;
 
-  constructor(cv: HTMLCanvasElement) {
-    this.cv = cv;
+  constructor(cv: HTMLCanvasElement, scene: SceneId = 'goud') {
+    this.cv = cv; this.scene = sceneOf(scene);
     const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('Dit toestel heeft geen WebGL2');
     this.gl = gl; this.scaler = new Scaler(Math.min(devicePixelRatio || 1, 2));
@@ -106,7 +110,8 @@ export class View {
       env: new Prog(gl, S.QUAD_VS, S.ENV_FS), water: new Prog(gl, S.QUAD_VS, S.WATER_FS), sky: new Prog(gl, S.QUAD_VS, S.SKY_FS), reed: new Prog(gl, S.REED_VS, S.REED_FS), bill: new Prog(gl, S.BILL_VS, S.BILL_FS),
       tube: new Prog(gl, S.TUBE_VS, S.TUBE_FS), line: new Prog(gl, S.LINE_VS, S.LINE_FS), fish: new Prog(gl, S.FISH_VS, S.FISH_FS), drop: new Prog(gl, S.DROP_VS, S.DROP_FS), prop: new Prog(gl, S.PROP_VS, S.PROP_FS), uw: new Prog(gl, S.QUAD_VS, S.UW_FS), tree: new Prog(gl, S.TREE_VS, S.TREE_FS),
     };
-    this.sprigProg = new Prog(gl, S.SPRIG_VS, S.SPRIG_FS); this.copy = new Prog(gl, S.QUAD_VS, S.COPY_FS); this.pBench = new Prog(gl, S.QUAD_VS, S.BENCH_FS); this.empty = gl.createVertexArray()!;
+    this.sprigProg = new Prog(gl, S.SPRIG_VS, S.SPRIG_FS); this.copy = new Prog(gl, S.QUAD_VS, S.COPY_FS); this.pBench = new Prog(gl, S.QUAD_VS, S.BENCH_FS); this.pRain = new Prog(gl, S.QUAD_VS, S.RAIN_FS); this.empty = gl.createVertexArray()!;
+    [this.light, this.light2] = [0, 1].map(() => { const b = gl.createBuffer()!; gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferData(gl.UNIFORM_BUFFER, 160, gl.DYNAMIC_DRAW); return b; }); this.shine(pack(this.scene));
     this.reed = this.upload(reeds()); this.clump = this.upload(reeds(11, true)); this.grass = this.upload(grass()); this.fish = this.upload(pike()); this.hull = this.upload(rowboat()); this.oarV = this.upload(oar()); this.reel = this.upload(reel(false)); this.bills = this.upload(this.plant());
     this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()), maden: this.upload(hookBait('maden')), mais: this.upload(hookBait('mais')), worm: this.upload(hookBait('worm')) }; this.floatV = this.upload(float()); this.shotV = this.upload(shot());
     this.tube = this.stream([3, 3, 2]); this.line = this.stream([3, 3, 2]); this.drop = this.stream([4]);
@@ -114,12 +119,32 @@ export class View {
       const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
     };
-    this.env = tex(ENV_W, ENV_H, gl.REPEAT); this.treeTex = tex(4096, 2048, gl.CLAMP_TO_EDGE); this.sprigTex = tex(1024, 1024, gl.CLAMP_TO_EDGE); this.reedTex = tex(2048, 1024, gl.CLAMP_TO_EDGE);
+    this.newEnv = () => tex(ENV_W, ENV_H, gl.REPEAT); this.env = this.newEnv(); this.treeTex = tex(4096, 2048, gl.CLAMP_TO_EDGE); this.sprigTex = tex(1024, 1024, gl.CLAMP_TO_EDGE); this.reedTex = tex(2048, 1024, gl.CLAMP_TO_EDGE);
     this.fbo = gl.createFramebuffer()!;
     this.refl = { tex: gl.createTexture()!, fbo: gl.createFramebuffer()!, depth: gl.createRenderbuffer()!, w: 0, h: 0 };
     this.noise();
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.treeTex); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.reedTex); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.sprigTex); gl.activeTexture(gl.TEXTURE0);
   }
+
+  private newEnv: () => WebGLTexture;
+  private shine(d: Float32Array, buf = this.light) { const gl = this.gl; gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buf); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d); }
+  /** Bereidt ander weer voor; `bake` tekent de nieuwe lucht in kleine reepjes. */
+  plan(id: SceneId) { if (id === this.scene.id && !this.coming) return; this.coming = id === this.scene.id ? null : sceneOf(id); this.step2 = 0; }
+  /** Doet `n` reepjes; waar zodra het nieuwe weer klaarstaat. */
+  bake(n: number): boolean {
+    const s = this.coming, gl = this.gl, N = 256; if (!s) return false; if (this.step2 > N) return true;
+    this.env2 ??= this.newEnv(); this.shine(pack(s), this.light2); gl.activeTexture(gl.TEXTURE0);
+    if (this.step2 === N) { gl.bindTexture(gl.TEXTURE_2D, this.env2); gl.generateMipmap(gl.TEXTURE_2D); this.step2++; }
+    else {
+      gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.env2, 0); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.viewport(0, 0, ENV_W, ENV_H); gl.enable(gl.SCISSOR_TEST); gl.useProgram(this.p.env.p); gl.bindVertexArray(this.empty);
+      n = Math.min(n, N - this.step2); gl.scissor((this.step2 * ENV_W) / N, 0, (n * ENV_W) / N, ENV_H); gl.drawArrays(gl.TRIANGLES, 0, 3); this.step2 += n; gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.light); return this.step2 > N;
+  }
+  /** Wisselt naar het voorbereide weer. */
+  turn() { if (!this.coming || this.step2 <= 256) return; [this.env, this.env2] = [this.env2!, this.env]; this.scene = this.coming; this.coming = null; }
+  /** Zon door de wolken: rustig wisselend licht. */
+  private dim(t: number) { const s = this.scene; if (!s.breathe) return 1; const w = 0.5 + 0.3 * Math.sin(t * 0.11) + 0.2 * Math.sin(t * 0.047 + 2) + 0.1 * Math.sin(t * 0.23 + 1), k = clamp((w - 0.3) / 0.35, 0, 1); return 0.28 + 0.72 * k * k * (3 - 2 * k); }
 
   /** Bouwt lucht, bomen en riet in stappen, zodat de telefoon niet vastloopt. Geeft voortgang 0..1. */
   prepare(): number {
@@ -232,6 +257,7 @@ export class View {
 
   /** `look` is de gekozen kijkrichting; `sail` = varen in plaats van vissen. */
   draw(g: Game, boat: Boat, look: number, sail: boolean, head: { yaw: number; pitch: number }, time: number, dt: number) {
+    this.shine(pack(this.scene, this.dim(time), this.scene.rain * (0.82 + 0.18 * Math.sin(time * 0.21))));
     dt = clamp(dt, 0.001, 0.05); // een stap van nul zou de slinger door nul laten delen
     const gl = this.gl, cw = this.cv.clientWidth, ch = this.cv.clientHeight; this.scaler.frame(dt); const sc = this.scaler.scale;
     const W = Math.max(1, Math.round(cw * sc)), H = Math.max(1, Math.round(ch * sc)); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
@@ -326,6 +352,7 @@ export class View {
       cam(this.p.drop); this.p.drop.set('ph', H * 0.5); gl.depthMask(false); gl.bindVertexArray(this.drop.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.drop.buf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STREAM_DRAW); gl.drawArrays(gl.POINTS, 0, this.drops.length); gl.depthMask(true);
       this.drops = this.drops.filter(d => d.life > 0 && d.p[1] > -0.02);
     }
+    if (this.scene.rain) { gl.disable(gl.DEPTH_TEST); cam(this.pRain); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.bindVertexArray(null);
   }
 
@@ -499,7 +526,7 @@ export class View {
   /** De toonbank met één draaiend product. `nx, ny` is waar het product in beeld komt (-1..1). */
   drawShop(id: Product, time: number, dt: number, nx: number, ny: number) {
     const gl = this.gl, sc = this.scaler.scale, W = Math.max(1, Math.round(this.cv.clientWidth * sc)), H = Math.max(1, Math.round(this.cv.clientHeight * sc)); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
-    dt = clamp(dt, 0.001, 0.05); if (this.shown !== id) { this.shown = id; this.enter = 0; this.spin = -0.9; this.spinV = 0; }
+    this.shine(pack(SCENES[0])); dt = clamp(dt, 0.001, 0.05); if (this.shown !== id) { this.shown = id; this.enter = 0; this.spin = -0.9; this.spinV = 0; }
     this.enter = Math.min(1, this.enter + dt * 2.6); this.spinV *= Math.exp(-2.2 * dt); this.spin += (this.spinV + 0.42) * dt; this.pop = Math.max(0, this.pop - dt * 1.7);
     const q = POSE[id], big = id === 'boot' ? 0.56 : id === 'werphengel' || id === 'baitcaster' ? 0.5 : id === 'carbon' ? 0.55 : id === 'blik' || id === 'bakje' ? 0.38 : id === 'molen' ? 0.4 : id === 'staal' || id === 'lijn' ? 0.33 : id === 'anker' || id === 'diepte' ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? ((m.hi[1] - m.lo[1]) / 2 / halfSize(m)) * big : 0.33;
     const e = 1 - Math.pow(1 - this.enter, 3), tv = Math.max(0.4, (0.29 * H) / W), E: V3 = [0, 0.66, 2.05], F = norm([nx * tv * (W / H) * 2, mid - ny * tv * 2.15 - E[1], -2.05]), R = norm([F[2], 0, -F[0]]), U = cross(F, R), ky = 1 / tv, kx = (ky * H) / W;
@@ -511,7 +538,7 @@ export class View {
   }
   /** Productfoto met doorzichtige achtergrond, als adres voor een <img>. */
   photo(id: Product, w: number, h: number): string {
-    const gl = this.gl, N = 3, W = w * N, H = h * N, t = gl.createTexture()!, d = gl.createRenderbuffer()!, f = gl.createFramebuffer()!;
+    this.shine(pack(SCENES[0])); const gl = this.gl, N = 3, W = w * N, H = h * N, t = gl.createTexture()!, d = gl.createRenderbuffer()!, f = gl.createFramebuffer()!;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, H); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H);
     gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
     gl.bindTexture(gl.TEXTURE_2D, this.env); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
