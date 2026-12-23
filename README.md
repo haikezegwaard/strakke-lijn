@@ -2,7 +2,7 @@
 
 Realistische visgame in de browser. Je leest het water, kiest je aanpak en drilt de vis met hengel, molen en slip.
 
-**Status: prototype.** Eén plas met dertien snoeken, vissen vanaf de kant of vanuit een roeiboot, vier soorten kunstaas. Het beeld vanaf de oever is geschreven in WebGL2, zonder bibliotheken: water, lucht, bomen, riet, hengel en snoek worden volledig in code gemaakt.
+**Status: prototype.** Eén plas met dertien snoeken, vissen vanaf de kant of vanuit een roeiboot, vier soorten kunstaas. Het beeld vanaf de oever is geschreven in WebGL2, zonder bibliotheken: water, lucht, bomen (`trees.ts`, met takken en blad per soort), riet, hengel en snoek worden volledig in code gemaakt.
 
 ## Draaien
 

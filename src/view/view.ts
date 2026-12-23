@@ -3,10 +3,11 @@ import type { Game } from '../sim/game.ts';
 import { clamp } from '../sim/rng.ts';
 import { Scaler } from './scaler.ts';
 import * as S from './shaders.ts';
-import { pike, reeds, type Mesh } from './mesh.ts';
+import { grass, pike, reeds, type Mesh } from './mesh.ts';
 import { AXIS, CRANK, oar, plug, reel, rowboat, shad, spinner, spoon } from './props.ts';
 import { BANK, shore, shoreR } from '../sim/pond.ts';
 import { Rng } from '../sim/rng.ts';
+import { KINDS, sprigs, tree, type Kind } from './trees.ts';
 import type { Boat } from '../sim/boat.ts';
 import type { Lure } from '../sim/lures.ts';
 
@@ -50,10 +51,16 @@ class Prog {
 
 export class View {
   private gl: WebGL2RenderingContext; private cv: HTMLCanvasElement;
-  private env: WebGLTexture; private fbo: WebGLFramebuffer; private tile = 0; private treeTex: WebGLTexture; private reedTex: WebGLTexture;
+  private env: WebGLTexture; private fbo: WebGLFramebuffer; private tile = 0; private treeTex: WebGLTexture; private reedTex: WebGLTexture; private sprigTex: WebGLTexture;
+  /** Echte 3D-bomen rond de visplek; verder weg staan platen van dezelfde bomen. */
+  private stand3d: { at: V3; size: number; turn: number; kind: Kind }[] = [
+    { kind: 'knotwilg', at: [-6.4, 0, 0.2], size: 1.05, turn: 0.4 }, { kind: 'knotwilg2', at: [6.9, 0, -1.4], size: 1.1, turn: 2.2 }, { kind: 'knotwilg', at: [13.5, 0, -0.5], size: 0.95, turn: 4 },
+    { kind: 'berk', at: [-8.5, 0, -8.5], size: 1, turn: 1 }, { kind: 'berk', at: [-10.6, 0, -9.8], size: 0.82, turn: 3 }, { kind: 'eik', at: [6.5, 0, -14], size: 1.15, turn: 0.7 }, { kind: 'struik', at: [-3.6, 0, -7.5], size: 0.8, turn: 2 }, { kind: 'struik', at: [10.4, 0, -8.6], size: 0.95, turn: 5 }, { kind: 'els', at: [-15.5, 0, -3.5], size: 0.95, turn: 1.3 },
+  ];
+  private trees = new Map<Kind, Vao>();
   private refl: { tex: WebGLTexture; fbo: WebGLFramebuffer; depth: WebGLRenderbuffer; w: number; h: number };
-  private p: Record<'env' | 'water' | 'sky' | 'reed' | 'bill' | 'tube' | 'line' | 'fish' | 'drop' | 'prop' | 'uw', Prog>;
-  private empty: WebGLVertexArrayObject; private reed: Vao; private clump: Vao; private fish: Vao; private bills: Vao; private hull: Vao; private oarV: Vao; private reel: Vao; private lures: Record<Lure['id'], Vao>;
+  private p: Record<'env' | 'water' | 'sky' | 'reed' | 'bill' | 'tube' | 'line' | 'fish' | 'drop' | 'prop' | 'uw' | 'tree', Prog>;
+  private sprigProg: Prog; private copy: Prog; private empty: WebGLVertexArrayObject; private reed: Vao; private clump: Vao; private grass: Vao; private fish: Vao; private bills: Vao; private hull: Vao; private oarV: Vao; private reel: Vao; private lures: Record<Lure['id'], Vao>;
   private tube: { vao: WebGLVertexArrayObject; buf: WebGLBuffer }; private line: { vao: WebGLVertexArrayObject; buf: WebGLBuffer }; private drop: { vao: WebGLVertexArrayObject; buf: WebGLBuffer };
   private ringData = new Float32Array(32); private ringNext = 0; private drops: { p: V3; v: V3; life: number }[] = [];
   /** Kijkrichting van de camera in de wereld (0 = noord). */
@@ -77,35 +84,44 @@ export class View {
     this.gl = gl; this.scaler = new Scaler(Math.min(devicePixelRatio || 1, 2));
     this.p = {
       env: new Prog(gl, S.QUAD_VS, S.ENV_FS), water: new Prog(gl, S.QUAD_VS, S.WATER_FS), sky: new Prog(gl, S.QUAD_VS, S.SKY_FS), reed: new Prog(gl, S.REED_VS, S.REED_FS), bill: new Prog(gl, S.BILL_VS, S.BILL_FS),
-      tube: new Prog(gl, S.TUBE_VS, S.TUBE_FS), line: new Prog(gl, S.LINE_VS, S.LINE_FS), fish: new Prog(gl, S.FISH_VS, S.FISH_FS), drop: new Prog(gl, S.DROP_VS, S.DROP_FS), prop: new Prog(gl, S.PROP_VS, S.PROP_FS), uw: new Prog(gl, S.QUAD_VS, S.UW_FS),
+      tube: new Prog(gl, S.TUBE_VS, S.TUBE_FS), line: new Prog(gl, S.LINE_VS, S.LINE_FS), fish: new Prog(gl, S.FISH_VS, S.FISH_FS), drop: new Prog(gl, S.DROP_VS, S.DROP_FS), prop: new Prog(gl, S.PROP_VS, S.PROP_FS), uw: new Prog(gl, S.QUAD_VS, S.UW_FS), tree: new Prog(gl, S.TREE_VS, S.TREE_FS),
     };
-    this.empty = gl.createVertexArray()!;
-    this.reed = this.upload(reeds()); this.clump = this.upload(reeds(11, true)); this.fish = this.upload(pike()); this.hull = this.upload(rowboat()); this.oarV = this.upload(oar()); this.reel = this.upload(reel()); this.bills = this.upload(this.plant());
+    this.sprigProg = new Prog(gl, S.SPRIG_VS, S.SPRIG_FS); this.copy = new Prog(gl, S.QUAD_VS, S.COPY_FS); this.empty = gl.createVertexArray()!;
+    this.reed = this.upload(reeds()); this.clump = this.upload(reeds(11, true)); this.grass = this.upload(grass()); this.fish = this.upload(pike()); this.hull = this.upload(rowboat()); this.oarV = this.upload(oar()); this.reel = this.upload(reel()); this.bills = this.upload(this.plant());
     this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()) };
     this.tube = this.stream([3, 3, 2]); this.line = this.stream([3, 3, 2]); this.drop = this.stream([4]);
     const tex = (w: number, h: number, wrap: number) => {
       const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
     };
-    this.env = tex(ENV_W, ENV_H, gl.REPEAT); this.treeTex = tex(2048, 2048, gl.CLAMP_TO_EDGE); this.reedTex = tex(2048, 1024, gl.CLAMP_TO_EDGE);
+    this.env = tex(ENV_W, ENV_H, gl.REPEAT); this.treeTex = tex(4096, 2048, gl.CLAMP_TO_EDGE); this.sprigTex = tex(1024, 1024, gl.CLAMP_TO_EDGE); this.reedTex = tex(2048, 1024, gl.CLAMP_TO_EDGE);
     this.fbo = gl.createFramebuffer()!;
     this.refl = { tex: gl.createTexture()!, fbo: gl.createFramebuffer()!, depth: gl.createRenderbuffer()!, w: 0, h: 0 };
     this.noise();
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.treeTex); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.reedTex); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.treeTex); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.reedTex); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.sprigTex); gl.activeTexture(gl.TEXTURE0);
   }
 
   /** Bouwt lucht, bomen en riet in stappen, zodat de telefoon niet vastloopt. Geeft voortgang 0..1. */
   prepare(): number {
-    const gl = this.gl, total = TILES + 17, i = this.tile; if (i >= total) return 1;
+    const gl = this.gl, total = TILES + KINDS.length + 2, i = this.tile; if (i >= total) return 1;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     const target = (t: WebGLTexture) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0), mips = (t: WebGLTexture) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); };
     if (i < TILES) {
       target(this.env); gl.viewport(0, 0, ENV_W, ENV_H); gl.enable(gl.SCISSOR_TEST); gl.scissor((i * ENV_W) / TILES, 0, ENV_W / TILES, ENV_H);
-      gl.useProgram(this.p.env.p); this.p.env.set('bake', -1); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
+      gl.useProgram(this.p.env.p); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
       if (i === TILES - 1) mips(this.env);
-    } else if (i < TILES + 16) {
-      const k = i - TILES; target(this.treeTex); gl.viewport((k % 4) * 512, Math.floor(k / 4) * 512, 512, 512);
-      gl.useProgram(this.p.env.p); this.p.env.set('bake', k); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); if (k === 15) mips(this.treeTex);
+    } else if (i <= TILES + KINDS.length) {
+      // Dubbel zo groot tekenen en verkleinen geeft gladde bladranden
+      const N = 2048, big = gl.createTexture()!, dep = gl.createRenderbuffer()!, k = i - TILES - 1;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, big); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, dep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, N, N); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, dep);
+      target(big); gl.viewport(0, 0, N, N); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      let m: Vao;
+      if (k < 0) { m = this.upload(sprigs()); gl.useProgram(this.sprigProg.p); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); }
+      else { m = this.upload(tree(KINDS[k])); if (this.stand3d.some(q => q.kind === KINDS[k])) this.trees.set(KINDS[k], m); gl.enable(gl.DEPTH_TEST); const q = this.p.tree; gl.useProgram(q.p); q.set('bake', 1); q.sampler('sprig', 5); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); q.set('bake', 0); gl.disable(gl.DEPTH_TEST); }
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); target(k < 0 ? this.sprigTex : this.treeTex); if (k < 0) gl.viewport(0, 0, 1024, 1024); else gl.viewport((k % 4) * 1024, Math.floor(k / 4) * 1024, 1024, 1024);
+      gl.useProgram(this.copy.p); this.copy.sampler('src', 0); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.deleteTexture(big); gl.deleteRenderbuffer(dep);
+      if (k < 0) mips(this.sprigTex); if (k === KINDS.length - 1) mips(this.treeTex);
     } else {
       target(this.reedTex); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const q = this.p.reed; gl.useProgram(q.p); q.set('bake', 1);
       for (const k of [0, 1]) { gl.viewport(k * 1024, 0, 1024, 1024); gl.bindVertexArray(this.clump.vao); gl.drawElements(gl.TRIANGLES, k ? Math.floor(this.clump.n * 0.72 / 3) * 3 : this.clump.n, gl.UNSIGNED_INT, 0); }
@@ -119,12 +135,16 @@ export class View {
     const r = new Rng(21), v: number[] = [], ix: number[] = [];
     const quad = (x: number, z: number, w: number, h: number, kind: number, tile: number, y = 0) => { const s = v.length / 9, m = (tile + 1) * (r.next() < 0.5 ? -1 : 1); for (const [a, b] of [[-0.5, 0], [0.5, 0], [-0.5, 1], [0.5, 1]]) v.push(x, y, z, a, b, w, h, kind, m); ix.push(s, s + 1, s + 2, s + 1, s + 3, s + 2); };
     const at = (a: number, out: number): [number, number] => { const q = shoreR(a) + out; return [Math.cos(a) * q, Math.sin(a) * q]; };
-    // Bomen in groepjes, met open weiland ertussen
-    for (let i = 0; i < 230; i++) {
-      const a = r.range(-Math.PI, Math.PI), wood = 0.5 + 0.5 * Math.sin(a * 5 + 0.8) + 0.35 * Math.sin(a * 11 + 2); if (r.next() > wood * 0.95 + 0.12) continue;
-      const out = 3.5 + 34 * Math.pow(r.next(), 1.3), [x, z] = at(a, out); if (Math.hypot(x - BANK.x, z - BANK.z) < 7) continue;
-      const k = (out < 9 ? r.range(0.45, 0.8) : r.range(0.75, 1.35)); quad(x, z, 13 * k, 11.6 * k, 0, Math.floor(r.next() * 16), -0.1 * k);
+    // Elzen, struiken en knotwilgen langs het water; eiken, populieren en berken erachter
+    const T = (k: Kind) => KINDS.indexOf(k), near = (x: number, z: number) => Math.hypot(x - BANK.x, z - BANK.z);
+    const put = (x: number, z: number, kind: Kind, k: number) => { if (near(x, z) > 19) quad(x, z, 12 * k, 12 * k, 0, T(kind), -0.1 * k); };
+    for (let i = 0; i < 260; i++) {
+      const a = r.range(-Math.PI, Math.PI), wood = 0.5 + 0.5 * Math.sin(a * 5 + 0.8) + 0.35 * Math.sin(a * 11 + 2); if (r.next() > wood * 0.95 + 0.1) continue;
+      const out = 3 + 36 * Math.pow(r.next(), 1.3), [x, z] = at(a, out), q = r.next();
+      if (out < 9) put(x, z, q < 0.42 ? 'els' : q < 0.8 ? 'struik' : 'knotwilg', q < 0.42 ? r.range(0.55, 0.9) : r.range(0.75, 1.15)); else put(x, z, q < 0.3 ? 'eik' : q < 0.55 ? 'eik2' : q < 0.72 ? 'els' : q < 0.88 ? 'berk' : 'struik', q >= 0.88 ? r.range(0.9, 1.3) : r.range(0.8, 1.3));
     }
+    for (const [a0, a1, n] of [[-0.35, 0.15, 7], [2.5, 2.95, 6]]) for (let i = 0; i < n; i++) { const [x, z] = at(a0 + ((a1 - a0) * i) / (n - 1), 2.6); put(x, z, i % 2 ? 'knotwilg' : 'knotwilg2', r.range(0.95, 1.15)); }
+    for (let i = 0; i < 13; i++) { const [x, z] = at(1.0 + i * 0.055, 34 - i * 0.8); put(x, z, 'populier', r.range(1.35, 1.6)); }
     // Rietkraag: twee rijen, met hier en daar een opening
     for (let i = 0; i < 560; i++) {
       const a = -Math.PI + (i / 560) * 6.2832 + r.range(-0.006, 0.006); if (Math.sin(a * 9 + 1) + 0.5 * Math.sin(a * 23) < -1.05) continue;
@@ -230,7 +250,13 @@ export class View {
     const world = () => {
       const b = this.p.bill; cam(b); b.sampler('trees', 2); b.sampler('reed', 3); if (!mir) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       gl.bindVertexArray(this.bills.vao); gl.drawElements(gl.TRIANGLES, this.bills.n, gl.UNSIGNED_INT, 0); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-      if (Math.hypot(E[0] - BANK.x, E[2] - BANK.z) < (mir ? 14 : 45)) { const q = this.p.reed; cam(q); q.set('at', BANK.x, BANK.z, 0, 1); gl.bindVertexArray(this.reed.vao); gl.drawElements(gl.TRIANGLES, this.reed.n, gl.UNSIGNED_INT, 0); }
+      if (Math.hypot(E[0] - BANK.x, E[2] - BANK.z) < (mir ? 14 : 45)) { const q = this.p.reed; cam(q); q.set('at', BANK.x, BANK.z, 0, 1); gl.bindVertexArray(this.reed.vao); gl.drawElements(gl.TRIANGLES, this.reed.n, gl.UNSIGNED_INT, 0); if (!mir && !g.stand.boat) { gl.bindVertexArray(this.grass.vao); gl.drawElements(gl.TRIANGLES, this.grass.n, gl.UNSIGNED_INT, 0); } }
+      const t = this.p.tree; cam(t); t.sampler('sprig', 5); if (!mir) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+      for (const q of this.stand3d) {
+        const p = add([BANK.x, 0, BANK.z], q.at), m = this.trees.get(q.kind), away = add(p, E, -1), front = away[0] * F[0] + away[2] * F[2]; if (!m || front < -7 * q.size) continue; // achter je rug
+        t.set('at', ...p, q.size); t.set('turn', Math.cos(q.turn), Math.sin(q.turn)); t.set('kind', KINDS.indexOf(q.kind)); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+      }
+      gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       this.boatParts(cam, boat, bp, BX, BY, BZ, sail);
     };
 

@@ -78,9 +78,7 @@ vec4 tree(vec2 p,float id,float H,float W,out vec3 gb){
   return vec4(col,a);
 }
 vec4 tree(vec2 p,float id,float H,float W){ vec3 g; return tree(p,id,H,W,g); }
-uniform float bake;
 void main(){
-  if(bake>-.5){ vec2 p=vec2((uv.x-.5)*13.,uv.y*11.6-.1); float q=h21(vec2(bake,3.)); vec3 g; float w=mod(bake,4.)>2.5?3.4:5.2+3.*q; vec4 t=tree(p,bake*7.+91.,10.,w,g); o=vec4(g,t.a); return; }
   float az=(uv.x-.5)*2.*AZ, s=S0+(S1-S0)*pow(uv.y,1.8);
   vec3 c=sky(az,s);
   float glow=pow(max(dot(normalize(vec3(sin(az),0.,cos(az))),normalize(vec3(SUN.x,0.,SUN.z))),0.),24.);
@@ -142,7 +140,7 @@ void main(){
   if(t>4e2){ c=envAt(az,s,0.); }
   else if(sd<-.02){ // Weiland en natte oever
     float g=fbm(p.xz*.35,4), f1=fbm(p.xz*vec2(5.,5.),4), f2=vn(p.xz*31.); float nr=exp(-t*.06);
-    c=mix(vec3(.055,.075,.022),vec3(.16,.155,.05),g*.7+(f1-.5)*nr+.2*(f2-.5)*nr); c=mix(vec3(.05,.04,.022)*(.6+f1),c,smoothstep(.1,.9,-sd+.5*(f1-.5)));
+    c=mix(vec3(.055,.075,.022),vec3(.16,.155,.05),g*.7+(f1-.5)*nr+.2*(f2-.5)*nr); c*=.72+.5*fbm(p.xz*vec2(1.3,1.3)+4.,3); c=mix(vec3(.05,.04,.022)*(.6+f1),c,smoothstep(.1,.9,-sd+.5*(f1-.5)));
     c*=vec3(.62,.66,.70)+SUNC*.55+SUNC*.9*pow(max(dot(d,SUN),0.),4.); c=mix(c,hazeAt(d),1.-exp(-t*.011));
   } else {
     float wind=mix(.22,1.15,smoothstep(.36,.66,texture(noi,p.xz*vec2(.006,.013)+vec2(T*.0016,0.)).b));
@@ -212,25 +210,59 @@ void main(){ vec3 v=normalize(w-E); float back=pow(max(dot(v,SUN),0.),6.), t=k.x
   vec3 col=t<.5?mix(vec3(.13,.11,.045),vec3(.22,.18,.075),k.w):t<1.5?leaf:vec3(.23,.155,.095);
   float str=.82+.3*h21(vec2(floor(k.y*7.),k.w*90.)); col*=str*(1.-.35*smoothstep(.12,0.,side)*step(.5,t)*step(t,1.5));
   float dif=.32+.5*abs(dot(nn,SUN)); vec3 c=col*(vec3(.62,.66,.70)*(.35+.4*smoothstep(-.1,1.6,w.y))+SUNC*dif);
-  c+=col*SUNC*back*(t>1.5?2.6:t>.5?1.5:.7)*(.4+.6*(1.-side*.5)); c*=mix(.42,1.,smoothstep(-.1,.9,w.y)); if(bake>.5) c=col*mix(.42,1.,smoothstep(-.1,.9,w.y))*2.;
+  c+=col*SUNC*back*(t>1.5?2.6:t>.5?1.5:.7)*(.4+.6*(1.-side*.5)); c*=mix(.42,1.,smoothstep(-.1,.9,w.y));
+  if(t>2.5){ vec3 g=mix(vec3(.085,.092,.028),mix(vec3(.15,.165,.045),vec3(.24,.20,.09),step(.86,k.w)),k.z)*(.75+.5*k.w); c=g*(vec3(.62,.66,.70)*(.65+.4*k.z)+SUNC*(.42+.45*dif)+SUNC*back*k.z*1.6); }
+  if(bake>.5) c=col*mix(.42,1.,smoothstep(-.1,.9,w.y))*2.;
   o=vec4(bake>.5?sqrt(clamp(c,0.,1.)):show_(c),1.); }`;
+
+/** Kleur en licht van blad en schors, gelijk voor 3D-bomen en platen. */
+const FOLIAGE = `
+vec3 leafOf(float k){ return k<1.5?vec3(.072,.092,.026):k<2.5?vec3(.050,.082,.030):k<3.5?vec3(.092,.112,.034):k<5.5?vec3(.105,.125,.062):k<6.5?vec3(.118,.124,.032):vec3(.070,.098,.032); }
+vec3 foliage(vec3 n,vec3 v,float b,float k,float vary){
+  float ny=.5+.5*n.y, dif=max(dot(n,SUN),0.), thru=pow(max(dot(v,SUN),0.),3.);
+  if(b<.25){ float t=b*4.; vec3 k0=mix(vec3(.030,.024,.017),k>5.5&&k<6.5?vec3(.62,.60,.55):vec3(.21,.175,.13),t); return k0*(vec3(.60,.66,.74)*(.25+.55*ny)+SUNC*dif*1.3); }
+  float sh=(b-.25)/.75; vec3 c=leafOf(k)*(.52+.72*vary); c=mix(c,c*vec3(1.5,1.12,.55),smoothstep(.78,1.,vary)*.55);
+  float open=sh*sh; vec3 l=vec3(.60,.67,.76)*(.09+.98*open*(.30+.70*ny))+SUNC*(dif*.85+.18)*open*2.3;
+  return c*l+c*vec3(1.35,1.2,.5)*SUNC*thru*open*2.6+vec3(.55,.62,.7)*pow(ny,3.)*open*.012;
+}`;
+/** Bladtakje als bron voor alle bladplukken. */
+export const SPRIG_VS = `${HEAD}
+layout(location=0) in vec2 a; layout(location=1) in vec3 c; out vec3 k; void main(){ k=c; gl_Position=vec4(a-1.,0.,1.); }`;
+export const SPRIG_FS = `${HEAD}
+in vec3 k; out vec4 o; void main(){ o=vec4(k,1.); }`;
+/** Verkleint een dubbel zo groot getekende kaart. */
+export const COPY_FS = `${HEAD}
+in vec2 uv; out vec4 o; uniform sampler2D src; void main(){ o=texture(src,uv); }`;
+export const TREE_VS = `${HEAD}${CAM}
+layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec2 t; layout(location=3) in vec4 m; uniform vec4 at; uniform vec2 turn; uniform float bake; out vec2 q; out vec3 w,nn; out vec4 k;
+void main(){ q=t; k=m; if(bake>.5){ nn=n; w=a; gl_Position=vec4(a.x/6.,(a.y+.1)/6.-1.,a.z*.08,1.); return; }
+  vec3 p=a; float s=m.x*(.012+.004*a.y); p+=s*vec3(sin(T*1.7+m.w*6.3+a.y),.4*sin(T*2.6+m.w*9.),cos(T*1.3+m.w*5.))+vec3(.0022,0.,.0012)*a.y*a.y*(sin(T*.55+at.x)+.4*sin(T*1.3+at.z));
+  p=vec3(turn.x*p.x+turn.y*p.z,p.y,turn.x*p.z-turn.y*p.x)*at.w; nn=vec3(turn.x*n.x+turn.y*n.z,n.y,turn.x*n.z-turn.y*n.x); w=at.xyz+p; gl_Position=proj(w); }`;
+export const TREE_FS = `${HEAD}${COMMON}${FOLIAGE}
+in vec2 q; in vec3 w,nn; in vec4 k; uniform vec3 E; uniform sampler2D sprig; uniform float bake,kind; out vec4 o;
+void main(){ float al=1.,b,vary=.5; vec3 v=normalize(w-E); if(bake>.5) v=vec3(0.,0.,1.); vec3 n=normalize(nn);
+  if(k.x>.5){ vec4 s=texture(sprig,q); vec2 g=q*1024.; float lod=log2(max(max(length(dFdx(g)),length(dFdy(g))),1.)); al=clamp((s.a*(1.+lod*.32)-.45)/max(fwidth(s.a),.08)+.5,0.,1.); if(al<.15||((hdr>.5||bake>.5)&&al<.5)) discard;
+    vec3 c=s.rgb/max(s.a,.2); vary=c.r*k.z; if(dot(n,v)>.25) n=normalize(n-v*.9*dot(n,v)); n=normalize(n+vec3(0.,(c.g-.6)*.5,0.)); b=c.b>.5?.08:.25+.75*clamp(k.y*(.55+.55*c.r)*(.75+.35*c.g),0.,1.); }
+  else { float r=k.y>.9?fbm(vec2(q.x*9.,q.y*26.),4):1.-abs(2.*fbm(vec2(q.x*22.+.6*vn(q*vec2(6.,3.)),q.y*2.6),5)-1.), br=k.y>.9?mix(1.,.08,smoothstep(.56,.68,r)):(.25+k.y)*1.15*smoothstep(.45,1.,r)+.05+.12*fbm(q*vec2(60.,30.),3); b=.249*clamp(br,0.,1.); if(k.y<=.9) n=normalize(n+vec3(dFdx(r),0.,dFdy(r))*2.+vec3(vn(q*vec2(40.,14.))-.5,0.,vn(q*vec2(38.,12.)+7.)-.5)*.7); }
+  if(bake>.5){ o=vec4(n.x*.5+.5,n.y*.5+.5,b,1.); return; }
+  float d=length(w-E); vec3 c=foliage(n,v,b,kind,vary); c*=mix(.55,1.,smoothstep(0.,.8,w.y));
+  c=mix(c,hazeAt(v),1.-exp(-d*.0062)); o=vec4(show_(c),hdr>.5?1.:al); }`;
 
 /** Bomen en rietkragen als platen die naar je toe draaien. */
 export const BILL_VS = `${HEAD}${CAM}
-layout(location=0) in vec3 a; layout(location=1) in vec2 c; layout(location=2) in vec4 m; out vec2 q; out vec3 w,rt; flat out float kind; out float hh;
+layout(location=0) in vec3 a; layout(location=1) in vec2 c; layout(location=2) in vec4 m; out vec2 q; out vec3 w,rt; flat out float kind,sp; out float hh;
 void main(){ vec3 f=vec3(a.x-E.x,0.,a.z-E.z); f/=max(length(f),.01); rt=vec3(f.z,0.,-f.x); float sw=m.z>.5?.05*c.y*c.y*sin(T*.9+a.x*.7+a.z):0.;
   vec3 p=a+rt*(c.x*m.x+sw)+vec3(0.,c.y*m.y,0.); hh=c.y*m.y; w=p; kind=m.z;
-  float v=abs(m.w); vec2 t=vec2((m.w<0.?-c.x:c.x)+.5,c.y); q=m.z>.5?vec2((mod(v-1.,2.)+clamp(t.x,.004,.996))*.5,t.y):(vec2(mod(v-1.,4.),floor((v-1.)/4.))+clamp(t,.006,.994))*.25; if(m.w<0.) kind+=.25; gl_Position=proj(p); }`;
-export const BILL_FS = `${HEAD}${COMMON}
-in vec2 q; in vec3 w,rt; flat in float kind; in float hh; uniform vec3 E; uniform sampler2D trees,reed; out vec4 o;
+  float v=abs(m.w); vec2 t=vec2((m.w<0.?-c.x:c.x)+.5,c.y); q=m.z>.5?vec2((mod(v-1.,2.)+clamp(t.x,.004,.996))*.5,t.y):(vec2(mod(v-1.,4.),floor((v-1.)/4.))+clamp(t,.004,.996))*vec2(.25,.5); sp=m.w; gl_Position=proj(p); }`;
+export const BILL_FS = `${HEAD}${COMMON}${FOLIAGE}
+in vec2 q; in vec3 w,rt; flat in float kind,sp; in float hh; uniform vec3 E; uniform sampler2D trees,reed; out vec4 o;
 void main(){ vec3 v=w-E; float d=length(v); v/=d; bool rd=kind>.5; vec4 t=rd?texture(reed,q):texture(trees,q);
-  vec2 g=(rd?vec2(2048.,1024.):vec2(2048.))*q; float px=max(length(dFdx(g)),length(dFdy(g))), lod=log2(max(px,1.)), al=t.a*(1.+lod*.28);
+  vec2 g=(rd?vec2(2048.,1024.):vec2(4096.,2048.))*q; float px=max(length(dFdx(g)),length(dFdy(g))), lod=log2(max(px,1.)), al=t.a*(1.+lod*.28);
   al=clamp((al-.42)/max(fwidth(al),.05)+.5,0.,1.); if(al<.12||(hdr>.5&&al<.5)) discard;
   float bk=pow(max(dot(v,SUN),0.),5.); vec3 c;
   if(rd){ vec3 k=t.rgb*t.rgb*.5/max(t.a,.2); c=k*(vec3(.62,.66,.70)*(.55+.35*smoothstep(0.,1.8,hh))+SUNC*(.55+.5*max(dot(-v,SUN),0.))+SUNC*bk*2.2); }
-  else { float r1=h21(floor(w.xz*.02+kind)); vec2 n=(t.rg*2.-1.)/max(t.a,.3); if(fract(kind)>.1) n.x=-n.x; vec3 nn=normalize(rt*n.x+vec3(0.,n.y,0.)-vec3(v.x,0.,v.z)*sqrt(max(.05,1.-min(dot(n,n),1.))));
-    float sh=clamp(t.b/max(t.a,.3),0.,1.); vec3 k=mix(vec3(.050,.068,.022),vec3(.135,.125,.038),sh*.7+.3*r1);
-    c=k*(vec3(.60,.66,.74)*(.30+.45*nn.y+.5*sh)+SUNC*max(dot(nn,SUN)*.8+.2,0.)*(.35+1.5*sh)*1.25+SUNC*bk*sh*1.1); }
+  else { vec3 g=t.rgb/max(t.a,.25); vec2 n=g.rg*2.-1.; if(sp<0.) n.x=-n.x; float nl=dot(n,n); vec3 nn=normalize(rt*n.x+vec3(0.,n.y,0.)-vec3(v.x,0.,v.z)*sqrt(max(.04,1.-min(nl,1.))));
+    c=foliage(nn,v,g.b,abs(sp)-1.,fract(g.b*7.3+sp*.37)); c*=mix(.55,1.,smoothstep(0.,.8,hh)); }
   c=mix(c,hazeAt(v),clamp(1.-exp(-d*.0062)+.22*exp(-hh*.45)*smoothstep(12.,55.,d),0.,.95));
   o=vec4(show_(c),hdr>.5?1.:al); }`;
 
