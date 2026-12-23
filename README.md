@@ -12,7 +12,7 @@ Vereist Node 22.18 of nieuwer.
 npm install
 npm test        # simulatie met gesimuleerde vissers
 npm run check   # types
-npm run build   # maakt dist/index.html, los te openen in de browser
+npm run build   # maakt docs/index.html, los te openen in de browser
 ```
 
 ## Opbouw
@@ -33,3 +33,7 @@ Materiaal- en gewichtswaarden zijn startwaarden en nog niet geijkt aan echt mate
 | Hengel op, aanslaan | linkerknop vasthouden | pijl omhoog |
 | Kunstaas kiezen | knoppen vóór de worp | tab en enter |
 | Slip | schuif | pijl links en rechts |
+
+## Online zetten
+
+GitHub Pages serveert de map `docs`. Eenmalig instellen: Settings, Pages, bron "Deploy from a branch", branch `main`, map `/docs`. Draai na een wijziging `npm run build` en commit `docs/index.html` mee.
