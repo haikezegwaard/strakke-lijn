@@ -14,6 +14,7 @@ export const FEED: Record<SkyId, Feed> = {
 };
 /** Advies voor de stok: de soort die het bij dit weer op deze stek het best doet. */
 export function poleTip(sky: SkyId, fish: Record<WhiteId, number>): string {
-  const [best, second] = (Object.keys(fish) as WhiteId[]).map(id => ({ id, n: fish[id] * FEED[sky].bite[id] })).sort((a, b) => b.n - a.n); if (best.n < second.n * 1.05) return 'Van alles bijt';
+  const [best, second] = (Object.keys(fish) as WhiteId[]).map(id => ({ id, n: fish[id] * FEED[sky].bite[id] })).sort((a, b) => b.n - a.n); if (best.n < 0.8) return 'Het is stil: weinig beet';
+  if (best.n < second.n * 1.05) return 'Van alles bijt';
   return { blankvoorn: 'Blankvoorn bijt goed, net boven de bodem', rietvoorn: 'Rietvoorn zwemt hoog in het water', baars: 'Baars is op jacht: probeer wormen', brasem: FEED[sky].bold > 0.8 ? 'Grote brasem komt naar de kant' : 'Brasem zoekt de bodem af' }[best.id];
 }

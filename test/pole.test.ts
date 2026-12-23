@@ -33,5 +33,5 @@ test('weer stuurt de vis: rietvoorn bij zon, grote brasem in de schemer', () => 
   const day = run('goud', 1, 1.3), dusk = run('schemer', 1, 1.3); assert.ok(share(dusk, 'brasem') > share(day, 'brasem') + 0.15); assert.ok(big(dusk) > big(day) + 1, `${big(day)} ${big(dusk)}`);
 });
 test('advies past bij weer en stek', () => {
-  const [plas, ven] = ['plas', 'ven'].map(id => PLACES.find(p => p.id === id)!.fish); assert.match(poleTip('schemer', plas), /brasem/); assert.doesNotMatch(poleTip('schemer', ven), /brasem/i); assert.match(poleTip('zon', ven), /Rietvoorn/); assert.equal(poleTip('goud', plas), 'Van alles bijt');
+  const [plas, ven] = ['plas', 'ven'].map(id => PLACES.find(p => p.id === id)!.fish); assert.match(poleTip('schemer', plas), /brasem/); assert.match(poleTip('schemer', ven), /weinig beet/); assert.match(poleTip('zon', ven), /Rietvoorn/); assert.equal(poleTip('goud', plas), 'Van alles bijt');
 });

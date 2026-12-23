@@ -454,6 +454,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
   };
   function poleTip(sky, fish) {
     const [best, second] = Object.keys(fish).map((id) => ({ id, n: fish[id] * FEED[sky].bite[id] })).sort((a, b) => b.n - a.n);
+    if (best.n < 0.8) return "Het is stil: weinig beet";
     if (best.n < second.n * 1.05) return "Van alles bijt";
     return { blankvoorn: "Blankvoorn bijt goed, net boven de bodem", rietvoorn: "Rietvoorn zwemt hoog in het water", baars: "Baars is op jacht: probeer wormen", brasem: FEED[sky].bold > 0.8 ? "Grote brasem komt naar de kant" : "Brasem zoekt de bodem af" }[best.id];
   }
