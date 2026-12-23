@@ -1,10 +1,11 @@
 import { DT, Game, kg, type Cause } from '../sim/game.ts';
 import { clamp } from '../sim/rng.ts';
-import { draw, resetCamera, ring } from './draw.ts';
+import { View } from './view.ts';
 import { lineSounds, splash, wake } from './sound.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const cv = $<HTMLCanvasElement>('view'), ctx = cv.getContext('2d')!;
+const cv = $<HTMLCanvasElement>('view');
+let view: View | null = null;
 const reel = $<HTMLButtonElement>('reel'), rod = $<HTMLButtonElement>('rod'), drag = $<HTMLInputElement>('drag');
 const HEAD: Record<Cause, string> = {
   geland: 'Geland!', lijnbreuk: 'Lijnbreuk', slap: 'Los geschud', uitgescheurd: 'Haak uitgescheurd',
@@ -50,7 +51,7 @@ function showDrag() {
   $('mark').style.left = `calc(${(drag.valueAsNumber / game.tackle.breakN) * 100}% - 1px)`;
 }
 $('again').addEventListener('click', () => {
-  game = new Game(seed()); wasPhase = game.phase; charge = 0; resetCamera();
+  game = new Game(seed()); wasPhase = game.phase; charge = 0; view?.reset();
   $('end').hidden = true; held.reel = held.rod = false;
 });
 
@@ -102,19 +103,16 @@ function frame(ms: number) {
   const input = { reel: held.reel, rodUp: held.rod, drag: drag.valueAsNumber };
   while (acc >= DT) { game.step(input); acc -= DT; }
   if (game.phase !== wasPhase) {
-    if (game.phase === 'binnenvissen') { ring(game.lure.x, 0.5); splash(0.15); }
+    if (game.phase === 'binnenvissen') { view?.splash(game.lure.x, 0.35); splash(0.15); }
     if (game.phase === 'aanbeet') { try { navigator.vibrate?.([40, 40, 80]); } catch { /* niet beschikbaar */ } }
     wasPhase = game.phase;
     if (game.phase === 'einde') { held.reel = held.rod = false; setTimeout(ended, 700); }
   }
-  if ((wasY < 0) !== (game.pos.y < 0)) { ring(game.pos.x, 1); splash(0.8); }
+  if ((wasY < 0) !== (game.pos.y < 0)) { view?.splash(game.pos.x, 1.2); splash(0.8); }
   wasY = game.pos.y;
   lineSounds(game.phase === 'dril' ? game.slip : 0, held.reel && game.phase !== 'einde', dt);
 
-  const r = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
-  if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
-  ctx.setTransform(r, 0, 0, r, 0, 0);
-  draw(ctx, w, h, game, clock, dt);
+  view!.draw(game, clock, dt);
 
   const ready = game.phase === 'klaar';
   reel.textContent = ready ? 'Werpen' : 'Inhalen';
@@ -129,4 +127,11 @@ function frame(ms: number) {
 }
 function start(d: { log?: Entry[] }) { log = d?.log ?? []; hot?.snapshot?.(() => ({ log })); }
 if (hot?.ready) hot.ready(start); else start({});
-showDrag(); requestAnimationFrame(t => { last = t; frame(t); });
+showDrag();
+function load(t: number) {
+  const p = view!.prepare(); $('bar').style.width = `${p * 100}%`;
+  if (p < 1) { requestAnimationFrame(load); return; }
+  $('load').hidden = true; last = t; frame(t);
+}
+try { view = new View(cv); requestAnimationFrame(load); }
+catch (e) { $('loadmsg').textContent = 'Het 3D-beeld kon niet starten op dit toestel.'; console.error(e); }
