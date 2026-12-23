@@ -1,0 +1,22 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DT } from '../src/sim/game.ts';
+import { BAITS } from '../src/sim/lures.ts';
+import { Pole } from '../src/sim/pole.ts';
+import { BANK, Pond } from '../src/sim/pond.ts';
+import { whip } from './bots.ts';
+
+const make = (seed: number, bait: number, deep: number) => { const g = new Pole(seed, BAITS[bait], new Pond(seed), { ...BANK, boat: false }); g.deep = deep; return g; };
+const many = (bait: number, deep: number, careful = true) => Array.from({ length: 60 }, (_, i) => { const g = make(i + 1, bait, deep); whip(g, 0.45, careful); return g; });
+const share = (gs: Pole[], id: string) => gs.filter(g => g.result?.species === id).length / gs.length;
+
+test('diepte bepaalt de soort: rietvoorn hoog, brasem op de bodem', () => { assert.ok(share(many(0, 0.4), 'rietvoorn') > 0.8); const low = many(1, 1.35); assert.ok(share(low, 'brasem') > 0.35); assert.equal(share(low, 'rietvoorn'), 0); });
+test('aas bepaalt de soort: worm voor baars, geen baars op mais', () => { assert.ok(share(many(2, 1.1), 'baars') > 0.4); assert.equal(share(many(1, 1.1), 'baars'), 0); });
+test('brasem forceren kost je de haaklijn vaker dan rustig drillen', () => { const lost = (c: boolean) => many(1, 1.35, c).filter(g => g.result?.cause === 'lijnbreuk').length; assert.ok(lost(false) > lost(true) + 5, `${lost(false)} ${lost(true)}`); });
+test('te vroeg slaan haakt niets, en ophalen brengt je terug bij het begin', () => {
+  const g = make(3, 0, 1); g.cast(0.7, 0); let t = 0, was = false; while (g.early === 0 && t < 120) { t += DT; const up = g.float.dip > 0.012 && g.phase === 'binnenvissen' && g.phaseTime > 4; g.step({ reel: false, rodUp: up && !was, drag: 0 }); was = up; if (g.phase === 'aanbeet') break; }
+  if (g.phase === 'binnenvissen') { for (let i = 0; i < 240; i++) g.step({ reel: false, rodUp: true, drag: 0 }); assert.equal(g.phase, 'klaar'); }
+  assert.equal(g.result, null);
+});
+test('te diep afgesteld: dobber valt plat', () => { const g = make(5, 0, 2); g.cast(0.3, 0); for (let i = 0; i < 240 * 9 && g.phase !== 'aanbeet'; i++) g.step({ reel: false, rodUp: false, drag: 0 }); assert.ok(g.flat && g.float.lean > 0.6); });
+test('zelfde seed geeft dezelfde vis', () => { const [a, b] = [make(9, 0, 1), make(9, 0, 1)]; whip(a); whip(b); assert.deepEqual(a.result, b.result); });

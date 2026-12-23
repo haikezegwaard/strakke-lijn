@@ -27,9 +27,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 #ctl{position:fixed;inset:auto 0 0;padding:0 max(22px,calc(50% - 210px)) max(22px,env(safe-area-inset-bottom));pointer-events:none}#ctl button,#ctl .knob{pointer-events:auto}
 #say{min-height:24px;margin-bottom:18px;text-align:center;font-size:18px;line-height:1.3;text-shadow:0 1px 8px #000a;text-wrap:balance}
 .deck{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.deck>:last-child{justify-self:end}.deck>:first-child{justify-self:start}
-.ready #bait{grid-area:1/1}.ready #reel{grid-area:1/2}.ready #swap2{grid-area:1/3;justify-self:end}.live #rod{grid-area:1/1}.live #knob{grid-area:1/2}.live #reel{grid-area:1/3;justify-self:end}
+.ready #bait{grid-area:1/1}.ready #reel{grid-area:1/2}.ready #swap2{grid-area:1/3;justify-self:end}.ready #knob{grid-area:1/3;justify-self:end}.pole.live #reel{grid-area:1/2;justify-self:center}.ready.pole #swap2{position:fixed;left:16px;top:78px}.ready.pole #swap2>span+span{display:none}.pole #dragv{font-size:16px;inset:29px 0 auto}
+.live #rod{grid-area:1/1}.live #knob{grid-area:1/2}.live #reel{grid-area:1/3;justify-self:end}
 /* Kunstaas: één klein beeld, de rest pas als je erom vraagt */
-#lures{display:flex;justify-content:space-between;gap:4px;margin-bottom:20px;padding:6px;border-radius:20px;background:#131a1680}
+#lures>div{display:flex;gap:4px}#lures>div+div{margin-top:4px}
+#lures{margin-bottom:20px;padding:6px;border-radius:20px;background:#131a1680}
 #lures button{position:relative;flex:1;height:58px;border-radius:15px}#lures img{width:100%;height:100%;object-fit:contain;padding:5px;opacity:.85}#lures [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink)}#lures [aria-pressed=true] img{opacity:1}
 #lures .none img{filter:grayscale(.6);opacity:.38}#lures em{position:absolute;right:8px;bottom:4px;font-style:normal;font-size:13px;line-height:1.2;text-shadow:0 1px 3px #000}#lures .none em{display:none}
 /* Werpen en inhalen */
@@ -69,7 +71,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 #page{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;margin-top:8px;padding:0 max(26px,calc(50% - 230px)) 30px;background:#0f1511b8;-webkit-overflow-scrolling:touch}
 .quest{display:flex;align-items:center;gap:18px;padding:16px 0;border-bottom:1px solid #f6efdf1f;font-size:17px;line-height:1.3}.quest img{flex:none;width:72px;height:52px;object-fit:contain}.quest>div{flex:1}.quest .sum{font-size:18px}.pips{display:flex;gap:6px;margin-top:7px}.pips i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--dim)}.pips .hit{background:var(--gold);box-shadow:none}
 .note{padding:18px 0;color:var(--dim);font-size:15px}
-.fish{position:relative;height:96px;border-bottom:1px solid #f6efdf1f}.fish>svg{position:absolute;inset:auto 0 0;width:100%;height:9px;opacity:.28}.fish .pike{position:absolute;left:0;top:38px;height:40px;object-fit:fill}.fish b{position:absolute;left:0;top:12px;line-height:1.2}.fish span{position:absolute;right:0;top:12px;color:var(--dim);font-size:15px;line-height:1.4}.fish .ic{display:inline;width:.72em;height:.72em;fill:var(--gold);stroke:var(--gold);margin-left:7px}
+.fish{position:relative;height:104px;border-bottom:1px solid #f6efdf1f}.fish>svg{position:absolute;inset:auto 0 0;width:100%;height:9px;opacity:.28}.fish .pike{position:absolute;left:0;top:38px;height:40px;object-fit:fill}.fish .white{top:auto;bottom:14px;height:auto;max-height:50px;object-fit:contain;object-position:left bottom}.fish b{position:absolute;left:0;top:12px;line-height:1.2}.fish span{position:absolute;right:0;top:12px;color:var(--dim);font-size:15px;line-height:1.4}.fish .ic{display:inline;width:.72em;height:.72em;fill:var(--gold);stroke:var(--gold);margin-left:7px}
 .none-yet{text-align:center;padding:40px 0;color:var(--dim)}.none-yet img{width:80%;margin:0 auto 18px;filter:brightness(0);opacity:.4}
 #wipe{display:block;margin:22px auto 0;min-height:44px;padding:0 18px;color:var(--dim);font-size:15px;touch-action:manipulation}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:22px;text-align:center;background:linear-gradient(#7f8a8c,#c9b08c 50%,#3b3f33 50.500%,#23271f)}#load div{height:2px;width:180px;margin:auto;background:#f6efdf40}#bar{display:block;height:100%;width:0;background:var(--ink)}
@@ -91,11 +93,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 <button id="money" hidden aria-label="Winkel"><svg class="ic"><use href="#i-bag"/></svg><span class="sum"><i class="coin"></i><span id="cash">0</span></span></button>
 <div id="ctl" hidden>
   <div id="say" role="status"></div>
-  <div id="lures" role="group" aria-label="Kunstaas kiezen" hidden></div>
+  <div id="lures" role="group" aria-label="Aas kiezen" hidden><div id="baits"></div><div id="casts"></div></div>
   <div class="deck ready" id="fishing">
     <button id="bait" class="rb" aria-expanded="false"><span><img id="baitart" alt=""></span><span>Aas</span></button>
     <button id="rod" class="rb" hidden><span><svg class="ic"><use href="#i-rod"/></svg></span><span>Hengel op</span></button>
-    <div class="knob" id="knob" hidden><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="29" fill="#131a1659" stroke="#f6efdf66"/><path d="M12.500 63.500A36 36 0 1 1 63.500 63.500" fill="none" stroke="#f6efdf40"/><g id="knobface"><circle cx="38" cy="2.500" r="3" fill="#f6efdf"/></g></svg><b id="dragv"></b><small>Slip</small><input id="drag" type="range" min="3" max="55" step="1" value="11" aria-label="Slip"></div>
+    <div class="knob" id="knob" hidden><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="29" fill="#131a1659" stroke="#f6efdf66"/><path d="M12.500 63.500A36 36 0 1 1 63.500 63.500" fill="none" stroke="#f6efdf40"/><g id="knobface"><circle cx="38" cy="2.500" r="3" fill="#f6efdf"/></g></svg><b id="dragv"></b><small id="knobcap">Slip</small><input id="drag" type="range" min="3" max="55" step="1" value="11" aria-label="Slip"></div>
     <button id="reel" class="cast" aria-label="Werpen">
       <svg class="face" viewBox="0 0 96 96" aria-hidden="true"><circle class="disc" cx="48" cy="48" r="40"/><g class="float" fill="none" stroke="#f6efdf" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M48 60V36M39 45l9-9 9 9"/></g><g class="spool" fill="none" stroke="#f6efdf" stroke-width="1.500"><circle cx="48" cy="48" r="21" opacity=".5"/><g id="crank"><path d="M48 48V22" stroke-linecap="round"/><circle cx="48" cy="17" r="5" fill="#f6efdf"/><circle cx="48" cy="48" r="3" fill="#f6efdf"/></g></g></svg>
       <svg viewBox="0 0 96 96" aria-hidden="true"><circle id="ring" cx="48" cy="48" r="45.500" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 48 48)"/><path id="mark" d="M48 -1v7" stroke="#f6efdf" stroke-width="1.500"/></svg><b id="reelcap"></b></button>
@@ -138,6 +140,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     { id: "plug", name: "Plug", hint: "Drijft, en duikt als je inhaalt. Blijft boven de planten.", cm: 11, sink: -0.2, lift: 0, dive: 1.5, maxDepth: 1.7, cast: 0.94, flash: 1.1, flutter: 0 },
     { id: "shad", name: "Shad", hint: "Zinkt snel. Vis hem met tikjes langs de bodem, voor de grote.", cm: 13, sink: 0.85, lift: 0.55, dive: 0, maxDepth: 9, cast: 1.03, flash: 0.6, flutter: 0.6 }
   ];
+  var natural = (id, name, hint) => ({ id, name, hint, cm: 2, sink: 0.3, lift: 0, dive: 0, maxDepth: 9, cast: 1, flash: 0, flutter: 0 });
+  var BAITS = [natural("maden", "Maden", "Alle witvis lust ze."), natural("mais", "Mais", "Voor grotere voorn en brasem."), natural("worm", "Worm", "Voor baars en brasem.")];
+  var ALL_BAIT = [...BAITS, ...LURES];
+  var isBait = (id) => BAITS.some((b) => b.id === id);
   var sizeFit = (lureCm, fishCm) => Math.max(0.6, 1 - 0.55 * Math.abs(lureCm / (fishCm * 0.13) - 1));
 
   // src/sim/tackle.ts
@@ -207,7 +213,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
       ["rust", 0.35 + 2.2 * (1 - energy), 1.2, 3.2]
     ];
     let r = rng.next() * w.reduce((s, m) => s + m[1], 0);
-    for (const [move, weight, a, b] of w) if ((r -= weight) <= 0) return { move, time: rng.range(a, b) };
+    for (const [move, weight2, a, b] of w) if ((r -= weight2) <= 0) return { move, time: rng.range(a, b) };
     return { move: "rust", time: 1.5 };
   }
 
@@ -319,6 +325,9 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     pond;
     stand;
     bait;
+    /** Vaste stok (zie `pole.ts`) of werphengel. */
+    pole = false;
+    species = "snoek";
     /** De snoek waar het om gaat: de dichtstbijzijnde bij het aas. */
     who;
     phase = "klaar";
@@ -471,15 +480,15 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       l.vy += (sink - l.vy) * Math.min(1, 6 * dt);
       l.x += l.vx * dt;
       l.z += l.vz * dt;
-      const deep = depth(l.x, l.z);
-      l.y = clamp(l.y + l.vy * dt, 0.05, Math.max(deep - 0.08, 0.05));
+      const deep2 = depth(l.x, l.z);
+      l.y = clamp(l.y + l.vy * dt, 0.05, Math.max(deep2 - 0.08, 0.05));
       this.lineOut = this.span(l);
       this.tension = 0.6 + 1.6 * l.u;
       this.speedAvg += (l.u - this.speedAvg) * Math.min(1, dt / 1.4);
-      const falling = l.u < 0.4 && l.vy > 0.2 && l.y < deep - 0.12;
+      const falling = l.u < 0.4 && l.vy > 0.2 && l.y < deep2 - 0.12;
       const change = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
       const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz);
-      const seen = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
+      const seen = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep2 - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
       if (this.mood !== "weigert") {
         const gain = seen * alive * height * f2.hunger * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f2.length) * (0.2 + 1.1 * change);
         this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f2.wariness * (seen > 0 ? 1 : 0)) * dt, -0.5, 1.2);
@@ -526,9 +535,9 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       if (this.phaseTime > 1.4) this.finish("te-laat");
     }
     fight(input, dt) {
-      const f2 = this.fish, p = this.pos, t = this.tackle, R = this.reach(p), deep = Math.max(depth(p.x, p.z), 0.25);
+      const f2 = this.fish, p = this.pos, t = this.tackle, R = this.reach(p), deep2 = Math.max(depth(p.x, p.z), 0.25);
       if ((this.moveLeft -= dt) <= 0) {
-        const c = chooseMove(this.rng, f2, this.energy, R, p.y / deep);
+        const c = chooseMove(this.rng, f2, this.energy, R, p.y / deep2);
         if (c.move !== this.move && (c.move === "vlucht" || c.move === "plant")) this.runs++;
         if (c.move === "sprong") this.jumps++;
         this.move = c.move;
@@ -591,7 +600,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       this.lineOut += this.slip * dt;
       if (input.reel) this.winding = t.reelSpeed * clamp(1 - T / t.reelStallN, 0, 1);
       this.lineOut = Math.max(this.lineOut - this.winding * dt, 0.5);
-      const weedy = p.y > deep - WEED_HEIGHT ? weedAt(p.x, p.z) : 0;
+      const weedy = p.y > deep2 - WEED_HEIGHT ? weedAt(p.x, p.z) : 0;
       this.inWeeds = clamp(this.inWeeds + (weedy > 0.3 ? 0.45 : -1.4) * dt, 0, 1);
       this.wear = clamp(this.wear + this.inWeeds * 9e-3 * dt, 0, 0.6);
       const vh = Math.hypot(p.vx, p.vz), sp = Math.hypot(vh, p.vy), grip = this.inWeeds * 13 * Math.min(1, sp * 4);
@@ -650,9 +659,9 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
         p.x *= k;
         p.z *= k;
       }
-      const deep = Math.max(depth(p.x, p.z) - 0.12, 0.14);
-      if (p.y > deep) {
-        p.y = deep;
+      const deep2 = Math.max(depth(p.x, p.z) - 0.12, 0.14);
+      if (p.y > deep2) {
+        p.y = deep2;
         p.vy = Math.min(p.vy, 0);
       }
       if (p.y < 0.12 && this.move !== "sprong" && p.vy < 0) {
@@ -674,7 +683,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
         "geweigerd": this.who.spooked > 0.35 ? "Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven." : `Hij volgde je ${aas}, maar vertrouwde het niet. Wissel meer van tempo of kies een ander formaat.`
       };
       const fought = this.phase === "dril";
-      this.result = { cause, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: tips[cause] };
+      this.result = { cause, species: this.species, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: tips[cause] };
       if (fought) this.who.spooked = 1;
       this.setPhase("einde");
     }
@@ -690,8 +699,318 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
   };
   var kg = (n) => (n / 9.81).toFixed(1).replace(".", ",");
 
+  // src/sim/white.ts
+  var WHITES = [
+    { id: "blankvoorn", name: "Blankvoorn", level: 0.75, min: 9, max: 33, a: 95e-4, b: 3.1, common: 1, taste: { maden: 1, mais: 0.55, worm: 0.25 }, power: 1, holds: 1.3, take: "onder" },
+    { id: "rietvoorn", name: "Rietvoorn", level: 0.3, min: 9, max: 30, a: 0.01, b: 3.1, common: 0.85, taste: { maden: 1, mais: 0.45, worm: 0.2 }, power: 1.1, holds: 1.3, take: "opzij" },
+    { id: "baars", name: "Baars", level: 0.8, min: 9, max: 36, a: 0.0105, b: 3.08, common: 0.5, taste: { maden: 0.5, mais: 0, worm: 1.7 }, power: 1.15, holds: 1.9, take: "onder" },
+    { id: "brasem", name: "Brasem", level: 1, min: 20, max: 54, a: 85e-4, b: 3.12, common: 0.4, taste: { maden: 0.35, mais: 1.4, worm: 0.9 }, power: 0.72, holds: 2.6, take: "plat" }
+  ];
+  var NAMES = { snoek: "Snoek", blankvoorn: "Blankvoorn", rietvoorn: "Rietvoorn", baars: "Baars", brasem: "Brasem" };
+  var whiteMass = (w, cm) => w.a * Math.pow(cm, w.b) / 1e3;
+  var appetite = (w, bait2, at, reed) => w.common * w.taste[bait2] * Math.exp(-Math.pow((at - w.level) / 0.24, 2)) * (w.id === "rietvoorn" ? 0.7 + 1.3 * reed : w.id === "brasem" ? 1.1 - 0.9 * reed : 1);
+  function spawnWhite(rng, w, bait2, deep2) {
+    const skew = clamp(2.7 - 0.55 * deep2 - (bait2 === "maden" ? 0 : 0.5), 1.3, 3), length = w.min + (w.max - w.min) * Math.pow(rng.next(), skew);
+    return { length, mass: whiteMass(w, length), aggression: rng.next(), jumper: 0, weedLover: 0, hunger: 1, wariness: rng.range(0, 1) };
+  }
+
+  // src/sim/pole.ts
+  var STOK = { breakN: 13, stretch: 0.2, rodSoft: 9, rodStiff: 70, rodLength: 5, lureSpeed: 0, reelSpeed: 0, reelStallN: 1, stick: 1, steel: false };
+  var POLE = 5.3;
+  var LINE = 4.8;
+  var poleAngle = (rod) => 0.2 + 1.1 * rod;
+  var Pole = class extends Game {
+    pole = true;
+    /** Afstand van dobber tot haak in meters: zelf af te stellen. */
+    deep = 0.8;
+    /** Dobber: plek op het water, hoe diep hij onder is (m) en hoe scheef hij ligt (0..1). */
+    float = { x: 0, z: 0, dip: 0, lean: 1 };
+    /** Aas opgegeten; van boven zie je dat niet. */
+    bare = false;
+    /** Te vroeg geslagen, en het aantal keren dat je hebt ingelegd. */
+    early = 0;
+    swings = 0;
+    dipV = 0;
+    from = { x: 0, z: 0 };
+    to = { x: 0, z: 0 };
+    stage = "geen";
+    left = 0;
+    nibbles = 0;
+    pulse = 0;
+    kind = WHITES[0];
+    was = false;
+    up = 0;
+    quiet = 0;
+    away = { x: 0, z: 0 };
+    constructor(seed2, bait2, pond3, stand2, tackle = STOK) {
+      super(seed2, bait2, pond3, stand2, tackle);
+      this.rod = 0;
+    }
+    tip() {
+      const a = poleAngle(this.rod), f2 = 0.25 + POLE * Math.cos(a);
+      return { x: this.stand.x + Math.sin(this.aim) * f2, y: -(1.35 + POLE * Math.sin(a)), z: this.stand.z + Math.cos(this.aim) * f2 };
+    }
+    /** Verste plek waar dobber en haak bij deze afstelling kunnen komen. */
+    get far() {
+      const l = Math.max(LINE - this.deep, 2.5);
+      return 0.25 + POLE * Math.cos(poleAngle(0)) + Math.sqrt(l * l - 5.76) - 0.15;
+    }
+    /** Zo diep hangt het aas ten opzichte van de bodem: 1 = op de bodem. */
+    get level() {
+      return clamp(this.deep / Math.max(depth(this.float.x, this.float.z), 0.2), 0, 1);
+    }
+    /** Te diep afgesteld: het lood ligt op de bodem en de dobber valt om. */
+    get flat() {
+      return this.deep > depth(this.float.x, this.float.z) + 0.1;
+    }
+    cast(power, aim = this.aim) {
+      if (this.phase !== "klaar") return;
+      this.aim = aim;
+      let d = 4.3 + (this.far - 4.3) * clamp(power, 0, 1);
+      const s = Math.sin(aim), c = Math.cos(aim);
+      while (d > 2.6 && shore(this.stand.x + s * d, this.stand.z + c * d) < 0.8) d -= 0.2;
+      this.from = { x: this.stand.x + s * 2, z: this.stand.z + c * 2 };
+      this.to = { x: this.stand.x + s * d, z: this.stand.z + c * d };
+      this.bare = false;
+      this.stage = "geen";
+      this.mood = "rust";
+      this.quiet = this.rng.range(1.5, 4);
+      this.swings++;
+      this.tension = 0;
+      this.rod = 0;
+      this.up = 0;
+      this.was = false;
+      this.lure = { x: this.from.x, y: -1.3, z: this.from.z, vx: 0, vy: 0, vz: 0, u: 0 };
+      this.setPhase("vlucht");
+    }
+    step(input, dt = DT) {
+      if (this.phase === "einde" || this.phase === "klaar") return;
+      this.time += dt;
+      this.phaseTime += dt;
+      const strike = input.rodUp && !this.was;
+      this.was = input.rodUp;
+      const go2 = this.phase === "dril" ? input.rodUp ? 0.85 : -1.1 : input.rodUp ? 1.5 : -1.2;
+      if (this.phase !== "vlucht") this.rod = clamp(this.rod + go2 * dt, 0, 1);
+      if (this.phase === "vlucht") this.swing(dt);
+      else if (this.phase === "dril") this.play(input, dt);
+      else this.watch(strike, input.rodUp, dt);
+    }
+    swing(dt) {
+      const t = clamp(this.phaseTime / 0.95, 0, 1), k = t * (2 - t), l = this.lure;
+      l.x = this.from.x + (this.to.x - this.from.x) * k;
+      l.z = this.from.z + (this.to.z - this.from.z) * k;
+      l.y = -(1.3 * (1 - t) + 0.75 * Math.sin(Math.PI * t) * (1 - 0.4 * t));
+      void dt;
+      if (t < 1) return;
+      l.y = 0.02;
+      this.float = { x: this.to.x, z: this.to.z, dip: 0.02, lean: 1 };
+      this.dipV = 0;
+      this.lineOut = LINE;
+      this.setPhase("binnenvissen");
+    }
+    /** Dobber in de gaten houden: aas zakt, vis komt kijken, tikt en neemt. */
+    watch(strike, up, dt) {
+      const l = this.lure, f2 = this.float, bed2 = depth(f2.x, f2.z), p = this.pos, b = this.bait.id;
+      const want = Math.min(this.deep, bed2 - 0.02), down = l.y >= want - 0.01;
+      if (!down) l.y = Math.min(want, l.y + 0.33 * dt);
+      l.vy = down ? 0 : 0.33;
+      l.x = f2.x;
+      l.z = f2.z;
+      let to = 0, lean = this.flat && down ? 0.93 : clamp(1 - l.y / Math.min(0.3, want), 0, 1);
+      this.pulse = Math.max(0, this.pulse - dt);
+      if (this.phase === "aanbeet") {
+        const t = this.phaseTime, k = clamp(t / 0.35, 0, 1);
+        if (this.kind.take === "plat") {
+          to = t < 0.9 ? -0.035 * k : 0.02 + 0.12 * clamp((t - 0.9) / 0.8, 0, 1);
+          lean = t < 0.9 ? 0.75 * k : 0.55;
+        } else to = (this.kind.take === "opzij" ? 0.09 : 0.2) * k;
+        if (this.kind.take === "opzij") lean = Math.max(lean, 0.6 * k);
+        const go2 = this.kind.take === "onder" ? 0.1 : 0.32;
+        f2.x += this.away.x * go2 * k * dt;
+        f2.z += this.away.z * go2 * k * dt;
+        p.x = f2.x;
+        p.z = f2.z;
+        p.y = l.y;
+        this.tension = 0.4 * k;
+        if (strike) return this.hook(t);
+        if (t > this.kind.holds) {
+          this.bare = this.rng.next() < 0.6;
+          this.leave();
+        }
+      } else if (this.stage === "proeft") {
+        if (this.pulse <= 0 && (this.left -= dt) <= 0) {
+          if (this.nibbles-- <= 0) {
+            const a = this.rng.range(-2.2, 2.2) + this.aim;
+            this.away = { x: Math.sin(a), z: Math.cos(a) };
+            this.stage = "geen";
+            this.setPhase("aanbeet");
+            return;
+          }
+          this.pulse = 0.16;
+          this.left = this.rng.range(0.25, 1.1);
+        }
+        to = this.pulse > 0 ? 0.03 : 0;
+        this.follow(l, 0.14, dt);
+        if (strike) {
+          this.early++;
+          if (this.rng.next() < 0.3) this.bare = true;
+          this.leave();
+          this.quiet += 2;
+        }
+      } else if (this.stage === "komt") {
+        this.mood = "volgt";
+        if (this.follow(l, 0.16, dt) < 0.22) {
+          this.stage = "proeft";
+          this.nibbles = Math.round(this.rng.range(0.6, 3.4));
+          this.left = this.rng.range(0.2, 0.8);
+        }
+      } else {
+        this.quiet -= dt;
+        if (p.vx || p.vz) {
+          p.x += p.vx * dt;
+          p.z += p.vz * dt;
+          if (Math.hypot(p.x - l.x, p.z - l.z) > 4) this.mood = "rust";
+        }
+        if (down && !this.bare && this.quiet <= 0 && this.rod < 0.15) this.visit(b, bed2, dt);
+      }
+      this.dipV += ((to - f2.dip) * 190 - 9 * this.dipV) * dt;
+      f2.dip += this.dipV * dt;
+      f2.lean += (lean - f2.lean) * Math.min(1, 6 * dt);
+      this.up = up ? this.up + dt : 0;
+      if (this.up > 0.5) {
+        this.mood = "rust";
+        this.stage = "geen";
+        this.tension = 0;
+        this.setPhase("klaar");
+      }
+    }
+    visit(b, bed2, dt) {
+      const reed = clamp(1.6 - shore(this.float.x, this.float.z) / 2.6, 0, 1), w = WHITES.map((s) => appetite(s, b, this.level, reed)), sum2 = w.reduce((a2, c) => a2 + c, 0);
+      if (this.rng.next() > sum2 * (this.flat ? 0.45 : 1) * 0.2 * dt) return;
+      let r = this.rng.next() * sum2;
+      this.kind = WHITES[w.findIndex((x) => (r -= x) <= 0)] ?? WHITES[0];
+      const a = this.rng.range(0, 6.283), l = this.lure;
+      this.species = this.kind.id;
+      this.who = { pike: spawnWhite(this.rng, this.kind, b, bed2), x: l.x, z: l.z, spooked: 0 };
+      this.pos = { x: l.x + Math.cos(a) * 2.6, y: l.y, z: l.z + Math.sin(a) * 2.6, vx: 0, vy: 0, vz: 0 };
+      this.stage = "komt";
+    }
+    follow(l, gap, dt) {
+      const p = this.pos, dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz) || 1, v = clamp((d - gap) * 1.6, 0, 0.9), k = Math.min(1, 5 * dt);
+      p.vx += (dx / d * v - p.vx) * k;
+      p.vy += (dy / d * v - p.vy) * k;
+      p.vz += (dz / d * v - p.vz) * k;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      return d;
+    }
+    leave() {
+      const a = this.rng.range(0, 6.283);
+      Object.assign(this.pos, { vx: Math.cos(a) * 1.3, vy: 0, vz: Math.sin(a) * 1.3 });
+      this.stage = "geen";
+      this.mood = "weigert";
+      this.tension = 0;
+      this.quiet = this.rng.range(2, 5);
+      if (this.phase !== "binnenvissen") this.setPhase("binnenvissen");
+    }
+    hook(t) {
+      const slow = this.kind.take === "plat" ? 0.7 : 0.15, late = this.kind.holds;
+      this.hold = clamp(t < slow ? 0.35 + 0.6 * t / slow : 1 - 0.35 * clamp((t - 0.6 * late) / (0.4 * late), 0, 1), 0.3, 1);
+      const p = this.pos;
+      p.vx = p.vy = p.vz = 0;
+      this.energy = 1;
+      this.runs = 1;
+      this.move = "vlucht";
+      this.turnTo(1.2);
+      this.setPhase("dril");
+    }
+    dirX = 0;
+    dirZ = 1;
+    leftMove = 0;
+    loose = 0;
+    turnTo(time) {
+      const a = this.aim + this.rng.range(-1.5, 1.5);
+      this.dirX = Math.sin(a);
+      this.dirZ = Math.cos(a);
+      this.leftMove = time;
+    }
+    play(input, dt) {
+      const f2 = this.fish, p = this.pos, m = f2.mass * 1.1, burst = burstForce(f2) * this.kind.power, power = burst * (0.2 + 0.8 * this.energy);
+      if ((this.leftMove -= dt) <= 0) {
+        const r = this.rng.next();
+        this.move = r < 0.2 + 0.45 * this.energy ? "vlucht" : r < 0.45 + 0.4 * this.energy ? "kopschudden" : "rust";
+        if (this.move === "vlucht") this.runs++;
+        this.turnTo(this.rng.range(0.5, 1.5));
+      }
+      const ph = this.time * 6.283, run = this.move === "vlucht" ? 1 : this.move === "kopschudden" ? 0.4 + 0.5 * Math.sin(ph * 4) : 0.12, air = p.y < 0;
+      let fx = power * run * this.dirX, fz = power * run * this.dirZ, fy = power * (this.move === "vlucht" ? 0.3 : 0.1);
+      const tip = this.tip(), d = Math.max(Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z), 0.1), T = tensionFor(this.tackle, this.rod, d - LINE, LINE), pull = T / d;
+      if (air) {
+        fx = 0;
+        fz = 0;
+        fy = f2.mass * 9.81 + 0.4 * power * Math.sin(ph * 5);
+      }
+      fx += (tip.x - p.x) * pull;
+      fy += (tip.y - p.y) * pull;
+      fz += (tip.z - p.z) * pull;
+      const k = air ? 1.6 * m : 0.55 * burst + 2.2 * m;
+      p.vx += (fx - k * p.vx) / m * dt;
+      p.vy += (fy - k * p.vy) / m * dt;
+      p.vz += (fz - k * p.vz) / m * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      if (p.y > 0) {
+        const s = shore(p.x, p.z);
+        if (s < 0.45) {
+          const q = Math.hypot(p.x, p.z) || 1, j = 1 - (0.45 - s) / q;
+          p.x *= j;
+          p.z *= j;
+        }
+        const bed2 = Math.max(depth(p.x, p.z) - 0.06, 0.1);
+        if (p.y > bed2) {
+          p.y = bed2;
+          p.vy = Math.min(p.vy, 0);
+        }
+      }
+      {
+        const R2 = this.reach(p);
+        if (R2 < 1) {
+          const j = 1 / (R2 || 1);
+          p.x = this.stand.x + (p.x - this.stand.x) * j;
+          p.z = this.stand.z + (p.z - this.stand.z) * j;
+        }
+      }
+      const tire = 0.055 * clamp(0.3 / Math.sqrt(f2.mass), 0.35, 3);
+      this.energy = clamp(this.energy - tire * (0.3 + 1.2 * run) * (0.3 + clamp(T / (burst + 0.5), 0, 1.2)) * dt * 1.4, 0, 1);
+      this.tension = T;
+      if (T > this.peakN) this.peakN = T;
+      this.loose = T < 0.06 ? this.loose + dt : Math.max(0, this.loose - 3 * dt);
+      if (this.loose > 0.8) this.hold -= 0.3 * dt;
+      if (air) this.hold -= clamp(f2.mass - 0.12, 0, 2) * 1.1 * dt;
+      if (T > 6.5) this.hold -= (T - 6.5) * 0.035 * dt;
+      if (T > this.tackle.breakN) return this.end("lijnbreuk");
+      if (this.hold <= 0) return this.end(this.loose > 0.8 ? "slap" : "uitgescheurd");
+      const R = this.reach(p);
+      if (p.y < -0.45 && R < 3 || R < 3.4 && p.y < 0.6 && this.energy < 0.3 && this.phaseTime > 1.5) this.end("geland");
+      void input;
+    }
+    end(cause) {
+      const tips = {
+        geland: "",
+        lijnbreuk: "De haaklijn brak. Met een vaste stok kun je geen lijn geven: laat de stok zakken als een grote vis wegzwemt.",
+        slap: "De lijn hing slap en de haak viel eruit. Houd je stok omhoog.",
+        uitgescheurd: "De haak scheurde uit. Til een zware vis niet uit het water, maar trek hem moe naar de kant."
+      };
+      const r = { cause, species: this.species, length: this.fish.length, mass: this.fish.mass, time: this.phaseTime, peakN: this.peakN, dragN: 0, runs: this.runs, jumps: 0, maxDrag: 0, tip: tips[cause] ?? "" };
+      this.result = r;
+      this.setPhase("einde");
+    }
+  };
+
   // src/sim/career.ts
-  var start = () => ({ v: 1, money: 0, xp: 0, owned: [], stock: {}, done: [], streak: 0, total: 0, lost: 0, best: {}, catches: [] });
+  var start = () => ({ v: 1, money: 0, xp: 0, owned: [], stock: {}, done: [], streak: 0, total: 0, lost: 0, best: {}, top: {}, catches: [] });
   var LEVELS = [{ name: "Beginner", xp: 0 }, { name: "Oevervisser", xp: 60 }, { name: "Stekkenkenner", xp: 200 }, { name: "Schipper", xp: 420 }, { name: "Specialist", xp: 800 }];
   var levelOf = (c) => {
     let n = 0;
@@ -701,18 +1020,21 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     return n;
   };
   var ITEMS = [
-    { id: "lepel", lure: "lepel", name: "Lepel", text: "Werpt het verst en schommelt als hij zakt.", price: 15, level: 0 },
-    { id: "shad", lure: "shad", name: "Shad", text: "Voor langs de bodem, vooral voor grotere snoek.", price: 18, level: 0 },
-    { id: "plug", lure: "plug", name: "Plug", text: "Duikt bij het inhalen en blijft boven de planten.", price: 25, level: 0 },
-    { id: "staal", name: "Stalen onderlijn", text: "Een grote snoek kan hem niet doorbijten.", price: 40, level: 1 },
-    { id: "lijn", name: "Sterkere lijn", text: "Breekt bij 8,7 in plaats van 6,1 kg.", price: 45, level: 1 },
-    { id: "molen", name: "Soepele molen", text: "Slip zonder schokken, en hij haalt sneller binnen.", price: 85, level: 1 },
+    { id: "mais", name: "Blik mais", text: "Zoete korrels voor grotere voorn en brasem.", price: 4, level: 0 },
+    { id: "worm", name: "Bakje wormen", text: "Baars kan er niet afblijven, brasem ook niet.", price: 7, level: 0 },
+    { id: "werphengel", name: "Werphengel", text: "Met molen en spinner: tot 30 meter ver, op snoek.", price: 60, level: 0 },
+    { id: "lepel", lure: "lepel", name: "Lepel", text: "Werpt het verst en schommelt als hij zakt.", price: 15, level: 0, needs: "werphengel" },
+    { id: "shad", lure: "shad", name: "Shad", text: "Voor langs de bodem, vooral voor grotere snoek.", price: 18, level: 0, needs: "werphengel" },
+    { id: "plug", lure: "plug", name: "Plug", text: "Duikt bij het inhalen en blijft boven de planten.", price: 25, level: 0, needs: "werphengel" },
+    { id: "staal", name: "Stalen onderlijn", text: "Een grote snoek kan hem niet doorbijten.", price: 40, level: 1, needs: "werphengel" },
+    { id: "lijn", name: "Sterkere lijn", text: "Breekt bij 8,7 in plaats van 6,1 kg.", price: 45, level: 1, needs: "werphengel" },
+    { id: "molen", name: "Soepele molen", text: "Slip zonder schokken, en hij haalt sneller binnen.", price: 85, level: 1, needs: "werphengel" },
     { id: "boot", name: "Roeiboot", text: "Roei zelf naar de beste stekken op de plas.", price: 400, level: 2 },
     { id: "anker", name: "Anker", text: "Blijf op je stek liggen, ook met wind.", price: 50, level: 2, needs: "boot" },
     { id: "diepte", name: "Dieptemeter", text: "Toont de diepte onder de boot.", price: 90, level: 2, needs: "boot" }
   ];
   var has = (c, id) => c.owned.includes(id);
-  var stockOf = (c, id) => id === "spinner" ? Infinity : c.stock[id] ?? 0;
+  var stockOf = (c, id) => id === "maden" || (id === "spinner" ? has(c, "werphengel") : isBait(id) && has(c, id)) ? Infinity : c.stock[id] ?? 0;
   function blocked(c, item2) {
     if (!item2.lure && has(c, item2.id)) return "In bezit";
     if (levelOf(c) < item2.level) return `Vanaf ${LEVELS[item2.level].name}`;
@@ -724,6 +1046,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     if (!item2 || blocked(c, item2)) return c;
     return item2.lure ? { ...c, money: c.money - item2.price, stock: { ...c.stock, [item2.lure]: stockOf(c, item2.lure) + 1 } } : { ...c, money: c.money - item2.price, owned: [...c.owned, id] };
   }
+  var rewardWhite = (cm) => Math.round(1 + 3.2 * Math.pow(cm / 25, 1.9));
   var tackleOf = (c) => ({
     ...SPINNING,
     steel: has(c, "staal"),
@@ -731,7 +1054,13 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     ...has(c, "molen") ? { stick: 1.03, reelSpeed: 2.3, reelStallN: 44 } : {}
   });
   var reward = (cm) => Math.round(10 + 90 * Math.pow(clamp((cm - 45) / 55, 0, 1.3), 2.1));
+  var kinds = (c) => WHITES.filter((w) => c.top[w.id]).length;
   var QUESTS = [
+    { id: "witvis", art: "blankvoorn", text: "Vang je eerste witvis", pay: 5, pole: true, met: () => true },
+    { id: "mais", art: "mais", text: "Vang een vis op mais", pay: 8, pole: true, met: (o) => o.lure === "mais" },
+    { id: "soorten", art: "rietvoorn", text: "Vang drie verschillende soorten", pay: 12, pole: true, met: (_o, c) => kinds(c) >= 3 },
+    { id: "baars", art: "baars", text: "Vang een baars", pay: 8, pole: true, met: (o) => o.result.species === "baars" },
+    { id: "brasem", art: "brasem", text: "Vang een brasem van 35 cm of meer", pay: 15, pole: true, met: (o) => o.result.species === "brasem" && o.result.length >= 35 },
     { id: "eerste", art: "snoek", text: "Vang je eerste snoek", pay: 15, met: () => true },
     { id: "lepel", art: "lepel", text: "Vang een snoek op de lepel", pay: 20, met: (o) => o.lure === "lepel" },
     { id: "slip", art: "molen", text: "Land een snoek met de slip steeds onder 1 kg", pay: 30, met: (o) => o.result.maxDrag < 9.81 },
@@ -743,39 +1072,47 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     { id: "boot", art: "boot", text: "Vang een snoek vanuit de boot", pay: 40, needs: "boot", met: (o) => o.boat },
     { id: "meter", art: "snoek", text: "Vang een snoek van een meter", pay: 100, met: (o) => o.result.length >= 100 }
   ];
-  var openQuests = (c) => QUESTS.filter((q) => !c.done.includes(q.id) && (!q.needs || has(c, q.needs))).slice(0, 3);
+  function openQuests(c) {
+    const open = QUESTS.filter((q) => !c.done.includes(q.id) && (q.pole || has(c, "werphengel")) && (!q.needs || has(c, q.needs))), cast = open.filter((q) => !q.pole), pole = open.filter((q) => q.pole);
+    const n = Math.min(cast.length, Math.max(2, 3 - pole.length));
+    return [...cast.slice(0, n), ...pole.slice(0, 3 - n)];
+  }
   function settle(c0, o) {
-    const c = { ...c0, stock: { ...c0.stock }, best: { ...c0.best }, done: [...c0.done] }, news = [], before = levelOf(c0), { cause, length, mass } = o.result;
+    const c = { ...c0, stock: { ...c0.stock }, best: { ...c0.best }, top: { ...c0.top }, done: [...c0.done] }, news = [], before = levelOf(c0), { cause, length, mass } = o.result;
     if (cause === "geland") {
-      const cm = Math.round(length), pay = reward(length), record = Math.max(0, ...Object.values(c0.best));
+      const cm = Math.round(length), fish = o.result.species, white = fish !== "snoek", pay = white ? rewardWhite(length) : reward(length), record = c0.top[fish] ?? 0;
       c.total++;
       c.streak++;
       c.money += pay;
-      c.xp += 10;
+      c.xp += white ? 3 : 10;
       news.push({ kind: "pay", amount: pay, text: "Van de visclub" });
-      if (c0.best[o.lure] === void 0) {
-        c.xp += 15;
+      if (!record) {
+        c.xp += white ? 5 : 10;
+        if (c0.total) news.push({ kind: "first", text: `Je eerste ${NAMES[fish].toLowerCase()}` });
+      } else if (c0.best[o.lure] === void 0) {
+        c.xp += white ? 2 : 15;
         if (c0.total) news.push({ kind: "first", text: "Eerste op dit aas" });
       }
-      if (c0.total && cm > record) {
+      if (record && cm > record) {
         c.xp += 10;
-        news.push({ kind: "record", text: "Nieuw record" });
+        news.push({ kind: "record", text: `Grootste ${NAMES[fish].toLowerCase()} tot nu toe` });
       }
       c.best[o.lure] = Math.max(c0.best[o.lure] ?? 0, cm);
-      c.catches = [{ cm, kg: Math.round(mass * 10) / 10, lure: o.lure, boat: o.boat, day: o.day }, ...c0.catches].slice(0, 30);
-      for (const q of openQuests(c0)) if (q.met(o, c)) {
+      c.top[fish] = Math.max(record, cm);
+      c.catches = [{ fish, cm, kg: Math.round(mass * 10) / 10, lure: o.lure, boat: o.boat, day: o.day }, ...c0.catches].slice(0, 30);
+      for (const q of openQuests(c0)) if (!!q.pole === white && q.met(o, c)) {
         c.done.push(q.id);
         c.money += q.pay;
-        c.xp += 20;
+        c.xp += white ? 8 : 20;
         news.push({ kind: "quest", amount: q.pay, text: q.text });
       }
     } else if (o.result.time) {
       c.streak = 0;
       c.lost++;
-      c.xp += 2;
-      if (["lijnbreuk", "plant", "doorgebeten"].includes(cause) && o.lure !== "spinner") {
+      c.xp += o.result.species === "snoek" ? 2 : 1;
+      if (["lijnbreuk", "plant", "doorgebeten"].includes(cause) && o.lure !== "spinner" && !isBait(o.lure)) {
         c.stock[o.lure] = Math.max(0, stockOf(c0, o.lure) - 1);
-        news.push({ kind: "lost", text: `${LURES.find((l) => l.id === o.lure).name} kwijt` });
+        news.push({ kind: "lost", text: `${ALL_BAIT.find((l) => l.id === o.lure).name} kwijt` });
       }
     }
     if (levelOf(c) > before) news.push({ kind: "level", text: LEVELS[levelOf(c)].name });
@@ -787,24 +1124,33 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     const n = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : 0, strs = (x) => Array.isArray(x) ? x.filter((s) => typeof s === "string") : [];
     const map = (x) => {
       const o = {};
-      for (const l of LURES) {
+      for (const l of ALL_BAIT) {
         const v = n(x?.[l.id]);
         if (v) o[l.id] = v;
       }
       return o;
     };
+    const fishOf = (k) => k.fish && k.fish in NAMES ? k.fish : "snoek", best = map(d.best), top = {};
+    for (const f2 of Object.keys(NAMES)) {
+      const v = n(d.top?.[f2]);
+      if (v) top[f2] = v;
+    }
+    const owned = strs(d.owned), old = !d.top;
+    if (old && n(d.total) && !owned.includes("werphengel")) owned.push("werphengel");
+    if (old && n(d.total)) top.snoek = Math.max(0, ...Object.values(best)) || void 0;
     return {
       v: 1,
       money: n(d.money),
       xp: n(d.xp),
-      owned: strs(d.owned),
+      owned,
       stock: map(d.stock),
       done: strs(d.done),
       streak: n(d.streak),
       total: n(d.total),
       lost: n(d.lost),
-      best: map(d.best),
-      catches: (Array.isArray(d.catches) ? d.catches : []).filter((k) => k && LURES.some((l) => l.id === k.lure)).map((k) => ({ cm: n(k.cm), kg: n(k.kg), lure: k.lure, boat: !!k.boat, day: String(k.day ?? "") })).slice(0, 30)
+      best,
+      top,
+      catches: (Array.isArray(d.catches) ? d.catches : []).filter((k) => k && ALL_BAIT.some((l) => l.id === k.lure)).map((k) => ({ fish: fishOf(k), cm: n(k.cm), kg: n(k.kg), lure: k.lure, boat: !!k.boat, day: String(k.day ?? "") })).slice(0, 30)
     };
   }
 
@@ -1233,10 +1579,14 @@ void main(){ vec3 v=w-E; float d=length(v); v/=d; bool rd=kind>.5; vec4 t=rd?tex
 layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec2 m; out vec3 nn,w; out vec2 q;
 void main(){ nn=n; w=a; q=m; gl_Position=proj(a); }`;
   var TUBE_FS = `${HEAD}${COMMON}
-in vec3 nn,w; in vec2 q; uniform vec3 E; out vec4 o;
+in vec3 nn,w; in vec2 q; uniform vec3 E; uniform float stok; out vec4 o;
 void main(){ vec3 n=normalize(nn),v=normalize(E-w); vec3 c; float t=q.x;
   float sp=pow(max(dot(n,normalize(v+SUN)),0.),90.), rim=pow(1.-max(dot(n,v),0.),4.), sky=.5+.5*n.y;
-  if(q.y<.5){ vec3 b=vec3(.014,.015,.017); float weave=.75+.5*step(.5,fract(t*160.)); 
+  if(stok>.5){ // bamboe: knopen op steeds kleinere afstand, gelakt
+    float g=pow(t,.86)*19.,f=fract(g),kn=smoothstep(.055,.0,min(f,1.-f)); float fib=vn(vec2(atan(n.x,n.y)*9.,t*70.))*.6+vn(vec2(atan(n.x,n.y)*26.,t*240.))*.4;
+    vec3 b=mix(vec3(.50,.29,.095),vec3(.72,.47,.18),fib)*(.8+.4*h21(vec2(floor(g),3.)))*(1.-.62*kn); b=mix(b,vec3(.13,.05,.018),smoothstep(.09,.055,t)); if(abs(t-.345)<.011||abs(t-.665)<.008) b=vec3(.42,.30,.12);
+    c=b*(vec3(.46,.49,.53)*sky+SUNC*max(dot(n,SUN),0.)*.9+.08)+SUNC*sp*1.1+vec3(.45,.46,.46)*rim*.35; }
+  else if(q.y<.5){ vec3 b=vec3(.014,.015,.017); float weave=.75+.5*step(.5,fract(t*160.)); 
     if(t<.18||(t>.262&&t<.285)){ float g=fbm(vec2(t*420.,atan(n.x,n.y)*5.),4); b=mix(vec3(.30,.19,.10),vec3(.52,.36,.21),g); b*=step(.012,abs(t-.28)) ; c=b*(vec3(.4,.43,.46)*sky+SUNC*max(dot(n,SUN),0.)*.8); }
     else if(t>.18&&t<.262){ c=vec3(.016)*(vec3(.7,.75,.8)*sky+SUNC*max(dot(n,SUN),0.))+SUNC*sp*.9+vec3(.45,.47,.48)*rim*.35; }
     else { float wrap=max(step(abs(t-.33),.008),step(abs(fract(t*7.2)-.5),.02)); b=mix(b*weave,vec3(.16,.035,.012),wrap); c=b*(vec3(.7,.75,.8)*sky+SUNC*max(dot(n,SUN),0.))+SUNC*sp*1.7+vec3(.45,.47,.48)*rim*.5; } }
@@ -1267,7 +1617,7 @@ void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; vec3 r
   vec3 amb=vec3(.55,.60,.66)*(.42+.5*n.y+.25*max(-n.z,0.));
   vec3 c; if(mt>.75&&mt<1.5) c=col*(sky(r,3.2)*1.15+amb*.16)+SUNC*pow(hs,120.)*3.;
   else { bool rub=mt>1.5; c=col*(amb+SUNC*dif*1.3+vec3(.35)*max(dot(n,normalize(vec3(-.4,.7,-.6))),0.)); c+=sky(r,rub?6.:3.5)*(rub?.05:.07+.6*f)+SUNC*pow(hs,rub?24.:140.)*(rub?.18:1.6); }
-  float al=1.; if(S.y>1.5&&S.y<2.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75)+col*.10,exp(-length(w-E)*.34)); c*=1.35; } else if(w.y<0.&&S.y>.5&&S.y<1.5){ float d=-w.y/.75; vec3 q=normalize(w-E); c=mix(vec3(.030,.040,.020),c*vec3(.8,.9,.6),exp(-d*.5)); al=exp(-d*.42)*(1.-pow(1.-clamp(-q.y,0.,1.),5.)); }
+  float al=1.; if(S.y>1.5&&S.y<2.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75)+col*.10,exp(-length(w-E)*.34)); c*=1.35; } else if(w.y<0.&&S.y>.5&&S.y<1.5){ float d=-w.y/.75; vec3 q=normalize(w-E); c=mix(vec3(.030,.040,.020),c*vec3(.8,.9,.6),exp(-d*.5)); al=exp(-d*(.42+S.z))*(1.-pow(1.-clamp(-q.y,0.,1.),5.)); }
   if(S.y>2.5&&w.y<.004) discard; o=vec4(show_(c),al); }`;
   var FISH_VS = `${HEAD}${CAM}
 layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec3 m;
@@ -1279,9 +1629,24 @@ void main(){ float L=A.x; float t=.5-a.z; float env=.12+t*t; float ph=W.x-t*W.z;
   vec3 f=vec3(sy*cp,sp,cy*cp), r=vec3(cy,0.,-sy), u=cross(f,r);
   vec3 g=P+L*(r*p.x+u*p.y+f*p.z); if(A.w>.5&&A.w<1.5) g.y=min(g.y,0.)*.75+max(g.y,0.); nn=r*k.x+u*k.y+f*k.z; w=g; q=m; loc=vec2(a.y,a.x); gl_Position=proj(g); }`;
   var FISH_FS = `${HEAD}${COMMON}${UWFOG}
-in vec3 nn,w; in vec3 q; in vec2 loc; uniform vec3 E; uniform vec4 A; uniform float show; out vec4 o;
+in vec3 nn,w; in vec3 q; in vec2 loc; uniform vec3 E; uniform vec4 A; uniform float show,kind; out vec4 o;
 void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; float t=q.x,th=q.y,fin=q.z; vec3 col; float gloss=1.,al=1.;
-  if(fin<.5){ float h=th; // -1 buik, 1 rug
+  if(kind>.5){ // 1 blankvoorn, 2 rietvoorn, 3 baars, 4 brasem
+    vec3 bk=kind<1.5?vec3(.045,.062,.058):kind<2.5?vec3(.075,.07,.028):kind<3.5?vec3(.045,.06,.022):vec3(.06,.055,.032);
+    vec3 sd=kind<1.5?vec3(.40,.43,.41):kind<2.5?vec3(.52,.39,.15):kind<3.5?vec3(.27,.28,.10):vec3(.33,.27,.14);
+    vec3 be=kind<1.5?vec3(.70,.70,.66):kind<2.5?vec3(.74,.66,.46):kind<3.5?vec3(.70,.64,.48):vec3(.56,.50,.37);
+    vec3 iris=kind<1.5?vec3(.62,.13,.04):kind<2.5?vec3(.72,.42,.07):kind<3.5?vec3(.55,.36,.08):vec3(.62,.52,.28);
+    if(fin<.5){ float h=th; col=mix(sd,bk,smoothstep(.35,.92,h+(vn(vec2(t*20.,h*3.))-.5)*.12)); col=mix(be,col,smoothstep(-.85,-.35,h));
+      float body=smoothstep(.20,.25,t+.05*h*h);
+      if(kind>2.5&&kind<3.5){ float b=sin(t*57.-1.2+.5*h+.7*vn(vec2(h*3.,t*4.))); col=mix(col,vec3(.028,.035,.014),smoothstep(.1,.7,b)*smoothstep(-.72,-.1,h)*smoothstep(.17,.23,t)*.92); }
+      float ha=asin(clamp(h,-1.,1.)); vec2 sc=vec2(t*(kind>2.5&&kind<3.5?82.:54.),ha*(kind>2.5&&kind<3.5?8.5:kind>3.5?7.5:5.6)); sc.x+=.5*mod(floor(sc.y),2.); vec2 sf=fract(sc)-.5; float edge=smoothstep(.34,.6,length(sf*vec2(1.05,1.)+vec2(.16,0.)));
+      col*=1.-.27*edge*body; col*=.86+.28*fbm(vec2(t*18.,h*3.+2.),4); col*=1.+.14*(h21(floor(sc))-.5)*body; n=normalize(n+vec3(0.,sf.y,sf.x)*.22*body); gloss=mix(1.9,1.5+.9*(1.-edge),body)*(kind>3.5?.75:1.);
+      float line=smoothstep(.05,.0,abs(h+.12+.22*sin(clamp((t-.2)/.65,0.,1.)*3.14)))*step(.22,t)*step(.4,fract(t*46.)); col*=1.-.35*line;
+      float gl=abs(length(vec2((t-.115)*9.5,h*.72+.02))-.86); col=mix(col,col*.35,smoothstep(.05,.0,gl)*step(.13,t)); float mo=smoothstep(.0045,.001,abs(loc.x+.012+t*.25))*step(t,.045); col=mix(col,vec3(.05),mo*.8);
+      vec2 e=vec2(t-.078,loc.x-.017); float er=length(e); if(er<.0165&&abs(loc.y)>.012){ col=er<.0072?vec3(.004):mix(iris,iris*.45,smoothstep(.009,.0165,er)); gloss=3.; n=normalize(n+vec3(0.,e.y*36.,-e.x*36.)); }
+    } else { vec3 f0=kind<1.5?(fin<1.5||(fin>2.5&&fin<3.5)?vec3(.20,.14,.11):vec3(.48,.13,.05)):kind<2.5?(fin<1.5?vec3(.33,.09,.04):vec3(.66,.07,.02)):kind<3.5?(fin<1.5?vec3(.17,.17,.10):vec3(.70,.13,.02)):vec3(.085,.075,.062);
+      float ry=.55+.45*sin(th*62.); col=f0*(.55+.6*ry)*mix(1.15,.8,t); if(kind>2.5&&kind<3.5&&fin<1.5) col=mix(col,vec3(.02),smoothstep(.12,.05,length(vec2(th-.93,(t-.5)*.4)))*.9); gloss=.5; al=mix(1.,.72,t)*mix(.86,1.,ry); }
+  } else if(fin<.5){ float h=th; // -1 buik, 1 rug
     vec3 bk=vec3(.034,.036,.018),sd=vec3(.118,.112,.048),be=vec3(.60,.54,.41);
     col=mix(sd,bk,smoothstep(.25,.95,h)); col=mix(be,col,smoothstep(-.78,-.25,h+(vn(vec2(t*26.,h*3.))-.5)*.3));
     // Lichte vlekken in rijen, zoals bij een volwassen snoek
@@ -1373,11 +1738,12 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     [0.86, 0.027, -0.027, 0.018],
     [0.915, 0.025, -0.026, 0.01]
   ];
-  function pike() {
+  var pike = () => fishBody(BODY, 0.012);
+  function fishBody(BODY2, blunt, fins) {
     const v = [], ix = [], N = 64, M = 28;
     const pt = (t, a) => {
-      const top = interp(BODY, t, 1), bot = interp(BODY, t, 2), w = interp(BODY, t, 3), c = (top + bot) / 2, h = (top - bot) / 2;
-      const s = Math.sin(a), k = Math.cos(a), e = t < 0.12 ? 0.8 : 0.9;
+      const top = interp(BODY2, t, 1), bot = interp(BODY2, t, 2), w = interp(BODY2, t, 3), c = (top + bot) / 2, h = (top - bot) / 2;
+      const s = Math.sin(a), k = Math.cos(a), e = blunt < 0.02 && t < 0.12 ? 0.8 : 0.9;
       return [w * Math.sign(s) * Math.pow(Math.abs(s), e), c + h * Math.sign(k) * Math.pow(Math.abs(k), e), 0.5 - t];
     };
     for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
@@ -1405,9 +1771,13 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         }
       }
     };
+    if (fins) {
+      fins(fin);
+      return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 3, 3] };
+    }
     const bulge = (u) => Math.pow(Math.sin(Math.PI * (0.16 + 0.8 * u)), 0.55);
-    fin((u) => [0, interp(BODY, 0.69 + 0.135 * u, 1) - 6e-3, 0.5 - 0.69 - 0.135 * u], (u) => [0, interp(BODY, 0.69 + 0.135 * u, 1) + 0.078 * bulge(u), 0.5 - 0.725 - 0.15 * u], 1, [1, 0, 0]);
-    fin((u) => [0, interp(BODY, 0.72 + 0.11 * u, 2) + 6e-3, 0.5 - 0.72 - 0.11 * u], (u) => [0, interp(BODY, 0.72 + 0.11 * u, 2) - 0.066 * bulge(u), 0.5 - 0.76 - 0.12 * u], 2, [1, 0, 0]);
+    fin((u) => [0, interp(BODY2, 0.69 + 0.135 * u, 1) - 6e-3, 0.5 - 0.69 - 0.135 * u], (u) => [0, interp(BODY2, 0.69 + 0.135 * u, 1) + 0.078 * bulge(u), 0.5 - 0.725 - 0.15 * u], 1, [1, 0, 0]);
+    fin((u) => [0, interp(BODY2, 0.72 + 0.11 * u, 2) + 6e-3, 0.5 - 0.72 - 0.11 * u], (u) => [0, interp(BODY2, 0.72 + 0.11 * u, 2) - 0.066 * bulge(u), 0.5 - 0.76 - 0.12 * u], 2, [1, 0, 0]);
     fin((u) => [0, 0.024 - 0.05 * u, 0.5 - 0.9], (u) => {
       const k = Math.abs(u - 0.5) * 2;
       return [0, (0.5 - u) * 0.21, 0.5 - 0.952 - 0.062 * Math.pow(k, 0.85)];
@@ -1417,6 +1787,36 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       fin((u) => [s * 0.026, -0.066, 0.5 - 0.5 - 0.03 * u], (u) => [s * (0.05 - 0.01 * u), -0.112 + 0.025 * u, 0.5 - 0.555 - 0.03 * u], 5, [0.8, 0.5 * s, 0]);
     }
     return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 3, 3] };
+  }
+  function whiteFish(id) {
+    const [H, W] = { blankvoorn: [0.27, 0.13], rietvoorn: [0.305, 0.125], baars: [0.275, 0.145], brasem: [0.43, 0.115] }[id];
+    const rows = [[0, 0, -0.05, 0.1], [0.012, 0.07, -0.12, 0.3], [0.04, 0.16, -0.21, 0.52], [0.09, 0.27, -0.32, 0.74], [0.15, 0.37, -0.41, 0.88], [0.24, 0.47, -0.49, 0.98], [0.35, 0.52, -0.51, 1], [0.46, 0.5, -0.48, 0.95], [0.57, 0.41, -0.4, 0.8], [0.67, 0.29, -0.28, 0.6], [0.76, 0.185, -0.185, 0.4], [0.84, 0.13, -0.135, 0.24], [0.885, 0.125, -0.13, 0.14], [0.905, 0.085, -0.09, 0.07], [0.915, 0.02, -0.03, 0.02]];
+    const body2 = rows.map(([t, a, b, w]) => [t, a * H, b * H, w * W / 2]), top = (t) => interp(body2, t, 1), bot = (t) => interp(body2, t, 2);
+    return fishBody(body2, 0.05, (fin) => {
+      const up = (t0, t1, h, back) => fin((u) => [0, top(t0 + (t1 - t0) * u) - 6e-3, 0.5 - t0 - (t1 - t0) * u], (u) => [0, top(t0 + (t1 - t0) * u) + h(u), 0.5 - t0 - (t1 - t0) * u - back * (1 - 0.4 * u)], 1, [1, 0, 0]);
+      const down = (t0, t1, h, back) => fin((u) => [0, bot(t0 + (t1 - t0) * u) + 6e-3, 0.5 - t0 - (t1 - t0) * u], (u) => [0, bot(t0 + (t1 - t0) * u) - h(u), 0.5 - t0 - (t1 - t0) * u - back * (1 - 0.4 * u)], 2, [1, 0, 0]);
+      if (id === "baars") {
+        up(0.27, 0.5, (u) => 0.105 * Math.pow(Math.sin(Math.PI * (0.12 + 0.86 * Math.pow(u, 0.7))), 0.7), 0.035);
+        up(0.53, 0.67, (u) => 0.085 * (1 - 0.65 * u), 0.03);
+        down(0.6, 0.69, (u) => 0.075 * (1 - 0.5 * u), 0.04);
+      } else {
+        const t = id === "rietvoorn" ? 0.51 : id === "brasem" ? 0.45 : 0.44;
+        up(t, t + 0.115, (u) => (id === "brasem" ? 0.15 : 0.125) * (1 - 0.68 * Math.pow(u, 0.8)), 0.055);
+        if (id === "brasem") down(0.56, 0.79, (u) => 0.115 * Math.pow(1 - u, 1.4) + 0.025, 0.045);
+        else down(0.63, 0.74, (u) => 0.085 * (1 - 0.6 * u), 0.045);
+      }
+      const T = id === "brasem" ? 0.155 : 0.125;
+      fin((u) => [0, (0.5 - u) * H * 0.25, 0.5 - 0.876 - 0.022 * (1 - Math.pow(Math.abs(u - 0.5) * 2, 2))], (u) => {
+        const k = Math.abs(u - 0.5) * 2;
+        return [0, Math.sign(0.5 - u) * T * Math.pow(k, 0.72), 0.5 - 0.948 - 0.055 * Math.pow(k, 1.6)];
+      }, 3, [1, 0, 0]);
+      const p5 = id === "baars" ? 0.3 : 0.43;
+      for (const s of [-1, 1]) {
+        const w = (t) => interp(body2, t, 3);
+        fin((u) => [s * w(0.225) * 0.96, bot(0.225) * (0.42 + 0.2 * u), 0.5 - 0.225 - 8e-3 * u], (u) => [s * (w(0.225) + 0.03), bot(0.225) * (0.55 + 0.45 * u) - 0.012, 0.5 - 0.335 + 0.03 * u], 4, [0.85, 0.4 * s, 0]);
+        fin((u) => [s * w(p5) * 0.45, bot(p5) * 0.95, 0.5 - p5 - 0.035 * u], (u) => [s * (w(p5) * 0.5 + 0.022), bot(p5) - 0.062 + 0.02 * u, 0.5 - p5 - 0.075 - 0.02 * u], 5, [0.8, 0.5 * s, 0]);
+      }
+    });
   }
   function grass() {
     const r = new Rng(8), v = [], ix = [];
@@ -1809,6 +2209,129 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     b.ball([0, 6e-3, 0], [0.05, 75e-4, 0.038], { c: sh });
     return b.done();
   }
+  var HOOK = { c: [0.42, 0.34, 0.2], m: 1 };
+  function single(b, k = 1) {
+    const p = [[0, 0, 0.011 * k], [0, 0, 0]];
+    for (let i = 1; i <= 12; i++) {
+      const a = Math.PI * 1.06 * i / 12, r = 28e-4 * k;
+      p.push([r - r * Math.cos(a), 0, -r * Math.sin(a) * 1.15]);
+    }
+    const l = p[p.length - 1];
+    p.push([l[0] + 3e-4 * k, 0, l[2] + 42e-4 * k]);
+    b.tube(p, (t) => 34e-5 * k * (t > 0.92 ? 1 - (t - 0.92) * 11 : 1), HOOK, 7);
+    b.ring([0, 0, 0.0117 * k], 8e-4 * k, 26e-5 * k, HOOK, true);
+  }
+  var maggot = (b, at, a, L, bend) => b.tube(Array.from({ length: 13 }, (_, i) => {
+    const t = i / 12 - 0.5, c = bend * (0.25 - t * t);
+    return [at[0] + L * t * Math.cos(a) - c * Math.sin(a) * L, at[1] + 4e-4 * Math.sin(t * 5), at[2] + L * t * Math.sin(a) + c * Math.cos(a) * L];
+  }), (t) => 145e-5 * Math.pow(Math.sin(Math.PI * Math.min(0.97, 0.05 + t * 0.93)), 0.55) * (0.55 + 0.5 * t) * (1 + 0.07 * Math.sin(t * 62)), { c: [0.78, 0.68, 0.46], m: 2 }, 12);
+  var kernel = (b, c, r, a) => b.grid(14, 18, (u, v) => {
+    const p = u * Math.PI, q = v * TAU, k = 0.72 + 0.28 * Math.cos(p);
+    const x = r * Math.sin(p) * Math.cos(q) * (1.15 - 0.3 * k), y = r * 0.72 * Math.sin(p) * Math.sin(q), z = r * 1.15 * Math.cos(p);
+    return [c[0] + x * Math.cos(a) - z * Math.sin(a), c[1] + y, c[2] + x * Math.sin(a) + z * Math.cos(a)];
+  }, (u) => ({ c: u > 0.86 ? [0.8, 0.7, 0.42] : [0.86, 0.52 + 0.06 * Math.cos(u * 3), 0.035] }), true);
+  var wormTube = (b, path, r) => b.tube(path, (t) => r * Math.pow(Math.sin(Math.PI * Math.min(0.985, 0.02 + t * 0.965)), 0.3) * (1 + 0.05 * Math.sin(t * 190)) * (t > 0.24 && t < 0.33 ? 1.17 : 1), { c: [0.42, 0.13, 0.085] }, 12);
+  function hookBait(id) {
+    const b = new Builder();
+    single(b);
+    if (id === "maden") {
+      maggot(b, [4e-3, 0, -36e-4], 0.5, 0.011, 0.5);
+      maggot(b, [12e-4, 12e-4, -38e-4], -0.9, 0.0115, -0.6);
+      maggot(b, [58e-4, -8e-4, -4e-4], 1.35, 0.01, 0.4);
+    }
+    if (id === "mais") {
+      kernel(b, [26e-4, 0, -42e-4], 41e-4, 0.5);
+      kernel(b, [-3e-4, 6e-4, 25e-4], 37e-4, -0.3);
+    }
+    if (id === "worm") wormTube(b, Array.from({ length: 40 }, (_, i) => {
+      const t = i / 39;
+      return [0.0145 * Math.sin(t * 8.2) * (0.35 + 0.65 * t), 2e-3 * Math.sin(t * 9), 6e-3 - 0.034 * t + 5e-3 * Math.sin(t * 13)];
+    }), 19e-4);
+    return b.done();
+  }
+  function float() {
+    const b = new Builder(), red = [0.95, 0.12, 0.02];
+    const band = (z1, z0, c) => b.lathe([[z1, 31e-4], [z0, 33e-4]], { c }, 0, 0, 16);
+    b.lathe([[0.058, 0], [0.0575, 24e-4], [0.055, 31e-4]], { c: [1.5, 0.22, 0.03] }, 0, 0, 16);
+    band(0.055, 0.034, [1.5, 0.22, 0.03]);
+    band(0.034, 0.024, [0.02, 0.02, 0.02]);
+    band(0.024, 0.012, [1.3, 0.85, 0.06]);
+    b.lathe([[0.012, 33e-4], [3e-3, 38e-4]], { c: red }, 0, 0, 16);
+    b.lathe([[3e-3, 38e-4], [-6e-3, 66e-4], [-0.02, 78e-4], [-0.036, 62e-4], [-0.056, 3e-3], [-0.062, 16e-4]], (t) => ({ c: t < 0.2 ? [0.02, 0.05, 0.03] : t > 0.86 ? [0.02, 0.05, 0.03] : mix([0.42, 0.24, 0.1], [0.55, 0.36, 0.17], Math.abs(Math.sin(t * 60))) }), 0, 0, 22);
+    b.lathe([[-0.062, 14e-4], [-0.112, 1e-3], [-0.113, 0]], { c: [0.035, 0.035, 0.035] }, 0, 0, 10);
+    b.tube([[-4e-4, 0, -0.018], [85e-4, 0, -0.018]], 5e-4, { c: STEEL, m: 1 }, 6);
+    return b.done();
+  }
+  function shot() {
+    const b = new Builder();
+    for (const [z, r] of [[0, 24e-4], [0.011, 24e-4], [0.05, 18e-4]]) b.ball([0, 0, z], [r, r, r], { c: [0.2, 0.2, 0.21], m: 1 }, 8);
+    return b.done();
+  }
+  var upright = (b) => {
+    const m = b.done(), d = m.data;
+    for (let i = 0; i < d.length; i += 11) for (const o of [0, 3]) {
+      const y = d[i + o + 1], z = d[i + o + 2];
+      d[i + o + 1] = z;
+      d[i + o + 2] = -y;
+    }
+    return m;
+  };
+  function tin() {
+    const b = new Builder(), R = 0.037, H = 0.082, tinC = { c: [0.7, 0.7, 0.68], m: 1 };
+    b.lathe([[0, 0], [5e-4, R], [3e-3, R + 1e-3], [5e-3, R]], tinC, 0, 0, 48);
+    b.grid(64, 224, (u, v) => {
+      const a = v * TAU;
+      return [R * Math.cos(a), R * Math.sin(a), 5e-3 + (H - 0.01) * u];
+    }, (u, v) => {
+      const g = Math.abs(v * 4 % 1 - 0.5), cob = Math.pow(g / 0.17, 2) + Math.pow((u - 0.5) / 0.33, 2) < 1;
+      return { c: u < 0.06 || u > 0.94 ? [0.85, 0.66, 0.2] : cob ? Math.sin(u * 95) * Math.sin(v * 330) > -0.2 ? [0.95, 0.62, 0.05] : [0.7, 0.4, 0.03] : [0.03, 0.2, 0.09] };
+    }, true);
+    b.lathe([[H - 5e-3, R], [H - 2e-3, R + 1e-3], [H, R], [H - 1e-3, R - 25e-4], [H - 0.02, R - 3e-3]], tinC, 0, 0, 48);
+    b.lathe([[H - 0.012, R - 2e-3], [H - 0.0115, 0]], { c: [0.6, 0.42, 0.08] }, 0, 0, 24);
+    for (let i = 0; i < 46; i++) {
+      const a = i * 2.4, r = (R - 7e-3) * Math.sqrt((i + 0.4) / 46);
+      kernel(b, [r * Math.cos(a), r * Math.sin(a), H - 8e-3 + 45e-4 * (i * 7 % 5) / 4 + 4e-3 * (1 - r / R)], 52e-4, i * 1.7);
+    }
+    return upright(b);
+  }
+  function tub() {
+    const b = new Builder(), k = { c: [0.62, 0.63, 0.58] };
+    b.lathe([[0, 0], [5e-4, 0.036], [0.042, 0.045], [0.044, 0.048], [0.0455, 0.047], [0.043, 0.043], [0.03, 0.0415]], k, 0, 0, 48);
+    b.grid(20, 40, (u, v) => {
+      const a = v * TAU, r = 0.0425 * u;
+      return [r * Math.cos(a), r * Math.sin(a), 0.041 + 3e-3 * Math.sin(r * 420 + a * 3) * Math.sin(a * 5 + r * 200) * 0.7 + 5e-3 * (1 - u)];
+    }, (u, v) => {
+      const g = 0.6 + 0.8 * Math.abs(Math.sin(u * 77 + v * 141) * Math.sin(v * 233));
+      return { c: [0.07 * g, 0.042 * g, 0.024 * g], m: 2 };
+    });
+    for (let n = 0; n < 6; n++) wormTube(b, Array.from({ length: 34 }, (_, i) => {
+      const t = i / 33, a = n * 1.05 + t * (n % 2 ? 2.6 : -2.2), r = 8e-3 + 0.029 * Math.abs(Math.sin(t * 2.4 + n * 0.9));
+      return [r * Math.cos(a), r * Math.sin(a), 0.0475 + 35e-4 * Math.sin(t * 9 + n * 2)];
+    }), 24e-4);
+    return upright(b);
+  }
+  function castingRod() {
+    const b = new Builder(), r = reel(false), n = r.data.length;
+    for (let i = 0; i < n; i++) b.v.push(r.data[i]);
+    for (const i of r.index) b.ix.push(i);
+    const cork = (t) => ({ c: mix([0.4, 0.25, 0.13], [0.56, 0.38, 0.21], Math.abs(Math.sin(t * 90)) * 0.8), m: 2 }), blank = { c: [0.03, 0.032, 0.038] }, wrap = { c: [0.4, 0.07, 0.025] };
+    b.lathe([[-0.262, 0], [-0.258, 0.014], [-0.24, 0.0145], [-0.235, 0.0125], [-0.08, 0.0118]], (t) => cork(t), 0, 0, 24);
+    b.lathe([[-0.08, 0.0125], [0.075, 0.0125]], { c: [0.03, 0.03, 0.032] }, 0, 0, 24);
+    b.lathe([[0.075, 0.0132], [0.09, 0.0128], [0.15, 0.0108], [0.156, 7e-3]], (t) => cork(t), 0, 0, 24);
+    b.lathe([[0.155, 62e-4], [0.34, 54e-4], [0.341, 0]], blank, 0, 0, 14);
+    const eye = (y, z, R) => {
+      b.ring([0, y - R - 6e-3, z], R, 11e-4, { c: STEEL, m: 1 });
+      for (const s of [-1, 1]) b.tube([[s * R * 0.8, y - R - 6e-3, z], [0, y - 3e-3, z + 0.016]], 8e-4, { c: STEEL, m: 1 }, 6);
+      b.lathe([[z + 8e-3, 52e-4], [z + 0.024, 52e-4]], wrap, 0, y, 12);
+    };
+    eye(0, 0.27, 0.0125);
+    for (const [y, r0, r1, R] of [[0.036, 52e-4, 38e-4, 9e-3], [0.062, 36e-4, 16e-4, 55e-4]]) {
+      b.lathe([[-0.26, 0], [-0.259, r0], [0.34, r1], [0.341, 0]], blank, 0, y, 12);
+      for (const z of y < 0.05 ? [-0.12, 0.15] : [-0.16, 0.02, 0.18]) eye(y, z, R * (1 - 0.2 * z));
+      b.lathe([[-0.262, r0 + 1e-3], [-0.235, r0 + 8e-4]], wrap, 0, y, 12);
+    }
+    return b.done();
+  }
 
   // src/view/trees.ts
   var add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -1985,11 +2508,23 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   var ENV_H = 1024;
   var TILES = 32;
   var halfSize = (m) => Math.hypot(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2]) / 2;
+  var KIND = { snoek: 0, blankvoorn: 1, rietvoorn: 2, baars: 3, brasem: 4 };
+  var isFish = (id) => id in KIND;
   var POSE = {
     spinner: { yaw: 1.35, tilt: 0.12, stand: false },
     lepel: { yaw: 1.3, tilt: 1, stand: false },
     plug: { yaw: 1.3, tilt: 0.1, stand: false },
     shad: { yaw: 1.3, tilt: 0.08, stand: false },
+    maden: { yaw: 3, tilt: 0, stand: false, up: true },
+    mais: { yaw: 2.8, tilt: 0, stand: false, up: true },
+    worm: { yaw: 3.1, tilt: 0, stand: false, up: true },
+    blik: { yaw: 0.75, tilt: 0, stand: true },
+    bakje: { yaw: 0.3, tilt: 0, stand: true },
+    werphengel: { yaw: 1.25, tilt: 0.06, stand: false },
+    blankvoorn: { yaw: Math.PI / 2, tilt: 0, stand: false },
+    rietvoorn: { yaw: Math.PI / 2, tilt: 0, stand: false },
+    baars: { yaw: Math.PI / 2, tilt: 0, stand: false },
+    brasem: { yaw: Math.PI / 2, tilt: 0, stand: false },
     staal: { yaw: 0.35, tilt: 0, stand: true },
     lijn: { yaw: 0.6, tilt: 0, stand: true },
     molen: { yaw: 2.2, tilt: 0, stand: true },
@@ -2000,7 +2535,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     riem: { yaw: 1.2, tilt: 0.3, stand: false }
   };
   var turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-  var TIE = { spinner: [0, 0.0378], lepel: [16e-4, 0.042], plug: [-1e-3, 0.0553], shad: [0.0167, 0.0495] };
+  var TIE = { spinner: [0, 0.0378], lepel: [16e-4, 0.042], plug: [-1e-3, 0.0553], shad: [0.0167, 0.0495], maden: [0, 0.0122], mais: [0, 0.0122], worm: [0, 0.0122] };
   var add2 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
   var norm = (a) => {
     const l = Math.hypot(...a) || 1;
@@ -2071,6 +2606,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     hull;
     oarV;
     reel;
+    floatV;
+    shotV;
     lures;
     tube;
     line;
@@ -2099,6 +2636,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     bob = [0, 0, 0];
     bobV = [0, 0, 0];
     bobSet = false;
+    dipWas = 0;
     heading = 0;
     swim = 0;
     swirl = 0;
@@ -2159,7 +2697,9 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       this.oarV = this.upload(oar());
       this.reel = this.upload(reel(false));
       this.bills = this.upload(this.plant());
-      this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()) };
+      this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()), maden: this.upload(hookBait("maden")), mais: this.upload(hookBait("mais")), worm: this.upload(hookBait("worm")) };
+      this.floatV = this.upload(float());
+      this.shotV = this.upload(shot());
       this.tube = this.stream([3, 3, 2]);
       this.line = this.stream([3, 3, 2]);
       this.drop = this.stream([4]);
@@ -2427,7 +2967,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         this.cv.width = W;
         this.cv.height = H;
       }
-      const fight = g.phase === "dril", on = fight || g.phase === "aanbeet" || g.phase === "einde", obj = on ? g.pos : g.lure, speed = Math.hypot(g.pos.vx, g.pos.vy, g.pos.vz), ready = g.phase === "klaar";
+      const fight = g.phase === "dril", on = fight || g.phase === "aanbeet" || g.phase === "einde", pole = g instanceof Pole ? g : null, watch = !!pole && (g.phase === "binnenvissen" || g.phase === "aanbeet"), obj = watch ? { x: pole.float.x, y: 0, z: pole.float.z } : on ? g.pos : g.lure, speed = Math.hypot(g.pos.vx, g.pos.vy, g.pos.vz), ready = g.phase === "klaar";
       this.crank += g.winding / 0.75 * 6.2832 * dt;
       this.rotor = this.crank * 5.2;
       this.spool -= g.slip * dt / 0.021;
@@ -2438,7 +2978,14 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         this.ring(obj.x, obj.z, 0.75);
         this.swirl = 0.35;
       }
-      if (wet && (this.swirl -= dt) < 0) {
+      if (watch) {
+        const v = Math.abs(pole.float.dip - this.dipWas) / dt;
+        this.dipWas = pole.float.dip;
+        if (v > 0.13 && (this.swirl -= dt) < 0) {
+          this.ring(obj.x, obj.z, 0.2);
+          this.swirl = 0.16;
+        }
+      } else if (wet && (this.swirl -= dt) < 0) {
         const k = Math.min(0.5, obj.y * 0.12);
         this.ring(obj.x + (g.stand.x - obj.x) * k, obj.z + (g.stand.z - obj.z) * k, 0.16);
         this.swirl = 0.7;
@@ -2453,12 +3000,12 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const heave = 0.012 * Math.sin(time * 1.05), hx = [bc, 0, -bs], hz = [bs, 0, bc];
       const BZ = norm(add2(hz, [0, 1, 0], this.pitchB.x)), BX = norm(add2(hx, [0, 1, 0], this.roll.x)), BY = cross3(BZ, BX), bp = [boat2.x, heave, boat2.z];
       const inBoat = g.stand.boat, R0 = g.reach(obj), far = ready ? 10 : clamp(R0, 2, 30), land = cw > ch, toward = Math.atan2(obj.x - g.stand.x, obj.z - g.stand.z);
-      const tf = sail2 ? land ? 52 : 66 : ready && !this.throwing ? land ? 38 : 47 : (land ? 46 : 58) - 6 * clamp((far - 6) / 16, 0, 1);
-      this.fov += (tf - this.fov) * Math.min(1, 1.6 * dt);
+      const tf = watch ? land ? 20 : 26 : pole && fight ? land ? 40 : 50 : sail2 ? land ? 52 : 66 : ready && !this.throwing ? land ? 38 : 47 : (land ? 46 : 58) - 6 * clamp((far - 6) / 16, 0, 1);
+      this.fov += (tf - this.fov) * Math.min(1, (watch ? 2.4 : 1.6) * dt);
       const wantYaw = ready || g.phase === "vlucht" ? look2 + 0.2 * this.charge : this.trophy > 0 ? this.yaw : toward + turnTo(toward, look2) * 0.2 * (fight ? 0 : 1);
       this.yaw += turnTo(this.yaw, wantYaw) * Math.min(1, (ready ? 12 : fight ? 2.6 : 2.2) * dt);
       this.stow += ((sail2 ? 1 : 0) - this.stow) * Math.min(1, 4 * dt);
-      const eyeH = inBoat ? 1.42 + heave * 1.5 : 1.75, climb = fight ? 0.075 * g.rod : g.phase === "vlucht" ? clamp(Math.atan2(-g.lure.y - eyeH, R0 + 0.5) * 0.7 + 0.08, 0, 0.3) : this.charge * 0.1;
+      const eyeH = inBoat ? 1.42 + heave * 1.5 : 1.75, climb = watch ? 0.115 + (inBoat ? 0.03 : 0) - Math.atan2(eyeH, R0 + 0.5) - (land ? 0 : 0.05) + 0.22 * g.rod : pole && fight ? 0.02 + 0.14 * g.rod : fight ? 0.075 * g.rod : g.phase === "vlucht" ? clamp(Math.atan2(-g.lure.y - eyeH, R0 + 0.5) * 0.7 + 0.08, 0, 0.3) : this.charge * 0.1;
       this.lift += (climb - this.lift) * Math.min(1, (g.phase === "vlucht" ? 5 : 1.8) * dt);
       const hy = this.yaw + head.yaw, rel = turnTo(boat2.yaw, hy), tiltP = inBoat ? 0.55 * (this.pitchB.x * Math.cos(rel) + this.roll.x * Math.sin(rel)) : 0, tiltR = inBoat ? 0.55 * (this.roll.x * Math.cos(rel) - this.pitchB.x * Math.sin(rel)) : 0;
       const pitch = -0.115 - (inBoat ? 0.03 : 0) - 0.2 * this.stow + this.lift + 4e-3 * Math.sin(time * 0.5) + tiltP + head.pitch;
@@ -2557,9 +3104,11 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       let mouth = null, face = fwd;
       if (g.mood !== "rust" || on) {
         cam(this.p.fish);
-        const p = this.p.fish, L = g.fish.length / 100, shake = fight && g.move === "kopschudden";
+        const p = this.p.fish, L = g.fish.length / 100, body2 = this.product(g.species);
+        p.set("kind", KIND[g.species]);
+        const shake = fight && g.move === "kopschudden";
         if (this.trophy > 0) {
-          const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), 0.9), c = add2(add2(E, F, d), U, d * (land ? 0.12 : 0.27) - (1 - e) * 1.2);
+          const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), pole ? 0.46 : 0.9), c = add2(add2(E, F, d), U, d * (land ? 0.12 : 0.27) - (1 - e) * 1.2);
           const yw = -Math.PI / 2 + hy + 0.22 * Math.sin(time * 0.6);
           face = [Math.sin(yw), 0, Math.cos(yw)];
           mouth = add2(c, face, L * 0.485);
@@ -2571,7 +3120,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         } else {
           const v = g.pos;
           if (Math.hypot(v.vx, v.vz) > 0.08) this.heading += turnTo(this.heading, Math.atan2(v.vx, v.vz)) * Math.min(1, 5 * dt);
-          const air = v.y < 0, pt = clamp(-v.vy * 0.28, -0.8, 0.9);
+          const air = v.y < 0, pt = pole && air ? clamp(0.3 - v.y * 3, 0, 1.4) : clamp(-v.vy * 0.28, -0.8, 0.9);
           face = [Math.sin(this.heading) * Math.cos(pt), Math.sin(pt), Math.cos(this.heading) * Math.cos(pt)];
           if (on) mouth = add2([v.x, -v.y, v.z], face, L * 0.485);
           p.set("P", v.x, -v.y, v.z);
@@ -2580,8 +3129,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
           p.set("roll", air ? 0.9 * Math.sin(time * 9) : 0);
           p.set("show", 0);
         }
-        gl.bindVertexArray(this.fish.vao);
-        gl.drawElements(gl.TRIANGLES, this.fish.n, gl.UNSIGNED_INT, 0);
+        gl.bindVertexArray(body2.vao);
+        gl.drawElements(gl.TRIANGLES, body2.n, gl.UNSIGNED_INT, 0);
       }
       if (this.stow > 0.6) {
         this.bobSet = false;
@@ -2589,7 +3138,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       } else if (this.trophy < 0.3) this.rodAndLine(g, obj, cam, dt, time, W, H, mouth, B, fwd, rt, eyeH - 1.75);
       else if (mouth) {
         const z = norm(add2(face, [0, -0.8, 0]));
-        this.placeLure(g, cam, add2(add2(mouth, z, g.bait.cm * 42e-4), F, -0.022), z, 1, 0, 0);
+        this.placeLure(g, cam, add2(add2(mouth, z, pole ? -4e-3 : g.bait.cm * 42e-4), F, pole ? -6e-3 : -0.022), z, 1, 0, 0);
       }
       if (this.drops.length) {
         const a = new Float32Array(this.drops.length * 4);
@@ -2642,10 +3191,10 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     }
     /** Houding van hengel en handen als geveerde beweging, zodat niets verspringt. */
     pose(g, dt) {
-      const ready = g.phase === "klaar", back = this.charge, whip = this.throwing || g.phase === "vlucht";
-      const el2 = this.throwing ? 0.42 : ready ? 1.5 + 0.37 * back : g.phase === "vlucht" ? 0.44 : 0.27 + 0.3 * g.rod;
-      const hand = this.throwing ? [0.2, 1.42, 0.02] : ready ? [0.2 + 0.03 * back, 0.95 + 0.3 * back, 0.02 + 0.22 * back] : g.phase === "vlucht" ? [0.19, 1.4, -0.08] : [0.185, 1.38, -0.2];
-      const h = dt / 8, k = this.throwing ? 260 + 420 * this.power : g.phase === "dril" ? 160 : back > 0 ? 55 : 32;
+      const pole = g.pole, ready = g.phase === "klaar", back = this.charge, whip = this.throwing || g.phase === "vlucht";
+      const el2 = pole ? this.throwing ? 0.3 : ready ? 1.1 + 0.2 * back : g.phase === "vlucht" ? 0.24 : poleAngle(g.rod) : this.throwing ? 0.42 : ready ? 1.5 + 0.37 * back : g.phase === "vlucht" ? 0.44 : 0.27 + 0.3 * g.rod;
+      const hand = pole ? ready && !this.throwing ? [0.27, 1.2 - 0.1 * back, 0.05 + 0.1 * back] : [0.2, 1.35, 0.25] : this.throwing ? [0.2, 1.42, 0.02] : ready ? [0.2 + 0.03 * back, 0.95 + 0.3 * back, 0.02 + 0.22 * back] : g.phase === "vlucht" ? [0.19, 1.4, -0.08] : [0.185, 1.38, -0.2];
+      const h = dt / 8, k = pole ? this.throwing ? 90 + 90 * this.power : ready ? 26 : 110 : this.throwing ? 260 + 420 * this.power : g.phase === "dril" ? 160 : back > 0 ? 55 : 32;
       for (let i = 0; i < 8; i++) {
         step(this.el, el2, k, 1, h);
         step(this.lean, ready && !this.throwing ? -0.075 * (1 - back) + 0.03 * back : 0, k * 0.6, 1, h);
@@ -2653,11 +3202,11 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
           this.handV[j] += ((hand[j] - this.hand[j]) * k * 0.45 - 2 * Math.sqrt(k * 0.45) * this.handV[j]) * h;
           this.hand[j] += this.handV[j] * h;
         }
-        const load2 = ready ? 0.035 + clamp(-this.el.v * 0.06, -0.25, 0.62) : g.phase === "vlucht" ? 0 : clamp(g.bend() / 1.32, 0, 1) * 1.7;
-        step(this.bend, load2, this.throwing ? 1600 : 1e3, whip ? 0.22 : 0.32, h);
+        const load2 = pole ? ready ? 0.03 + clamp(-this.el.v * 0.1, -0.2, 0.5) : g.phase === "vlucht" ? 0.02 : 0.03 + clamp(g.bend() / 2.75, 0, 1) * 1.7 : ready ? 0.035 + clamp(-this.el.v * 0.06, -0.25, 0.62) : g.phase === "vlucht" ? 0 : clamp(g.bend() / 1.32, 0, 1) * 1.7;
+        step(this.bend, load2, pole ? 420 : this.throwing ? 1600 : 1e3, whip ? 0.22 : 0.32, h);
       }
       this.aim += turnTo(this.aim, ready ? this.yaw - 0.02 : g.aim) * Math.min(1, (ready ? 9 : 5) * dt);
-      if (this.throwing && this.el.x < 1.02) {
+      if (this.throwing && this.el.x < (pole ? 0.8 : 1.02)) {
         this.throwing = false;
         this.charge = 0;
         this.release?.();
@@ -2665,9 +3214,9 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       }
     }
     rodAndLine(g, obj, cam, dt, time, W, H, mouth, B, fwd, rt, low) {
-      const gl = this.gl, out = g.phase !== "klaar";
+      const gl = this.gl, out = g.phase !== "klaar", pole = g instanceof Pole ? g : null, watch = !!pole && (g.phase === "binnenvissen" || g.phase === "aanbeet");
       this.pose(g, dt);
-      const el2 = this.el.x, lean = this.lean.x, len = 2.95, h0 = this.hand, hand = add2(add2([B[0], h0[1] + low, B[2]], rt, h0[0]), fwd, h0[2]);
+      const el2 = this.el.x, lean = this.lean.x, len = pole ? POLE : 2.95, h0 = this.hand, hand = add2(add2([B[0], h0[1] + low, B[2]], rt, h0[0]), fwd, h0[2]);
       const sa = Math.sin(this.aim), ca = Math.cos(this.aim), dir = norm([sa * Math.cos(el2) + ca * lean, Math.sin(el2), ca * Math.cos(el2) - sa * lean]);
       const end = out ? [obj.x, -obj.y, obj.z] : [...this.bob];
       if (g.phase === "vlucht") {
@@ -2675,8 +3224,13 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         const k = Math.exp(-g.phaseTime * 7);
         for (let i = 0; i < 3; i++) end[i] += this.start[i] * k;
       }
+      if (watch) {
+        end[0] = pole.float.x;
+        end[1] = 0;
+        end[2] = pole.float.z;
+      }
       const pull = norm(add2(end, add2(hand, dir, len), -1));
-      const jit = g.phase === "aanbeet" ? 0.05 * Math.sin(time * 38) : 0, b = this.bend.x + jit;
+      const jit = g.phase === "aanbeet" && !pole ? 0.05 * Math.sin(time * 38) : 0, b = this.bend.x + jit;
       const N = 40, pts = [hand];
       let p = hand;
       for (let i = 1; i <= N; i++) {
@@ -2695,15 +3249,21 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const loft = (a, c) => {
         for (let j = 0; j < seg; j++) v.push(...a[j], ...c[j], ...a[j + 1], ...a[j + 1], ...c[j], ...c[j + 1]);
       };
-      const rad = (t) => t < 0.265 ? 0.0118 : 62e-4 * Math.pow(1 - t, 0.8) + 11e-4;
+      const rad = (t) => pole ? 0.0135 * Math.pow(1 - t, 0.85) + 13e-4 : t < 0.265 ? 0.0118 : 62e-4 * Math.pow(1 - t, 0.8) + 11e-4;
       let prev = null;
+      if (pole) {
+        const e = add2(hand, dir, -0.55);
+        prev = ringAt(e, dir, rad(0) * 1.02, 0, 0);
+        for (let j = 0; j < seg; j++) v.push(...e, ...norm(add2([0, 0, 0], dir, -1)), 0, 0, ...prev[j + 1], ...prev[j]);
+      }
       pts.forEach((q2, i) => {
         const d = norm(add2(pts[Math.min(i + 1, N)], pts[Math.max(i - 1, 0)], -1)), r = ringAt(q2, d, rad(i / N), i / N, 0);
         if (prev) loft(prev, r);
         prev = r;
       });
       const eyes = [];
-      for (const [i, R0] of [[15, 0.02], [19, 0.014], [23, 0.01], [27, 75e-4], [31, 6e-3], [36, 5e-3], [40, 4e-3]]) {
+      if (pole) eyes.push(pts[N]);
+      else for (const [i, R0] of [[15, 0.02], [19, 0.014], [23, 0.01], [27, 75e-4], [31, 6e-3], [36, 5e-3], [40, 4e-3]]) {
         const q2 = pts[i], d = norm(add2(pts[Math.min(i + 1, N)], pts[i - 1], -1)), s = norm(cross3([0, 1, 0], d)), u = cross3(d, s), c = add2(q2, u, -(R0 + 7e-3));
         eyes.push(c);
         let pr = null;
@@ -2715,6 +3275,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         }
       }
       cam(this.p.tube);
+      this.p.tube.set("stok", pole ? 1 : 0);
       gl.bindVertexArray(this.tube.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.tube.buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STREAM_DRAW);
@@ -2730,21 +3291,23 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       q.set("S", 1, 0, 0, 0);
       q.set("G", this.rotor, this.crank, this.spool, osc);
       q.set("Q", AXIS, CRANK, 0);
-      gl.bindVertexArray(this.reel.vao);
-      gl.drawElements(gl.TRIANGLES, this.reel.n, gl.UNSIGNED_INT, 0);
+      if (!pole) gl.bindVertexArray(this.reel.vao);
+      if (!pole) gl.drawElements(gl.TRIANGLES, this.reel.n, gl.UNSIGNED_INT, 0);
       const roll = add2(add2(add2(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), dir, 0.055);
       const tip = eyes[eyes.length - 1], gone = g.phase === "einde", b0 = g.bait, half = b0.cm * 52e-4;
       let lp, lz, water2 = 0, big = 1;
       if (!out) {
-        const want = this.charge > 0 || this.throwing ? 0.6 : clamp(tip[1] - 1.87 - low, 0.6, 3), was = this.lineLen;
+        const want = pole ? clamp(tip[1] - 1.42 - low + 0.45 * (pole.deep - 0.8), 1, LINE) : this.charge > 0 || this.throwing ? 0.6 : clamp(tip[1] - 1.87 - low, 0.6, 3), was = this.lineLen;
         this.lineLen += clamp(want - was, -3.4 * dt, 1.6 * dt);
-        this.crank += Math.max(0, was - this.lineLen) / 0.75 * 6.2832;
-        const len0 = this.lineLen, from = this.tipWas ?? tip, n = 14;
+        if (!pole) this.crank += Math.max(0, was - this.lineLen) / 0.75 * 6.2832;
+        const from = this.tipWas ?? tip, n = 14;
+        if (!this.bobSet && pole) this.lineLen = want;
         if (!this.bobSet) {
-          this.bob = [tip[0], tip[1] - len0, tip[2]];
+          this.bob = [tip[0], tip[1] - this.lineLen, tip[2]];
           this.bobV = [0.1, 0, 0.05];
           this.bobSet = true;
         }
+        const len0 = this.lineLen;
         for (let i = 1, h = dt / n; i <= n; i++) {
           const top = add2(from, add2(tip, from, -1), i / n), k = 1 - 0.9 * h;
           this.bobV = add2([this.bobV[0] * k, this.bobV[1] * k, this.bobV[2] * k], [0.05 * Math.sin(time * 0.7), -9.81, 0.03 * Math.sin(time * 1.1)], h);
@@ -2755,6 +3318,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         }
         this.launch = this.bob;
         lz = norm(add2(tip, this.bob, -1));
+        if (pole) big = 2;
         lp = add2(this.bob, lz, -half);
       } else if (mouth) {
         lz = norm(add2(tip, mouth, -1));
@@ -2768,15 +3332,61 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         lz = g.phase === "vlucht" ? norm([-sa, 0.2, -ca]) : norm([t[0], g.lure.vy > 0.2 && u < 0.3 ? 0.55 : b0.dive * u > 0.5 && g.lure.y < 1.3 ? -0.35 : t[1] * 0.4, t[2]]);
       }
       this.tipWas = [...tip];
+      if (pole && out && !gone) {
+        this.bob = watch ? [g.lure.x, -g.lure.y, g.lure.z] : [...lp];
+        this.bobV = [0, 0, 0];
+        this.bobSet = true;
+        this.lineLen = Math.min(Math.hypot(...add2(tip, this.bob, -1)), LINE + 0.6);
+        if (watch) {
+          lz = [0, 1, 0];
+          big = 1;
+          lp = this.bob;
+        } else if (g.phase === "vlucht") {
+          lz = norm(add2(tip, lp, -1));
+          big = 1.6;
+        }
+      }
       if (!gone) {
         const eye = this.placeLure(g, cam, lp, lz, big, water2, g.phase === "binnenvissen" ? clamp(g.lure.u + Math.abs(g.lure.vy) * 0.8, 0, 1) : 0);
         end[0] = eye[0];
         end[1] = eye[1];
         end[2] = eye[2];
       }
-      const path = [roll, ...eyes];
+      const path = pole ? [tip] : [roll, ...eyes];
+      if (pole && !gone) {
+        let at2, up, wet = 0;
+        const f2 = pole.float;
+        if (watch) {
+          const a = f2.lean * 1.5, w = 4e-3 * Math.sin(time * 1.9 + f2.x) + 2e-3 * Math.sin(time * 3.3);
+          at2 = [f2.x, w - f2.dip, f2.z];
+          up = norm(add2([rt[0] * Math.sin(a), Math.cos(a), rt[2] * Math.sin(a)], fwd, 0.1 * Math.sin(a) + 0.03 * Math.sin(time * 1.3)));
+          wet = 1;
+        } else {
+          up = norm(add2(tip, end, -1));
+          at2 = add2(end, up, Math.min(pole.deep, 0.75 * Math.hypot(...add2(tip, end, -1))));
+        }
+        const k = watch ? 1.9 : 1.35, sx = norm(cross3(Math.abs(up[1]) > 0.95 ? [0, 0, -1] : [0, 1, 0], up)), draw = (m, p2, k2) => {
+          cam(q);
+          q.set("P", ...p2);
+          q.set("X", ...sx);
+          q.set("Y", ...cross3(up, sx));
+          q.set("Z", ...up);
+          q.set("S", k2, wet, 13, 0);
+          q.set("G", 0, 0, 0, 0);
+          q.set("Q", 0, 0, 0);
+          gl.bindVertexArray(m.vao);
+          gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+        };
+        draw(this.floatV, at2, k);
+        if (!watch) draw(this.shotV, add2(end, up, 0.17), 1.3);
+        if (watch) {
+          end[0] = at2[0];
+          end[1] = Math.max(at2[1], 2e-3);
+          end[2] = at2[2];
+        }
+      }
       if (out && !gone) {
-        const sag = g.phase === "vlucht" ? 0.9 : 1.1 * Math.pow(clamp(1 - g.tension / 5, 0, 1), 1.5) * clamp(g.reach(obj) / 18, 0.05, 1);
+        const sag = watch ? 0.55 * (1 - g.rod) : pole ? g.phase === "vlucht" ? 0.1 : 0.25 * clamp(1 - g.tension, 0, 1) : g.phase === "vlucht" ? 0.9 : 1.1 * Math.pow(clamp(1 - g.tension / 5, 0, 1), 1.5) * clamp(g.reach(obj) / 18, 0.05, 1);
         for (let i = 1; i <= 36; i++) {
           const t = i / 36, q2 = add2(tip, add2(end, tip, -1), t);
           q2[1] -= sag * 4 * t * (1 - t) * 0.5;
@@ -2811,7 +3421,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const rel = (g.pos.x - o.x) * R[0] + (g.pos.z - o.z) * R[2], dist = Math.hypot(g.pos.x - o.x, g.pos.z - o.z), close = dist < 2.2, side = rel < -0.02 ? 1 : -1, flee = g.mood === "weigert" ? Math.sign(g.pos.vx * R[0] + g.pos.vz * R[2]) || side : side;
       this.uwShift += ((close ? -side * (tall ? 0.2 : 0.36) : tall ? 0.12 : 0.34) - this.uwShift) * 0.06;
       this.uwYaw += ((flee > 0 ? 0 : Math.PI) - this.uwYaw) * 0.09;
-      const E = add2(add2([at[0], Math.min(at[1] + 0.05, -0.06), at[2]], F, tall ? -1.12 : -0.92), R, this.uwShift), base = Math.atan2(R[0], R[2]);
+      const near = g.pole ? 0.62 : 1, E = add2(add2([at[0], Math.min(at[1] + 0.05, -0.06), at[2]], F, (tall ? -1.12 : -0.92) * near), R, this.uwShift * near), base = Math.atan2(R[0], R[2]);
       const cam = (p) => {
         gl.useProgram(p.p);
         p.set("E", ...E);
@@ -2836,20 +3446,22 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      if (dist < 5) {
+      if (dist < 5 && (!g.pole || g.mood !== "rust" || g.phase === "aanbeet")) {
         const L = g.fish.length / 100, sp = Math.hypot(g.pos.vx, g.pos.vy, g.pos.vz), back = -Math.cos(this.uwYaw) * L * (g.phase === "aanbeet" ? 0.46 : 0.36), lat = (g.pos.x - o.x) * F[0] + (g.pos.z - o.z) * F[2];
+        const body2 = this.product(g.species);
         cam(this.p.fish);
         const p = this.p.fish;
+        p.set("kind", KIND[g.species]);
         p.set("P", ...add2(add2([at[0], -g.pos.y, at[2]], R, rel + back), F, clamp(lat, -0.4, 3) + 0.05));
         p.set("A", L, base + this.uwYaw, clamp(-g.pos.vy * 0.3, -0.5, 0.5), 2);
         p.set("W", this.swim, 0.05 + 0.04 * Math.min(sp, 2), 5);
         p.set("roll", 0);
         p.set("show", 0);
-        gl.bindVertexArray(this.fish.vao);
-        gl.drawElements(gl.TRIANGLES, this.fish.n, gl.UNSIGNED_INT, 0);
+        gl.bindVertexArray(body2.vao);
+        gl.drawElements(gl.TRIANGLES, body2.n, gl.UNSIGNED_INT, 0);
       }
       const u = clamp(g.lure.u, 0, 1), tilt = g.lure.vy > 0.2 && u < 0.35 ? g.bait.id === "shad" ? -0.35 : 0.5 : g.bait.id === "plug" && u > 0.3 ? -0.3 : 0.12;
-      const eye = this.placeLure(g, cam, at, norm([-R[0], tilt, -R[2]]), 1.7, 2, clamp(u + Math.abs(g.lure.vy) * 0.8, 0, 1)), way = [-R[0], 0.32, -R[2]], b = add2(eye, norm(way), 2.5), lv = [];
+      const eye = this.placeLure(g, cam, at, g.pole ? [0, 1, 0] : norm([-R[0], tilt, -R[2]]), g.pole ? 1.3 : 1.7, 2, clamp(u + Math.abs(g.lure.vy) * 0.8, 0, 1)), way = g.pole ? [0, 1, 0] : [-R[0], 0.32, -R[2]], b = add2(eye, norm(way), 2.5), lv = [];
       for (const [p, m] of [[eye, -1], [eye, 1], [b, -1], [eye, 1], [b, 1], [b, -1]]) lv.push(...p, ...add2(p, way, 0.1), m, 0);
       cam(this.p.line);
       this.p.line.set("px", 2 / w, 2 / h);
@@ -2878,7 +3490,21 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         case "lepel":
         case "plug":
         case "shad":
+        case "maden":
+        case "mais":
+        case "worm":
           return this.lures[id];
+        case "blankvoorn":
+        case "rietvoorn":
+        case "baars":
+        case "brasem":
+          return this.good(id, () => whiteFish(id));
+        case "blik":
+          return this.good("blik", tin);
+        case "bakje":
+          return this.good("bakje", tub);
+        case "werphengel":
+          return this.good("werphengel", castingRod);
         case "boot":
           return this.hull;
         case "riem":
@@ -2900,18 +3526,19 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     /** Tekent een product passend in een bol met straal `r` rond `at`. */
     putProduct(id, cam, at, r, yaw, time) {
       const gl = this.gl, m = this.product(id), q = POSE[id], a = q.yaw + yaw, c = [(m.lo[0] + m.hi[0]) / 2, (m.lo[1] + m.hi[1]) / 2, (m.lo[2] + m.hi[2]) / 2], k = r / halfSize(m);
-      const Z = [Math.sin(a), 0, Math.cos(a)], X0 = [Math.cos(a), 0, -Math.sin(a)], ct = Math.cos(q.tilt), st = Math.sin(q.tilt), X = [X0[0] * ct, st, X0[2] * ct], Y = [-X0[0] * st, ct, -X0[2] * st];
+      const Z = q.up ? [0, 1, 0] : [Math.sin(a), 0, Math.cos(a)], X0 = [Math.cos(a), 0, -Math.sin(a)], ct = Math.cos(q.tilt), st = Math.sin(q.tilt), X = [X0[0] * ct, st, X0[2] * ct], Y = q.up ? cross3(Z, X0) : [-X0[0] * st, ct, -X0[2] * st];
       if (q.stand) at = [at[0], (m.hi[1] - m.lo[1]) / 2 * k + at[1], at[2]];
-      if (id === "snoek") {
+      if (isFish(id)) {
         const p = this.p.fish;
         cam(p);
+        p.set("kind", KIND[id]);
         p.set("P", ...at);
         p.set("A", k, a, 0, 0);
         p.set("W", time * 2, 0.02, 4);
         p.set("roll", 0);
         p.set("show", 1);
       } else {
-        const p = this.p.prop, molen = id === "molen";
+        const p = this.p.prop, molen = id === "molen" || id === "werphengel";
         cam(p);
         p.sampler("env", 0);
         p.set("P", ...add2(add2(add2(at, X, -c[0] * k), Y, -c[1] * k), Z, -c[2] * k));
@@ -2943,7 +3570,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       this.spinV *= Math.exp(-2.2 * dt);
       this.spin += (this.spinV + 0.42) * dt;
       this.pop = Math.max(0, this.pop - dt * 1.7);
-      const q = POSE[id], big = id === "boot" ? 0.56 : id === "molen" ? 0.4 : id === "staal" || id === "lijn" ? 0.33 : id === "anker" || id === "diepte" ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? (m.hi[1] - m.lo[1]) / 2 / halfSize(m) * big : 0.33;
+      const q = POSE[id], big = id === "boot" ? 0.56 : id === "werphengel" ? 0.5 : id === "blik" || id === "bakje" ? 0.38 : id === "molen" ? 0.4 : id === "staal" || id === "lijn" ? 0.33 : id === "anker" || id === "diepte" ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? (m.hi[1] - m.lo[1]) / 2 / halfSize(m) * big : 0.33;
       const e = 1 - Math.pow(1 - this.enter, 3), tv = Math.max(0.4, 0.29 * H / W), E = [0, 0.66, 2.05], F = norm([nx * tv * (W / H) * 2, mid - ny * tv * 2.15 - E[1], -2.05]), R = norm([F[2], 0, -F[0]]), U = cross3(F, R), ky = 1 / tv, kx = ky * H / W;
       const cam = (p) => {
         gl.useProgram(p.p);
@@ -3000,7 +3627,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         p.set("mir", 0);
         p.set("hdr", 0);
       };
-      const m = this.product(id), q = POSE[id], dx = m.hi[0] - m.lo[0], dy = m.hi[1] - m.lo[1], dz = m.hi[2] - m.lo[2], cy = Math.abs(Math.cos(q.yaw)), sy = Math.abs(Math.sin(q.yaw)), wide = (cy * dx + sy * dz) / 2, tall = (dy * Math.cos(q.tilt) + Math.abs(Math.sin(q.tilt)) * dx) / 2 + 0.08 * (cy * dz + sy * dx);
+      const m = this.product(id), q = POSE[id], dx = m.hi[0] - m.lo[0], dy = m.hi[1] - m.lo[1], dz = m.hi[2] - m.lo[2], cy = Math.abs(Math.cos(q.yaw)), sy = Math.abs(Math.sin(q.yaw)), wide = (cy * dx + sy * (q.up ? dy : dz)) / 2, tall = q.up ? dz / 2 : (dy * Math.cos(q.tilt) + Math.abs(Math.sin(q.tilt)) * dx) / 2 + 0.08 * (cy * dz + sy * dx);
       const k = 0.9 * Math.min(6 / kx / wide, 6 / ky / tall);
       this.putProduct(id, cam, [0, q.stand ? -dy / 2 * k : 0, 0], halfSize(m) * k, 0, 0.4);
       const px = new Uint8Array(W * H * 4);
@@ -3034,7 +3661,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     /** Tekent het gekozen kunstaas; `z` wijst naar het lijnoog, `act` is hoe hard het werkt (0..1). */
     placeLure(g, cam, at, z, scale, water2, act) {
       const gl = this.gl, id = g.bait.id, show2 = g.phase === "klaar", a = this.lureSpin;
-      const roll = show2 ? a * 1.1 : id === "lepel" ? 1.25 * Math.sin(a * 0.55) * act : id === "plug" ? 0.35 * Math.sin(a * 0.9) * act : 0;
+      const roll = show2 ? g.pole ? a * 0.35 : a * 1.1 : id === "lepel" ? 1.25 * Math.sin(a * 0.55) * act : id === "plug" ? 0.35 * Math.sin(a * 0.9) * act : 0;
       const wob = id === "plug" && !show2 ? 0.28 * act * Math.sin(a * 0.9 + 1) : 0;
       let x = norm(cross3(Math.abs(z[1]) > 0.95 ? [0, 0, -1] : [0, 1, 0], z));
       let y = cross3(z, x);
@@ -3049,7 +3676,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       p.set("Y", ...Y);
       p.set("Z", ...z);
       p.set("S", scale, water2, 0, 0);
-      p.set("G", id === "shad" ? a * 0.9 : a, 0.35 + 0.65 * act, 0, 0);
+      if (g.pole) p.set("G", 0, 0, 0, 0);
+      else p.set("G", id === "shad" ? a * 0.9 : a, 0.35 + 0.65 * act, 0, 0);
       p.set("Q", 0, 0, 0);
       gl.bindVertexArray(this.lures[id].vao);
       gl.drawElements(gl.TRIANGLES, this.lures[id].n, gl.UNSIGNED_INT, 0);
@@ -3077,6 +3705,11 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const l = LURES.find((q) => q.id === id);
       return water(`${bed}${weeds}<path d="${RUN[id]}" fill="none" stroke="#fff3cf" stroke-width="2.4" stroke-dasharray="1 5.5" stroke-linecap="round"/><image href="${photo2(id)}" x="4" y="${id === "shad" ? 30 : 22}" width="42" height="30"/>`, `${l.name} door het water`);
     }
+    if (id === "blik" || id === "bakje") {
+      const mais = id === "blik";
+      return water(`${bed}<path d="M58 0V26" stroke="#fff6dc" stroke-width=".9"/><path d="M58 9v16" stroke="#d8452a" stroke-width="3" stroke-linecap="round"/><path d="M58 25V80" stroke="#fff6dc" stroke-width=".9"/><image href="${photo2(mais ? "mais" : "worm")}" x="47" y="72" width="22" height="16"/><image href="${photo2(mais ? "brasem" : "baars")}" x="74" y="${mais ? 46 : 50}" width="66" height="40"/>`, mais ? "Brasem komt op mais af" : "Baars komt op een worm af");
+    }
+    if (id === "werphengel") return `<svg viewBox="0 0 150 96" role="img" aria-label="Je komt veel verder dan met de stok"><defs><clipPath id="pl"><path d="${pond}"/></clipPath></defs><rect width="150" height="96" rx="10" fill="#8d9a54"/><path d="${pond}" fill="#3f7467" stroke="#d9c58d" stroke-width="2.5"/><g clip-path="url(#pl)"><circle cx="75" cy="83" r="50" fill="#fff3cf" opacity=".22"/><circle cx="75" cy="83" r="50" fill="none" stroke="#fff3cf" stroke-width="1.6" stroke-dasharray="1 4.500" stroke-linecap="round"/><circle cx="75" cy="83" r="12" fill="#fff3cf" opacity=".5"/></g><image href="${photo2("snoek")}" x="52" y="38" width="46" height="14"/><circle cx="75" cy="82" r="3.500" fill="#d8321f" stroke="#fff" stroke-width="1.400"/></svg>`;
     if (id === "boot") return `<svg viewBox="0 0 150 96" role="img" aria-label="Met de boot kom je op de hele plas"><rect width="150" height="96" rx="10" fill="#8d9a54"/><path d="${pond}" fill="#3f7467" stroke="#d9c58d" stroke-width="2.5"/>${WEEDS.map(([x, z, r]) => `<circle cx="${75 + x * 0.86}" cy="${48 - z * 0.86}" r="${r * 0.62}" fill="#86a53f"/>`).join("")}<path d="M75 78Q60 60 74 52T104 60Q116 44 96 34T62 26Q46 30 50 44" fill="none" stroke="#fff3cf" stroke-width="2.4" stroke-dasharray="1 5.5" stroke-linecap="round"/><circle cx="75" cy="79" r="4.5" fill="#d8321f" stroke="#fff" stroke-width="1.6"/><image href="${photo2("boot")}" x="30" y="34" width="38" height="28"/></svg>`;
     if (id === "anker") return water(`${bed}<path d="M92 17Q100 46 122 84" stroke="#f0dcae" stroke-width="2" fill="none"/><path d="M116 80l7 7 7-6M123 87v-9" stroke="#dfe5e6" stroke-width="2.6" fill="none" stroke-linecap="round"/><image href="${photo2("boot")}" x="30" y="-12" width="72" height="52"/><g stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M8 6h20q5 0 5-4M10 12h15"/></g>`, "Boot blijft liggen aan het anker");
     if (id === "diepte") return water(`<path d="M0 60Q26 56 44 74T92 82T126 58T150 54v32a10 10 0 0 1-10 10H10A10 10 0 0 1 0 86z" fill="#4a3c24"/><path d="M66 24v50" stroke="#ffcf45" stroke-width="2" stroke-dasharray="3 3"/><path d="M61 70l5 7 5-7" fill="#ffcf45"/><image href="${photo2("boot")}" x="30" y="-12" width="72" height="52"/><text x="76" y="56" fill="#fff3cf" font-size="17" font-weight="700">2,4 m</text>`, "Diepte onder de boot");
@@ -3199,9 +3832,34 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     }
     startCards();
   }
+  var standard = () => has(career, "werphengel") ? LURES[0] : BAITS[0];
   var view = null;
-  var bait = LURES[0];
-  var SHOTS = [["spinner", 220, 160], ["lepel", 220, 160], ["plug", 220, 160], ["shad", 220, 160], ["staal", 220, 160], ["lijn", 220, 160], ["molen", 280, 200], ["boot", 320, 220], ["anker", 220, 160], ["diepte", 220, 160], ["riem", 260, 120], ["snoek", 640, 180]];
+  var bait = standard();
+  var SHOTS = [
+    ["spinner", 220, 160],
+    ["lepel", 220, 160],
+    ["plug", 220, 160],
+    ["shad", 220, 160],
+    ["staal", 220, 160],
+    ["lijn", 220, 160],
+    ["molen", 280, 200],
+    ["boot", 320, 220],
+    ["anker", 220, 160],
+    ["diepte", 220, 160],
+    ["riem", 260, 120],
+    ["snoek", 640, 180],
+    ["maden", 220, 160],
+    ["mais", 220, 160],
+    ["worm", 220, 160],
+    ["blik", 220, 160],
+    ["bakje", 220, 160],
+    ["werphengel", 320, 160],
+    ["blankvoorn", 400, 160],
+    ["rietvoorn", 400, 170],
+    ["baars", 400, 170],
+    ["brasem", 400, 210]
+  ];
+  var goods = (id) => id === "mais" ? "blik" : id === "worm" ? "bakje" : id;
   var photos = {};
   function photo(id) {
     const i = document.createElement("img");
@@ -3214,7 +3872,16 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   var pond2 = new Pond(seed());
   var boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35);
   var stand = { x: BANK.x, z: BANK.z, boat: false };
-  var game = new Game(seed(), bait, pond2, stand, tackleOf(career));
+  var deep = 0.8;
+  var slipN = 11;
+  function rig() {
+    if (!isBait(bait.id)) return new Game(seed(), bait, pond2, stand, tackleOf(career));
+    const p = new Pole(seed(), bait, pond2, stand);
+    p.deep = deep;
+    return p;
+  }
+  var game = rig();
+  var stok = () => game instanceof Pole ? game : null;
   var look = 0;
   var sail = false;
   var aimed = false;
@@ -3250,8 +3917,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   }
   function fresh() {
     view?.fit(has(career, "molen"), has(career, "lijn"));
-    if (!stockOf(career, bait.id)) bait = LURES[0];
-    game = new Game(seed(), bait, pond2, stand, tackleOf(career));
+    if (!stockOf(career, bait.id)) bait = standard();
+    game = rig();
     showLures();
     showDrag();
     wasPhase = game.phase;
@@ -3296,7 +3963,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       }
       return;
     }
-    held[k] = down;
+    held[k === "reel" && game.pole ? "rod" : k] = down;
   }
   var HOLD = { reel: "reel", rod: "rod", left: "left", right: "right", ahead: "ahead" };
   for (const [id, k] of Object.entries(HOLD)) {
@@ -3327,15 +3994,15 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       if (game.phase === "klaar") {
         aimed = true;
         look += s * 0.06;
-      } else {
+      } else if (!game.pole) {
         drag.valueAsNumber += s;
-        showDrag();
+        setKnob();
       }
     }
   });
   addEventListener("keyup", (e) => {
     const k = keyFor(e.key);
-    if (k && (held[k] || charging)) press(k, false, $(k));
+    if (k && (held[k] || k === "reel" && held.rod || charging)) press(k, false, $(k));
   });
   addEventListener("blur", () => {
     if (charging && view) view.charge = 0;
@@ -3362,7 +4029,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     gaze.release(e.timeStamp - finger.t > 70);
     finger = null;
   });
-  for (const l of LURES) {
+  for (const l of ALL_BAIT) {
     const b = document.createElement("button");
     b.id = `aas-${l.id}`;
     b.append(photo(l.id), document.createElement("em"));
@@ -3371,13 +4038,15 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         shop("winkel", l.id);
         return;
       }
-      bait = game.bait = l;
+      bait = l;
       aimed = true;
       tray = false;
       click();
-      showLures();
+      const y = view?.yaw ?? look;
+      fresh();
+      if (view) view.yaw = y;
     });
-    $("lures").append(b);
+    $(isBait(l.id) ? "baits" : "casts").append(b);
   }
   $("bait").addEventListener("click", () => {
     tray = !tray;
@@ -3386,8 +4055,9 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   function showLures() {
     const art = photos[bait.id];
     if (art) $("baitart").src = art;
-    $("bait").setAttribute("aria-label", `Kunstaas: ${bait.name}. Tik om te wisselen`);
-    for (const l of LURES) {
+    $("bait").setAttribute("aria-label", `Aas: ${bait.name}. Tik om te wisselen`);
+    show("casts", has(career, "werphengel"));
+    for (const l of ALL_BAIT) {
       const n = stockOf(career, l.id), b = $(`aas-${l.id}`), e = b.querySelector("em");
       b.setAttribute("aria-pressed", String(l === bait));
       b.classList.toggle("none", !n);
@@ -3395,12 +4065,29 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       e.textContent = n && n !== Infinity ? String(n) : "";
     }
   }
-  var turnOf = (v) => (v - 3) / 52 * 270 - 135;
+  function setKnob() {
+    if (game.pole) {
+      deep = drag.valueAsNumber / 100;
+      const p = stok();
+      if (p) p.deep = deep;
+    } else slipN = drag.valueAsNumber;
+    showDrag();
+  }
   function showDrag() {
-    const v = drag.valueAsNumber;
-    $("dragv").textContent = kg(v);
-    $("knobface").style.transform = `rotate(${turnOf(v)}deg)`;
-    drag.setAttribute("aria-valuetext", `${kg(v)} kilo`);
+    const p = game.pole, lo = p ? 30 : 3, hi = p ? 200 : 55;
+    if (Number(drag.max) !== hi) {
+      drag.min = String(lo);
+      drag.max = String(hi);
+      drag.step = p ? "5" : "1";
+    }
+    drag.valueAsNumber = p ? Math.round(deep * 100) : slipN;
+    const v = drag.valueAsNumber, t = p ? `${(v / 100).toFixed(2).replace(/0$/, "").replace(".", ",")} m` : kg(v);
+    text("dragv", t);
+    $("knobface").style.transform = `rotate(${(v - lo) / (hi - lo) * 270 - 135}deg)`;
+    drag.setAttribute("aria-valuetext", p ? t : `${t} kilo`);
+    drag.setAttribute("aria-label", p ? "Diepte van je aas" : "Slip");
+    text("knobcap", p ? "Diepte" : "Slip");
+    if (p) return;
     $("mark").setAttribute("transform", `rotate(${clamp(v / game.tackle.breakN, 0, 1) * 360} 48 48)`);
   }
   {
@@ -3416,18 +4103,18 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     });
     k.addEventListener("pointermove", (e) => {
       if (e.pointerId !== id) return;
-      const q = k.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + 38, near = Math.hypot(e.clientX - cx, e.clientY - cy) < 62;
+      const q = k.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + 38, near = Math.hypot(e.clientX - cx, e.clientY - cy) < 62, range = Number(drag.max) - Number(drag.min);
       if (near) {
         const d = Math.atan2(e.clientY - cy, e.clientX - cx) - Math.atan2(y - cy, x - cx);
-        val += Math.atan2(Math.sin(d), Math.cos(d)) * 180 / Math.PI * (52 / 270);
-      } else val += (y - e.clientY + (e.clientX - x)) * 0.16;
+        val += Math.atan2(Math.sin(d), Math.cos(d)) * 180 / Math.PI * (range / 270);
+      } else val += (y - e.clientY + (e.clientX - x)) * 3e-3 * range;
       x = e.clientX;
       y = e.clientY;
-      val = clamp(val, 3, 55);
+      val = clamp(val, Number(drag.min), Number(drag.max));
       const was = drag.valueAsNumber;
       drag.valueAsNumber = Math.round(val);
       if (drag.valueAsNumber !== was) {
-        showDrag();
+        setKnob();
         click();
       }
     });
@@ -3435,7 +4122,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       if (e.pointerId === id) id = -1;
     });
   }
-  drag.addEventListener("input", showDrag);
+  drag.addEventListener("input", setKnob);
   $("uw").addEventListener("click", () => {
     under = !under;
     $("uw").setAttribute("aria-pressed", String(under));
@@ -3470,8 +4157,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     if (!onEnd && e.detail) e.stopPropagation();
   }, true);
   $("again").addEventListener("click", () => {
-    if (game.result?.cause === "geland") pond2.replace(game.who);
-    pond2.mix();
+    if (game.result?.cause === "geland" && !game.pole) pond2.replace(game.who);
+    if (!game.pole) pond2.mix();
     look = view?.yaw ?? look;
     fresh();
     $("end").hidden = true;
@@ -3488,10 +4175,30 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   $("money").addEventListener("click", () => shop("winkel"));
   $("spend").addEventListener("click", () => shop("winkel"));
   $("close").addEventListener("click", closeShop);
+  var earlySeen = 0;
+  var earlyAt = 0;
   function say() {
     const g = game;
     if (sail) return boat.anchor ? "Het anker ligt uit: haal het eerst op" : boat.speed < 0.15 && !held.ahead ? aimed ? "Roei naar een stek en laat je het laatste stuk drijven" : "Sleep om rond te kijken" : "";
-    if (g.phase === "klaar") return view?.throwing ? "" : charging ? career.total < 3 ? "Loslaten om te werpen" : "" : !overWater() ? "Draai naar het water" : tray ? bait.name : aimed || career.total > 2 ? "" : "Sleep om te richten";
+    if (g.phase === "klaar") return view?.throwing ? "" : charging ? career.total < 3 ? game.pole ? "Langer vasthouden is verder" : "Loslaten om te werpen" : "" : !overWater() ? "Draai naar het water" : tray ? bait.name : aimed || career.total > 2 ? "" : "Sleep om te richten";
+    if (g instanceof Pole) {
+      const learn = career.total < 3, f2 = g.float;
+      if (g.phase === "binnenvissen") {
+        if (g.early !== earlySeen) {
+          if (g.phaseTime > 2 && (earlyAt ||= clock) && clock - earlyAt > 2.5) {
+            earlySeen = g.early;
+            earlyAt = 0;
+          }
+          return "Te vroeg: wacht tot hij echt onder gaat";
+        }
+        if (g.flat && g.phaseTime > 4) return "De dobber ligt plat: je aas hangt te diep";
+        if (g.bare && g.phaseTime > 7 || g.phaseTime > 30) return "Al een tijd stil. Zit je aas er nog aan?";
+        return learn ? f2.dip > 0.012 && g.phaseTime > 3 ? "Kleine tikjes: nog even wachten" : g.phaseTime > 2 && g.phaseTime < 7 ? "Kijk naar je dobber" : "" : "";
+      }
+      if (g.phase === "aanbeet") return learn && g.phaseTime > (g.species === "brasem" ? 0.8 : 0.2) ? "Nu: hengel op!" : "";
+      if (g.phase === "dril") return g.tension > 8 ? "Te veel druk: laat even zakken" : learn ? "Houd vast om hem binnen te halen" : "";
+      if (g.phase === "vlucht" || g.phase === "einde") return "";
+    }
     if (g.phase === "binnenvissen") {
       if (g.mood === "merkt") return "Er beweegt iets onder water";
       if (g.mood === "volgt") return `Hij volgt je ${bait.name.toLowerCase()}`;
@@ -3512,8 +4219,9 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   function ended() {
     const r = game.result;
     if (!r) return;
-    const won = r.cause === "geland", cm = Math.round(r.length);
-    text("head", HEAD2[r.cause]);
+    const won = r.cause === "geland", cm = Math.round(r.length), white = r.species !== "snoek", rule = white ? 60 : RULE;
+    text("head", won && white ? NAMES[r.species] : HEAD2[r.cause]);
+    if (won) ruler(document.querySelector(".ruler"), rule);
     text("tip", won ? "" : r.tip);
     show("tip", !won);
     show("mat", won);
@@ -3522,12 +4230,12 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     keep(next);
     showLures();
     if (won) {
-      const p = $("catch"), w = `${cm / RULE * 100}%`;
+      const p = $("catch"), w = `${cm / rule * 100}%`;
       p.style.width = "0";
       setTimeout(() => {
         p.style.width = w;
       }, 60);
-      $("size").replaceChildren(`${cm} cm`, el("small", `${r.mass.toFixed(1).replace(".", ",")} kg`));
+      $("size").replaceChildren(`${cm} cm`, el("small", weight(r.mass)));
     }
     const line = (n) => el("li", "", n.kind, el("span", n.kind === "level" ? `${n.text}, er is meer te koop` : n.text), ..."amount" in n ? [sum(n.amount, "+")] : []);
     $("log").replaceChildren(...news.map(line));
@@ -3537,6 +4245,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     $("end").hidden = false;
     $("told").scrollTop = 0;
   }
+  var weight = (kg2) => kg2 < 1 ? `${Math.max(10, Math.round(kg2 * 100) * 10)} g` : `${kg2.toFixed(1).replace(".", ",")} kg`;
   var today = () => {
     const d = /* @__PURE__ */ new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -3557,10 +4266,10 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   }
   var sum = (n, plus = "") => el("span", "", "sum", document.createTextNode(plus), el("i", "", "coin"), document.createTextNode(String(n)));
   var RULE = 115;
-  function ruler(svg) {
+  function ruler(svg, RULE2 = 115) {
     let d = "";
-    for (let i = 0; i <= RULE; i += 1) d += `M${i} 100v${i % 10 ? i % 5 ? -9 : -15 : -24}`;
-    svg.setAttribute("viewBox", `0 0 ${RULE} 100`);
+    for (let i = 0; i <= RULE2; i += 1) d += `M${i} 100v${i % 10 ? i % 5 ? -9 : -15 : -24}`;
+    svg.setAttribute("viewBox", `0 0 ${RULE2} 100`);
     svg.setAttribute("preserveAspectRatio", "none");
     const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
     p.setAttribute("d", d);
@@ -3573,11 +4282,11 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   ruler(document.querySelector(".ruler"));
   var TABS = ["winkel", "opdrachten", "vangstboek"];
   var tab = "winkel";
-  var item = ITEMS[0];
+  var item = ITEMS.find((i) => !has(career, i.id)) ?? ITEMS[0];
   var sure = false;
   for (const t of TABS) $(`tab-${t}`).addEventListener("click", () => shop(t));
   for (const i of ITEMS) {
-    const b = el("button", "", "", photo(i.id), el("em"));
+    const b = el("button", "", "", photo(goods(i.id)), el("em"));
     b.id = `plank-${i.id}`;
     b.addEventListener("click", () => {
       click();
@@ -3634,13 +4343,13 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     }
     text("iname", item.name);
     text("itext", item.text);
-    $("iart").innerHTML = drawing(item.id, (id) => photos[id] ?? "");
+    $("iart").innerHTML = drawing(goods(item.id), (id) => photos[id] ?? "");
     const b = $("buy"), own = !item.lure && has(career, item.id), low = levelOf(career) < item.level, needs = item.needs && !has(career, item.needs);
     b.disabled = own || low || !!needs || career.money < item.price;
     b.className = "pill";
     if (own) b.replaceChildren(icon("check"), el("span", "Van jou"));
     else if (low) b.replaceChildren(icon("lock"), el("span", LEVELS[item.level].name));
-    else if (needs) b.replaceChildren(icon("lock"), el("span", `Eerst de ${ITEMS.find((i) => i.id === item.needs).name.toLowerCase()}`));
+    else if (needs) b.replaceChildren(icon("lock"), el("span", item.needs === "werphengel" ? "Voor de werphengel" : `Eerst de ${ITEMS.find((i) => i.id === item.needs).name.toLowerCase()}`));
     else if (career.money < item.price) {
       const bar = el("i");
       bar.style.width = `${career.money / item.price * 100}%`;
@@ -3655,7 +4364,10 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     keep(buy(career, item.id));
     coin();
     if (view) view.pop = 1;
-    if (item.lure && game.phase === "klaar") bait = game.bait = LURES.find((l) => l.id === item.lure);
+    {
+      const l = ALL_BAIT.find((l2) => l2.id === (item.id === "werphengel" ? "spinner" : item.id));
+      if (l && game.phase === "klaar") bait = l;
+    }
     try {
       navigator.vibrate?.(30);
     } catch {
@@ -3689,14 +4401,15 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     $("page").replaceChildren(
       ...open.map((q) => {
         const d = el("div", "", "", document.createTextNode(q.text));
-        if (q.id === "drie") d.append(el("div", "", "pips", ...[0, 1, 2].map((i) => el("i", "", i < career.streak ? "hit" : ""))));
+        const n = q.id === "drie" ? career.streak : q.id === "soorten" ? Object.keys(career.top).filter((k) => k !== "snoek").length : -1;
+        if (n >= 0) d.append(el("div", "", "pips", ...[0, 1, 2].map((i) => el("i", "", i < n ? "hit" : ""))));
         return el("div", "", "quest", photo(q.art), d, sum(q.pay));
       }),
       el("div", `${career.done.length} van ${QUESTS.length} gehaald`, "note")
     );
   }
   function book() {
-    const top = Math.max(0, ...career.catches.map((c) => c.cm)), date = (d) => {
+    const date = (d) => {
       const [y, m, k] = d.split("-").map(Number);
       return y ? new Date(y, m - 1, k).toLocaleDateString("nl-NL", { day: "numeric", month: "short" }) : "";
     };
@@ -3710,17 +4423,17 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       }
       keep(start());
       sure = false;
-      bait = LURES[0];
+      bait = standard();
       if (stand.boat) go(false);
-      shop("winkel", "lepel");
+      shop("winkel", "mais");
     });
     $("page").replaceChildren(...career.catches.length ? career.catches.map((c) => {
-      const p = photo("snoek"), n = el("b", `${c.cm} cm`);
-      p.className = "pike";
+      const p = photo(c.fish), n = el("b", c.fish === "snoek" ? `${c.cm} cm` : `${NAMES[c.fish]} ${c.cm} cm`);
+      p.className = c.fish === "snoek" ? "pike" : "pike white";
       p.style.width = `${c.cm / RULE * 100}%`;
-      if (c.cm === top) n.append(icon("star"));
-      return el("div", "", "fish", ruler(document.createElementNS("http://www.w3.org/2000/svg", "svg")), p, n, el("span", `${String(c.kg).replace(".", ",")} kg, ${date(c.day)}`));
-    }) : [el("div", "", "none-yet", photo("snoek"), el("b", "Hier komt je eerste snoek"))], ...career.total || career.money ? [wipe] : []);
+      if (c.cm === career.top[c.fish]) n.append(icon("star"));
+      return el("div", "", "fish", ruler(document.createElementNS("http://www.w3.org/2000/svg", "svg")), p, n, el("span", `${weight(c.kg)}, ${date(c.day)}`));
+    }) : [el("div", "", "none-yet", photo("blankvoorn"), el("b", "Hier komt je eerste vis"))], ...career.total || career.money ? [wipe] : []);
   }
   function startCards() {
     const lv = levelOf(career), up = LEVELS[lv + 1];
@@ -3745,12 +4458,12 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     clock += dt;
     if (!$("shop").hidden) {
       const q = tab === "winkel" ? $("stage").getBoundingClientRect() : { left: 0, width: cv.clientWidth, top: -cv.clientHeight * 0.9, height: 0 };
-      view.drawShop(item.id, clock, dt, (q.left + q.width / 2) / cv.clientWidth * 2 - 1, 1 - (q.top + q.height * 0.52) / cv.clientHeight * 2);
+      view.drawShop(goods(item.id), clock, dt, (q.left + q.width / 2) / cv.clientWidth * 2 - 1, 1 - (q.top + q.height * 0.52) / cv.clientHeight * 2);
       return;
     }
     if (charging) charge = clamp(charge + dt / 1.1, 0, 1);
     acc += dt;
-    const input = { reel: held.reel, rodUp: held.rod, drag: drag.valueAsNumber }, helm = sail && !boat.anchor ? held : { left: false, right: false, ahead: false };
+    const input = { reel: held.reel, rodUp: held.rod, drag: slipN }, helm = sail && !boat.anchor ? held : { left: false, right: false, ahead: false };
     while (acc >= DT) {
       const [fx, fz] = stand.boat ? game.pullOnStand() : [0, 0];
       boat.step(DT, helm, fx, fz);
@@ -3778,11 +4491,16 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         view.splash(game.lure.x, game.lure.z, 0.35);
         splash(0.15);
       }
-      if (game.phase === "aanbeet") {
+      if (game.phase === "aanbeet" && !game.pole) {
         try {
           navigator.vibrate?.([40, 40, 80]);
         } catch {
         }
+      }
+      if (game.phase === "klaar") {
+        release();
+        look = view.yaw;
+        charge = 0;
       }
       wasPhase = game.phase;
       if (game.phase === "einde") {
@@ -3809,7 +4527,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     show("lures", tray);
     $("bait").setAttribute("aria-expanded", String(tray));
     show("bait", ready && !busy);
-    $("fishing").className = `deck ${ready ? "ready" : "live"}`;
+    $("fishing").className = `deck ${ready ? "ready" : "live"}${game.pole ? " pole" : ""}`;
     document.body.classList.toggle("new", career.total < 3);
     show("fishing", !sail);
     show("rowing", sail);
@@ -3820,8 +4538,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     text("mlevel", $("slevel").textContent);
     $("mxp").style.width = $("sxp").style.width;
     show("swap2", calm && own);
-    show("rod", !ready);
-    show("knob", !ready);
+    show("rod", !ready && !game.pole);
+    show("knob", game.pole ? calm : !ready);
     text("cash", String(career.money));
     const side = stand.boat ? "riem" : "boot";
     if ($("swap2").dataset.is !== side) {
@@ -3835,20 +4553,21 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     if (charging) view.charge = charge;
     view.draw(game, boat, look, sail, gaze, clock, dt);
     const strain = clamp(ready ? charge * (busy ? 1 : 0) : game.phase === "einde" ? 0 : game.tension / game.strength, 0, 1), rb = $("reel"), ring = $("ring");
-    if (rb.className.includes("cast") !== ready) {
-      rb.classList.toggle("cast", ready);
-      rb.classList.toggle("wind", !ready);
-      rb.setAttribute("aria-label", ready ? "Werpen" : "Inhalen");
+    if (rb.dataset.is !== `${ready}${game.pole}`) {
+      rb.dataset.is = `${ready}${game.pole}`;
+      rb.classList.toggle("cast", ready || game.pole);
+      rb.classList.toggle("wind", !ready && !game.pole);
+      rb.setAttribute("aria-label", ready ? "Werpen" : game.pole ? "Hengel op" : "Inhalen");
     }
-    text("reelcap", busy ? "" : ready ? "Werpen" : "Inhalen");
+    text("reelcap", busy ? "" : ready ? "Werpen" : game.pole ? "Hengel op" : "Inhalen");
     ring.setAttribute("stroke-dasharray", `${(strain * 100).toFixed(1)} 100`);
     ring.style.opacity = strain > 0.01 ? "1" : "0";
     ring.style.stroke = ready || strain < 0.5 ? "#f6efdf" : strain < 0.75 ? "#e0bd7c" : "#f0906a";
-    $("mark").style.display = ready ? "none" : "";
+    $("mark").style.display = ready || game.pole ? "none" : "";
     crank += game.winding * dt * 480;
     $("crank").style.transform = `rotate(${crank % 360}deg)`;
-    text("dist", ready || game.phase === "einde" ? "" : `${Math.round(game.reach(game.phase === "dril" || game.phase === "aanbeet" ? game.pos : game.lure))} m`);
-    text("state", game.phase === "dril" ? `${kg(game.tension)} kg` : stand.boat && ready && playing && has(career, "diepte") ? `${depth(boat.x, boat.z).toFixed(1).replace(".", ",")} m diep` : "");
+    text("dist", ready || game.pole || game.phase === "einde" ? "" : `${Math.round(game.reach(game.phase === "dril" || game.phase === "aanbeet" ? game.pos : game.lure))} m`);
+    text("state", game.phase === "dril" && !game.pole ? `${kg(game.tension)} kg` : stand.boat && ready && playing && has(career, "diepte") ? `${depth(boat.x, boat.z).toFixed(1).replace(".", ",")} m diep` : "");
     text("say", playing ? say() : "");
   }
   function boot(d) {
@@ -3859,16 +4578,16 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   else boot({});
   showDrag();
   showLures();
-  var shot = 0;
+  var shot2 = 0;
   function load(t) {
     const p = view.prepare();
-    $("bar").style.width = `${(p * 0.8 + shot / SHOTS.length * 0.2) * 100}%`;
+    $("bar").style.width = `${(p * 0.8 + shot2 / SHOTS.length * 0.2) * 100}%`;
     if (p < 1) {
       requestAnimationFrame(load);
       return;
     }
-    if (shot < SHOTS.length) {
-      const [id, w, h] = SHOTS[shot++], src = view.photo(id, w, h);
+    if (shot2 < SHOTS.length) {
+      const [id, w, h] = SHOTS[shot2++], src = view.photo(id, w, h);
       photos[id] = src;
       document.querySelectorAll(`img[data-ph="${id}"]`).forEach((i) => {
         i.src = src;

@@ -2,6 +2,11 @@ import { LURES } from '../src/sim/lures.ts';
 import type { Pond } from '../src/sim/pond.ts';
 import { DT, Game, type Input, type Stand } from '../src/sim/game.ts';
 
+import type { Pole } from '../src/sim/pole.ts';
+/** Vist met de vaste stok tot er een vis geland of verspeeld is; geeft de tijd in seconden. */
+export function whip(g: Pole, react = 0.45, careful = true): number {
+  let t = 0; while (g.phase !== 'einde' && t < 400) { t += DT; if (g.phase === 'klaar') g.cast(0.7, 0); const up = g.phase === 'aanbeet' ? g.phaseTime > react + (g.species === 'brasem' ? 0.6 : 0) : g.phase === 'dril' ? !careful || g.tension < 6.5 : g.phase === 'binnenvissen' && g.bare; g.step({ reel: false, rodUp: up, drag: 0 }, DT); } return t;
+}
 export type Bot = (g: Game) => Input;
 /** Werpt voorbij de planten en vist stop-and-go. */
 export const lure = (g: Game): Input => ({ reel: g.time % 2.6 < 1.7, rodUp: false, drag: 11 });

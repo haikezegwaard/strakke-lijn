@@ -48,11 +48,13 @@ const BODY = [
   [0.15, 0.04, -0.047, 0.04], [0.21, 0.053, -0.058, 0.047], [0.32, 0.064, -0.07, 0.052], [0.46, 0.068, -0.076, 0.054],
   [0.6, 0.065, -0.07, 0.05], [0.7, 0.056, -0.056, 0.042], [0.79, 0.039, -0.038, 0.028], [0.86, 0.027, -0.027, 0.018], [0.915, 0.025, -0.026, 0.01],
 ];
-export function pike(): Mesh {
+type P3 = number[]; type Fin = (base: (u: number) => P3, tip: (u: number) => P3, kind: number, n: P3) => void;
+export const pike = () => fishBody(BODY, 0.012);
+function fishBody(BODY: number[][], blunt: number, fins?: (fin: Fin) => void): Mesh {
   const v: number[] = [], ix: number[] = [], N = 64, M = 28;
   const pt = (t: number, a: number) => {
     const top = interp(BODY, t, 1), bot = interp(BODY, t, 2), w = interp(BODY, t, 3), c = (top + bot) / 2, h = (top - bot) / 2;
-    const s = Math.sin(a), k = Math.cos(a), e = t < 0.12 ? 0.8 : 0.9;
+    const s = Math.sin(a), k = Math.cos(a), e = blunt < 0.02 && t < 0.12 ? 0.8 : 0.9;
     return [w * Math.sign(s) * Math.pow(Math.abs(s), e), c + h * Math.sign(k) * Math.pow(Math.abs(k), e), 0.5 - t];
   };
   for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
@@ -73,6 +75,7 @@ export function pike(): Mesh {
       if (i && j) { const k = s + i * (W + 1) + j; ix.push(k, k - 1, k - W - 2, k, k - W - 2, k - W - 1); }
     }
   };
+  if (fins) { fins(fin); return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 3, 3] }; }
   const bulge = (u: number) => Math.pow(Math.sin(Math.PI * (0.16 + 0.8 * u)), 0.55);
   fin(u => [0, interp(BODY, 0.69 + 0.135 * u, 1) - 0.006, 0.5 - 0.69 - 0.135 * u], u => [0, interp(BODY, 0.69 + 0.135 * u, 1) + 0.078 * bulge(u), 0.5 - 0.725 - 0.15 * u], 1, [1, 0, 0]);
   fin(u => [0, interp(BODY, 0.72 + 0.11 * u, 2) + 0.006, 0.5 - 0.72 - 0.11 * u], u => [0, interp(BODY, 0.72 + 0.11 * u, 2) - 0.066 * bulge(u), 0.5 - 0.76 - 0.12 * u], 2, [1, 0, 0]);
@@ -82,6 +85,26 @@ export function pike(): Mesh {
     fin(u => [s * 0.026, -0.066, 0.5 - 0.5 - 0.03 * u], u => [s * (0.05 - 0.01 * u), -0.112 + 0.025 * u, 0.5 - 0.555 - 0.03 * u], 5, [0.8, 0.5 * s, 0]);
   }
   return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 3, 3] };
+}
+
+/** Witvis en baars: hoogte `H` en dikte `W` als deel van de lengte; vinnen per soort. */
+export function whiteFish(id: 'blankvoorn' | 'rietvoorn' | 'baars' | 'brasem'): Mesh {
+  const [H, W] = { blankvoorn: [0.27, 0.13], rietvoorn: [0.305, 0.125], baars: [0.275, 0.145], brasem: [0.43, 0.115] }[id];
+  const rows = [[0, 0.0, -0.05, 0.1], [0.012, 0.07, -0.12, 0.3], [0.04, 0.16, -0.21, 0.52], [0.09, 0.27, -0.32, 0.74], [0.15, 0.37, -0.41, 0.88], [0.24, 0.47, -0.49, 0.98], [0.35, 0.52, -0.51, 1], [0.46, 0.5, -0.48, 0.95], [0.57, 0.41, -0.4, 0.8], [0.67, 0.29, -0.28, 0.6], [0.76, 0.185, -0.185, 0.4], [0.84, 0.13, -0.135, 0.24], [0.885, 0.125, -0.13, 0.14], [0.905, 0.085, -0.09, 0.07], [0.915, 0.02, -0.03, 0.02]];
+  const body = rows.map(([t, a, b, w]) => [t, a * H, b * H, (w * W) / 2]), top = (t: number) => interp(body, t, 1), bot = (t: number) => interp(body, t, 2);
+  return fishBody(body, 0.05, fin => {
+    const up = (t0: number, t1: number, h: (u: number) => number, back: number) => fin(u => [0, top(t0 + (t1 - t0) * u) - 0.006, 0.5 - t0 - (t1 - t0) * u], u => [0, top(t0 + (t1 - t0) * u) + h(u), 0.5 - t0 - (t1 - t0) * u - back * (1 - 0.4 * u)], 1, [1, 0, 0]);
+    const down = (t0: number, t1: number, h: (u: number) => number, back: number) => fin(u => [0, bot(t0 + (t1 - t0) * u) + 0.006, 0.5 - t0 - (t1 - t0) * u], u => [0, bot(t0 + (t1 - t0) * u) - h(u), 0.5 - t0 - (t1 - t0) * u - back * (1 - 0.4 * u)], 2, [1, 0, 0]);
+    if (id === 'baars') { up(0.27, 0.5, u => 0.105 * Math.pow(Math.sin(Math.PI * (0.12 + 0.86 * Math.pow(u, 0.7))), 0.7), 0.035); up(0.53, 0.67, u => 0.085 * (1 - 0.65 * u), 0.03); down(0.6, 0.69, u => 0.075 * (1 - 0.5 * u), 0.04); }
+    else { const t = id === 'rietvoorn' ? 0.51 : id === 'brasem' ? 0.45 : 0.44; up(t, t + 0.115, u => (id === 'brasem' ? 0.15 : 0.125) * (1 - 0.68 * Math.pow(u, 0.8)), 0.055); if (id === 'brasem') down(0.56, 0.79, u => 0.115 * Math.pow(1 - u, 1.4) + 0.025, 0.045); else down(0.63, 0.74, u => 0.085 * (1 - 0.6 * u), 0.045); }
+    const T = id === 'brasem' ? 0.155 : 0.125; fin(u => [0, (0.5 - u) * H * 0.25, 0.5 - 0.876 - 0.022 * (1 - Math.pow(Math.abs(u - 0.5) * 2, 2))], u => { const k = Math.abs(u - 0.5) * 2; return [0, Math.sign(0.5 - u) * T * Math.pow(k, 0.72), 0.5 - 0.948 - 0.055 * Math.pow(k, 1.6)]; }, 3, [1, 0, 0]);
+    const p5 = id === 'baars' ? 0.3 : 0.43;
+    for (const s of [-1, 1]) {
+      const w = (t: number) => interp(body, t, 3);
+      fin(u => [s * w(0.225) * 0.96, bot(0.225) * (0.42 + 0.2 * u), 0.5 - 0.225 - 0.008 * u], u => [s * (w(0.225) + 0.03), bot(0.225) * (0.55 + 0.45 * u) - 0.012, 0.5 - 0.335 + 0.03 * u], 4, [0.85, 0.4 * s, 0]);
+      fin(u => [s * w(p5) * 0.45, bot(p5) * 0.95, 0.5 - p5 - 0.035 * u], u => [s * (w(p5) * 0.5 + 0.022), bot(p5) - 0.062 + 0.02 * u, 0.5 - p5 - 0.075 - 0.02 * u], 5, [0.8, 0.5 * s, 0]);
+    }
+  });
 }
 
 /** Gras en hoge halmen op de oever rond de visplek (0, 0 = waar je staat, water naar +z). */

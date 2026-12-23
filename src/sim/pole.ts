@@ -1,0 +1,161 @@
+/** Vissen met de vaste stok: geen molen, de lijn zit aan de top. Alles draait om de dobber. */
+import { Rng, clamp } from './rng.ts';
+import { DT, Game, type Input, type Stand, type Result, type Cause } from './game.ts';
+import type { Lure } from './lures.ts';
+import { tensionFor, type Tackle } from './tackle.ts';
+import { burstForce } from './pike.ts';
+import { Pond, depth, shore } from './pond.ts';
+import { WHITES, appetite, spawnWhite, whiteOf, type BaitId, type White } from './white.ts';
+
+/** Vaste stok van 5,3 meter met nylon; de haaklijn is de zwakste schakel. */
+export const STOK: Tackle = { breakN: 13, stretch: 0.2, rodSoft: 9, rodStiff: 70, rodLength: 5, lureSpeed: 0, reelSpeed: 0, reelStallN: 1, stick: 1, steel: false };
+export const POLE = 5.3, LINE = 4.8;
+/** Hoek van de stok: laag boven het water tot bijna rechtop. */
+export const poleAngle = (rod: number) => 0.2 + 1.1 * rod;
+type Stage = 'geen' | 'komt' | 'proeft';
+
+export class Pole extends Game {
+  override readonly pole = true;
+  /** Afstand van dobber tot haak in meters: zelf af te stellen. */
+  deep = 0.8;
+  /** Dobber: plek op het water, hoe diep hij onder is (m) en hoe scheef hij ligt (0..1). */
+  float = { x: 0, z: 0, dip: 0, lean: 1 };
+  /** Aas opgegeten; van boven zie je dat niet. */
+  bare = false;
+  /** Te vroeg geslagen, en het aantal keren dat je hebt ingelegd. */
+  early = 0; swings = 0;
+  private dipV = 0; private from = { x: 0, z: 0 }; private to = { x: 0, z: 0 };
+  private stage: Stage = 'geen'; private left = 0; private nibbles = 0; private pulse = 0; private kind: White = WHITES[0]; private was = false; private up = 0; private quiet = 0; private away = { x: 0, z: 0 };
+
+  constructor(seed: number, bait: Lure, pond: Pond, stand: Stand, tackle: Tackle = STOK) { super(seed, bait, pond, stand, tackle); this.rod = 0; }
+
+  override tip() { const a = poleAngle(this.rod), f = 0.25 + POLE * Math.cos(a); return { x: this.stand.x + Math.sin(this.aim) * f, y: -(1.35 + POLE * Math.sin(a)), z: this.stand.z + Math.cos(this.aim) * f }; }
+  /** Verste plek waar dobber en haak bij deze afstelling kunnen komen. */
+  get far() { const l = Math.max(LINE - this.deep, 2.5); return 0.25 + POLE * Math.cos(poleAngle(0)) + Math.sqrt(l * l - 5.76) - 0.15; }
+  /** Zo diep hangt het aas ten opzichte van de bodem: 1 = op de bodem. */
+  get level() { return clamp(this.deep / Math.max(depth(this.float.x, this.float.z), 0.2), 0, 1); }
+  /** Te diep afgesteld: het lood ligt op de bodem en de dobber valt om. */
+  get flat() { return this.deep > depth(this.float.x, this.float.z) + 0.1; }
+
+  override cast(power: number, aim = this.aim) {
+    if (this.phase !== 'klaar') return;
+    this.aim = aim; let d = 4.3 + (this.far - 4.3) * clamp(power, 0, 1); const s = Math.sin(aim), c = Math.cos(aim);
+    while (d > 2.6 && shore(this.stand.x + s * d, this.stand.z + c * d) < 0.8) d -= 0.2;
+    this.from = { x: this.stand.x + s * 2, z: this.stand.z + c * 2 }; this.to = { x: this.stand.x + s * d, z: this.stand.z + c * d };
+    this.bare = false; this.stage = 'geen'; this.mood = 'rust'; this.quiet = this.rng.range(1.5, 4); this.swings++; this.tension = 0; this.rod = 0; this.up = 0; this.was = false;
+    this.lure = { x: this.from.x, y: -1.3, z: this.from.z, vx: 0, vy: 0, vz: 0, u: 0 }; this.setPhase('vlucht');
+  }
+
+  override step(input: Input, dt = DT) {
+    if (this.phase === 'einde' || this.phase === 'klaar') return;
+    this.time += dt; this.phaseTime += dt;
+    const strike = input.rodUp && !this.was; this.was = input.rodUp;
+    const go = this.phase === 'dril' ? (input.rodUp ? 0.85 : -1.1) : input.rodUp ? 1.5 : -1.2;
+    if (this.phase !== 'vlucht') this.rod = clamp(this.rod + go * dt, 0, 1);
+    if (this.phase === 'vlucht') this.swing(dt);
+    else if (this.phase === 'dril') this.play(input, dt);
+    else this.watch(strike, input.rodUp, dt);
+  }
+
+  private swing(dt: number) {
+    const t = clamp(this.phaseTime / 0.95, 0, 1), k = t * (2 - t), l = this.lure;
+    l.x = this.from.x + (this.to.x - this.from.x) * k; l.z = this.from.z + (this.to.z - this.from.z) * k; l.y = -(1.3 * (1 - t) + 0.75 * Math.sin(Math.PI * t) * (1 - 0.4 * t));
+    void dt; if (t < 1) return;
+    l.y = 0.02; this.float = { x: this.to.x, z: this.to.z, dip: 0.02, lean: 1 }; this.dipV = 0; this.lineOut = LINE; this.setPhase('binnenvissen');
+  }
+
+  /** Dobber in de gaten houden: aas zakt, vis komt kijken, tikt en neemt. */
+  private watch(strike: boolean, up: boolean, dt: number) {
+    const l = this.lure, f = this.float, bed = depth(f.x, f.z), p = this.pos, b = this.bait.id as BaitId;
+    const want = Math.min(this.deep, bed - 0.02), down = l.y >= want - 0.01;
+    if (!down) l.y = Math.min(want, l.y + 0.33 * dt); l.vy = down ? 0 : 0.33; l.x = f.x; l.z = f.z;
+    // Dobber: gaat rechtop staan zodra het lood hangt, valt om als het lood op de bodem ligt
+    let to = 0, lean = this.flat && down ? 0.93 : clamp(1 - l.y / Math.min(0.3, want), 0, 1);
+    this.pulse = Math.max(0, this.pulse - dt);
+
+    if (this.phase === 'aanbeet') {
+      const t = this.phaseTime, k = clamp(t / 0.35, 0, 1);
+      if (this.kind.take === 'plat') { to = t < 0.9 ? -0.035 * k : 0.02 + 0.12 * clamp((t - 0.9) / 0.8, 0, 1); lean = t < 0.9 ? 0.75 * k : 0.55; } else to = (this.kind.take === 'opzij' ? 0.09 : 0.2) * k;
+      if (this.kind.take === 'opzij') lean = Math.max(lean, 0.6 * k);
+      const go = this.kind.take === 'onder' ? 0.1 : 0.32; f.x += this.away.x * go * k * dt; f.z += this.away.z * go * k * dt;
+      p.x = f.x; p.z = f.z; p.y = l.y; this.tension = 0.4 * k;
+      if (strike) return this.hook(t);
+      if (t > this.kind.holds) { this.bare = this.rng.next() < 0.6; this.leave(); }
+    } else if (this.stage === 'proeft') {
+      if (this.pulse <= 0 && (this.left -= dt) <= 0) {
+        if (this.nibbles-- <= 0) { const a = this.rng.range(-2.2, 2.2) + this.aim; this.away = { x: Math.sin(a), z: Math.cos(a) }; this.stage = 'geen'; this.setPhase('aanbeet'); return; }
+        this.pulse = 0.16; this.left = this.rng.range(0.25, 1.1);
+      }
+      to = this.pulse > 0 ? 0.03 : 0; this.follow(l, 0.14, dt);
+      if (strike) { this.early++; if (this.rng.next() < 0.3) this.bare = true; this.leave(); this.quiet += 2; }
+    } else if (this.stage === 'komt') {
+      this.mood = 'volgt'; if (this.follow(l, 0.16, dt) < 0.22) { this.stage = 'proeft'; this.nibbles = Math.round(this.rng.range(0.6, 3.4)); this.left = this.rng.range(0.2, 0.8); }
+    } else {
+      this.quiet -= dt; if (p.vx || p.vz) { p.x += p.vx * dt; p.z += p.vz * dt; if (Math.hypot(p.x - l.x, p.z - l.z) > 4) this.mood = 'rust'; }
+      if (down && !this.bare && this.quiet <= 0 && this.rod < 0.15) this.visit(b, bed, dt);
+    }
+    // Veer van de dobber in het water
+    this.dipV += ((to - f.dip) * 190 - 9 * this.dipV) * dt; f.dip += this.dipV * dt; f.lean += (lean - f.lean) * Math.min(1, 6 * dt);
+    // Optillen en vasthouden haalt de lijn binnen
+    this.up = up ? this.up + dt : 0; if (this.up > 0.5) { this.mood = 'rust'; this.stage = 'geen'; this.tension = 0; this.setPhase('klaar'); }
+  }
+  private visit(b: BaitId, bed: number, dt: number) {
+    const reed = clamp(1.6 - shore(this.float.x, this.float.z) / 2.6, 0, 1), w = WHITES.map(s => appetite(s, b, this.level, reed)), sum = w.reduce((a, c) => a + c, 0);
+    if (this.rng.next() > sum * (this.flat ? 0.45 : 1) * 0.2 * dt) return;
+    let r = this.rng.next() * sum; this.kind = WHITES[w.findIndex(x => (r -= x) <= 0)] ?? WHITES[0];
+    const a = this.rng.range(0, 6.283), l = this.lure; this.species = this.kind.id;
+    this.who = { pike: spawnWhite(this.rng, this.kind, b, bed), x: l.x, z: l.z, spooked: 0 };
+    this.pos = { x: l.x + Math.cos(a) * 2.6, y: l.y, z: l.z + Math.sin(a) * 2.6, vx: 0, vy: 0, vz: 0 }; this.stage = 'komt';
+  }
+  private follow(l: { x: number; y: number; z: number }, gap: number, dt: number) {
+    const p = this.pos, dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz) || 1, v = clamp((d - gap) * 1.6, 0, 0.9), k = Math.min(1, 5 * dt);
+    p.vx += ((dx / d) * v - p.vx) * k; p.vy += ((dy / d) * v - p.vy) * k; p.vz += ((dz / d) * v - p.vz) * k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; return d;
+  }
+  private leave() {
+    const a = this.rng.range(0, 6.283); Object.assign(this.pos, { vx: Math.cos(a) * 1.3, vy: 0, vz: Math.sin(a) * 1.3 }); this.stage = 'geen'; this.mood = 'weigert'; this.tension = 0; this.quiet = this.rng.range(2, 5); if (this.phase !== 'binnenvissen') this.setPhase('binnenvissen');
+  }
+  private hook(t: number) {
+    // Een brasem moet je tijd gunnen; de andere soorten neem je meteen als de dobber onder is
+    const slow = this.kind.take === 'plat' ? 0.7 : 0.15, late = this.kind.holds;
+    this.hold = clamp(t < slow ? 0.35 + (0.6 * t) / slow : 1 - 0.35 * clamp((t - 0.6 * late) / (0.4 * late), 0, 1), 0.3, 1);
+    const p = this.pos; p.vx = p.vy = p.vz = 0; this.energy = 1; this.runs = 1; this.move = 'vlucht'; this.turnTo(1.2); this.setPhase('dril');
+  }
+  private dirX = 0; private dirZ = 1; private leftMove = 0; private loose = 0;
+  private turnTo(time: number) { const a = this.aim + this.rng.range(-1.5, 1.5); this.dirX = Math.sin(a); this.dirZ = Math.cos(a); this.leftMove = time; }
+
+  private play(input: Input, dt: number) {
+    const f = this.fish, p = this.pos, m = f.mass * 1.1, burst = burstForce(f) * this.kind.power, power = burst * (0.2 + 0.8 * this.energy);
+    if ((this.leftMove -= dt) <= 0) {
+      const r = this.rng.next(); this.move = r < 0.2 + 0.45 * this.energy ? 'vlucht' : r < 0.45 + 0.4 * this.energy ? 'kopschudden' : 'rust'; if (this.move === 'vlucht') this.runs++;
+      this.turnTo(this.rng.range(0.5, 1.5));
+    }
+    const ph = this.time * 6.283, run = this.move === 'vlucht' ? 1 : this.move === 'kopschudden' ? 0.4 + 0.5 * Math.sin(ph * 4) : 0.12, air = p.y < 0;
+    let fx = power * run * this.dirX, fz = power * run * this.dirZ, fy = power * (this.move === 'vlucht' ? 0.3 : 0.1);
+    const tip = this.tip(), d = Math.max(Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z), 0.1), T = tensionFor(this.tackle, this.rod, d - LINE, LINE), pull = T / d;
+    if (air) { fx = 0; fz = 0; fy = f.mass * 9.81 + 0.4 * power * Math.sin(ph * 5); }
+    fx += (tip.x - p.x) * pull; fy += (tip.y - p.y) * pull; fz += (tip.z - p.z) * pull;
+    const k = air ? 1.6 * m : 0.55 * burst + 2.2 * m; p.vx += ((fx - k * p.vx) / m) * dt; p.vy += ((fy - k * p.vy) / m) * dt; p.vz += ((fz - k * p.vz) / m) * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    if (p.y > 0) { const s = shore(p.x, p.z); if (s < 0.45) { const q = Math.hypot(p.x, p.z) || 1, j = 1 - (0.45 - s) / q; p.x *= j; p.z *= j; } const bed = Math.max(depth(p.x, p.z) - 0.06, 0.1); if (p.y > bed) { p.y = bed; p.vy = Math.min(p.vy, 0); } }
+    { const R = this.reach(p); if (R < 1) { const j = 1 / (R || 1); p.x = this.stand.x + (p.x - this.stand.x) * j; p.z = this.stand.z + (p.z - this.stand.z) * j; } }
+
+    const tire = 0.055 * clamp(0.3 / Math.sqrt(f.mass), 0.35, 3); this.energy = clamp(this.energy - tire * (0.3 + 1.2 * run) * (0.3 + clamp(T / (burst + 0.5), 0, 1.2)) * dt * 1.4, 0, 1);
+    this.tension = T; if (T > this.peakN) this.peakN = T;
+    this.loose = T < 0.06 ? this.loose + dt : Math.max(0, this.loose - 3 * dt); if (this.loose > 0.8) this.hold -= 0.3 * dt;
+    if (air) this.hold -= clamp(f.mass - 0.12, 0, 2) * 1.1 * dt; if (T > 6.5) this.hold -= (T - 6.5) * 0.035 * dt;
+    if (T > this.tackle.breakN) return this.end('lijnbreuk');
+    if (this.hold <= 0) return this.end(this.loose > 0.8 ? 'slap' : 'uitgescheurd');
+    // Kleine vis zwaai je in je hand; een grote moet moe zijn voor het schepnet
+    const R = this.reach(p); if ((p.y < -0.45 && R < 3) || (R < 3.4 && p.y < 0.6 && this.energy < 0.3 && this.phaseTime > 1.5)) this.end('geland');
+    void input;
+  }
+  private end(cause: Cause) {
+    const tips: Partial<Record<Cause, string>> = {
+      geland: '', lijnbreuk: 'De haaklijn brak. Met een vaste stok kun je geen lijn geven: laat de stok zakken als een grote vis wegzwemt.',
+      slap: 'De lijn hing slap en de haak viel eruit. Houd je stok omhoog.', uitgescheurd: 'De haak scheurde uit. Til een zware vis niet uit het water, maar trek hem moe naar de kant.',
+    };
+    const r: Result = { cause, species: this.species, length: this.fish.length, mass: this.fish.mass, time: this.phaseTime, peakN: this.peakN, dragN: 0, runs: this.runs, jumps: 0, maxDrag: 0, tip: tips[cause] ?? '' };
+    this.result = r; this.setPhase('einde');
+  }
+}
+export const nameOf = (id: Parameters<typeof whiteOf>[0]) => whiteOf(id)?.name ?? 'Snoek';

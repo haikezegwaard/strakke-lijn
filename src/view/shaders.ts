@@ -281,10 +281,14 @@ export const TUBE_VS = `${HEAD}${CAM}
 layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec2 m; out vec3 nn,w; out vec2 q;
 void main(){ nn=n; w=a; q=m; gl_Position=proj(a); }`;
 export const TUBE_FS = `${HEAD}${COMMON}
-in vec3 nn,w; in vec2 q; uniform vec3 E; out vec4 o;
+in vec3 nn,w; in vec2 q; uniform vec3 E; uniform float stok; out vec4 o;
 void main(){ vec3 n=normalize(nn),v=normalize(E-w); vec3 c; float t=q.x;
   float sp=pow(max(dot(n,normalize(v+SUN)),0.),90.), rim=pow(1.-max(dot(n,v),0.),4.), sky=.5+.5*n.y;
-  if(q.y<.5){ vec3 b=vec3(.014,.015,.017); float weave=.75+.5*step(.5,fract(t*160.)); 
+  if(stok>.5){ // bamboe: knopen op steeds kleinere afstand, gelakt
+    float g=pow(t,.86)*19.,f=fract(g),kn=smoothstep(.055,.0,min(f,1.-f)); float fib=vn(vec2(atan(n.x,n.y)*9.,t*70.))*.6+vn(vec2(atan(n.x,n.y)*26.,t*240.))*.4;
+    vec3 b=mix(vec3(.50,.29,.095),vec3(.72,.47,.18),fib)*(.8+.4*h21(vec2(floor(g),3.)))*(1.-.62*kn); b=mix(b,vec3(.13,.05,.018),smoothstep(.09,.055,t)); if(abs(t-.345)<.011||abs(t-.665)<.008) b=vec3(.42,.30,.12);
+    c=b*(vec3(.46,.49,.53)*sky+SUNC*max(dot(n,SUN),0.)*.9+.08)+SUNC*sp*1.1+vec3(.45,.46,.46)*rim*.35; }
+  else if(q.y<.5){ vec3 b=vec3(.014,.015,.017); float weave=.75+.5*step(.5,fract(t*160.)); 
     if(t<.18||(t>.262&&t<.285)){ float g=fbm(vec2(t*420.,atan(n.x,n.y)*5.),4); b=mix(vec3(.30,.19,.10),vec3(.52,.36,.21),g); b*=step(.012,abs(t-.28)) ; c=b*(vec3(.4,.43,.46)*sky+SUNC*max(dot(n,SUN),0.)*.8); }
     else if(t>.18&&t<.262){ c=vec3(.016)*(vec3(.7,.75,.8)*sky+SUNC*max(dot(n,SUN),0.))+SUNC*sp*.9+vec3(.45,.47,.48)*rim*.35; }
     else { float wrap=max(step(abs(t-.33),.008),step(abs(fract(t*7.2)-.5),.02)); b=mix(b*weave,vec3(.16,.035,.012),wrap); c=b*(vec3(.7,.75,.8)*sky+SUNC*max(dot(n,SUN),0.))+SUNC*sp*1.7+vec3(.45,.47,.48)*rim*.5; } }
@@ -318,7 +322,7 @@ void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; vec3 r
   vec3 amb=vec3(.55,.60,.66)*(.42+.5*n.y+.25*max(-n.z,0.));
   vec3 c; if(mt>.75&&mt<1.5) c=col*(sky(r,3.2)*1.15+amb*.16)+SUNC*pow(hs,120.)*3.;
   else { bool rub=mt>1.5; c=col*(amb+SUNC*dif*1.3+vec3(.35)*max(dot(n,normalize(vec3(-.4,.7,-.6))),0.)); c+=sky(r,rub?6.:3.5)*(rub?.05:.07+.6*f)+SUNC*pow(hs,rub?24.:140.)*(rub?.18:1.6); }
-  float al=1.; if(S.y>1.5&&S.y<2.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75)+col*.10,exp(-length(w-E)*.34)); c*=1.35; } else if(w.y<0.&&S.y>.5&&S.y<1.5){ float d=-w.y/.75; vec3 q=normalize(w-E); c=mix(vec3(.030,.040,.020),c*vec3(.8,.9,.6),exp(-d*.5)); al=exp(-d*.42)*(1.-pow(1.-clamp(-q.y,0.,1.),5.)); }
+  float al=1.; if(S.y>1.5&&S.y<2.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75)+col*.10,exp(-length(w-E)*.34)); c*=1.35; } else if(w.y<0.&&S.y>.5&&S.y<1.5){ float d=-w.y/.75; vec3 q=normalize(w-E); c=mix(vec3(.030,.040,.020),c*vec3(.8,.9,.6),exp(-d*.5)); al=exp(-d*(.42+S.z))*(1.-pow(1.-clamp(-q.y,0.,1.),5.)); }
   if(S.y>2.5&&w.y<.004) discard; o=vec4(show_(c),al); }`;
 
 /** Snoek: lijf langs z (kop naar +z), golft vanaf de kop naar de staart. */
@@ -332,9 +336,24 @@ void main(){ float L=A.x; float t=.5-a.z; float env=.12+t*t; float ph=W.x-t*W.z;
   vec3 f=vec3(sy*cp,sp,cy*cp), r=vec3(cy,0.,-sy), u=cross(f,r);
   vec3 g=P+L*(r*p.x+u*p.y+f*p.z); if(A.w>.5&&A.w<1.5) g.y=min(g.y,0.)*.75+max(g.y,0.); nn=r*k.x+u*k.y+f*k.z; w=g; q=m; loc=vec2(a.y,a.x); gl_Position=proj(g); }`;
 export const FISH_FS = `${HEAD}${COMMON}${UWFOG}
-in vec3 nn,w; in vec3 q; in vec2 loc; uniform vec3 E; uniform vec4 A; uniform float show; out vec4 o;
+in vec3 nn,w; in vec3 q; in vec2 loc; uniform vec3 E; uniform vec4 A; uniform float show,kind; out vec4 o;
 void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; float t=q.x,th=q.y,fin=q.z; vec3 col; float gloss=1.,al=1.;
-  if(fin<.5){ float h=th; // -1 buik, 1 rug
+  if(kind>.5){ // 1 blankvoorn, 2 rietvoorn, 3 baars, 4 brasem
+    vec3 bk=kind<1.5?vec3(.045,.062,.058):kind<2.5?vec3(.075,.07,.028):kind<3.5?vec3(.045,.06,.022):vec3(.06,.055,.032);
+    vec3 sd=kind<1.5?vec3(.40,.43,.41):kind<2.5?vec3(.52,.39,.15):kind<3.5?vec3(.27,.28,.10):vec3(.33,.27,.14);
+    vec3 be=kind<1.5?vec3(.70,.70,.66):kind<2.5?vec3(.74,.66,.46):kind<3.5?vec3(.70,.64,.48):vec3(.56,.50,.37);
+    vec3 iris=kind<1.5?vec3(.62,.13,.04):kind<2.5?vec3(.72,.42,.07):kind<3.5?vec3(.55,.36,.08):vec3(.62,.52,.28);
+    if(fin<.5){ float h=th; col=mix(sd,bk,smoothstep(.35,.92,h+(vn(vec2(t*20.,h*3.))-.5)*.12)); col=mix(be,col,smoothstep(-.85,-.35,h));
+      float body=smoothstep(.20,.25,t+.05*h*h);
+      if(kind>2.5&&kind<3.5){ float b=sin(t*57.-1.2+.5*h+.7*vn(vec2(h*3.,t*4.))); col=mix(col,vec3(.028,.035,.014),smoothstep(.1,.7,b)*smoothstep(-.72,-.1,h)*smoothstep(.17,.23,t)*.92); }
+      float ha=asin(clamp(h,-1.,1.)); vec2 sc=vec2(t*(kind>2.5&&kind<3.5?82.:54.),ha*(kind>2.5&&kind<3.5?8.5:kind>3.5?7.5:5.6)); sc.x+=.5*mod(floor(sc.y),2.); vec2 sf=fract(sc)-.5; float edge=smoothstep(.34,.6,length(sf*vec2(1.05,1.)+vec2(.16,0.)));
+      col*=1.-.27*edge*body; col*=.86+.28*fbm(vec2(t*18.,h*3.+2.),4); col*=1.+.14*(h21(floor(sc))-.5)*body; n=normalize(n+vec3(0.,sf.y,sf.x)*.22*body); gloss=mix(1.9,1.5+.9*(1.-edge),body)*(kind>3.5?.75:1.);
+      float line=smoothstep(.05,.0,abs(h+.12+.22*sin(clamp((t-.2)/.65,0.,1.)*3.14)))*step(.22,t)*step(.4,fract(t*46.)); col*=1.-.35*line;
+      float gl=abs(length(vec2((t-.115)*9.5,h*.72+.02))-.86); col=mix(col,col*.35,smoothstep(.05,.0,gl)*step(.13,t)); float mo=smoothstep(.0045,.001,abs(loc.x+.012+t*.25))*step(t,.045); col=mix(col,vec3(.05),mo*.8);
+      vec2 e=vec2(t-.078,loc.x-.017); float er=length(e); if(er<.0165&&abs(loc.y)>.012){ col=er<.0072?vec3(.004):mix(iris,iris*.45,smoothstep(.009,.0165,er)); gloss=3.; n=normalize(n+vec3(0.,e.y*36.,-e.x*36.)); }
+    } else { vec3 f0=kind<1.5?(fin<1.5||(fin>2.5&&fin<3.5)?vec3(.20,.14,.11):vec3(.48,.13,.05)):kind<2.5?(fin<1.5?vec3(.33,.09,.04):vec3(.66,.07,.02)):kind<3.5?(fin<1.5?vec3(.17,.17,.10):vec3(.70,.13,.02)):vec3(.085,.075,.062);
+      float ry=.55+.45*sin(th*62.); col=f0*(.55+.6*ry)*mix(1.15,.8,t); if(kind>2.5&&kind<3.5&&fin<1.5) col=mix(col,vec3(.02),smoothstep(.12,.05,length(vec2(th-.93,(t-.5)*.4)))*.9); gloss=.5; al=mix(1.,.72,t)*mix(.86,1.,ry); }
+  } else if(fin<.5){ float h=th; // -1 buik, 1 rug
     vec3 bk=vec3(.034,.036,.018),sd=vec3(.118,.112,.048),be=vec3(.60,.54,.41);
     col=mix(sd,bk,smoothstep(.25,.95,h)); col=mix(be,col,smoothstep(-.78,-.25,h+(vn(vec2(t*26.,h*3.))-.5)*.3));
     // Lichte vlekken in rijen, zoals bij een volwassen snoek

@@ -1,6 +1,7 @@
+import type { BaitId } from './white.ts';
 /** Kunstaas. Snelheden in m/s, lengte in cm. Startwaarden, nog niet geijkt. */
 export interface Lure {
-  id: 'spinner' | 'lepel' | 'plug' | 'shad';
+  id: 'spinner' | 'lepel' | 'plug' | 'shad' | BaitId;
   name: string; hint: string; cm: number;
   /** Zinksnelheid bij stilstand; negatief = drijft op. */
   sink: number;
@@ -19,5 +20,10 @@ export const LURES: Lure[] = [
   { id: 'plug', name: 'Plug', hint: 'Drijft, en duikt als je inhaalt. Blijft boven de planten.', cm: 11, sink: -0.2, lift: 0, dive: 1.5, maxDepth: 1.7, cast: 0.94, flash: 1.1, flutter: 0 },
   { id: 'shad', name: 'Shad', hint: 'Zinkt snel. Vis hem met tikjes langs de bodem, voor de grote.', cm: 13, sink: 0.85, lift: 0.55, dive: 0, maxDepth: 9, cast: 1.03, flash: 0.6, flutter: 0.6 },
 ];
+const natural = (id: BaitId, name: string, hint: string): Lure => ({ id, name, hint, cm: 2, sink: 0.3, lift: 0, dive: 0, maxDepth: 9, cast: 1, flash: 0, flutter: 0 });
+/** Aas voor aan de haak van de vaste stok. */
+export const BAITS: Lure[] = [natural('maden', 'Maden', 'Alle witvis lust ze.'), natural('mais', 'Mais', 'Voor grotere voorn en brasem.'), natural('worm', 'Worm', 'Voor baars en brasem.')];
+export const ALL_BAIT = [...BAITS, ...LURES];
+export const isBait = (id: Lure['id']) => BAITS.some(b => b.id === id);
 /** Een snoek kiest het liefst een prooi van zo'n 13% van zijn eigen lengte. */
 export const sizeFit = (lureCm: number, fishCm: number) => Math.max(0.6, 1 - 0.55 * Math.abs(lureCm / (fishCm * 0.13) - 1));

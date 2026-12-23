@@ -3,6 +3,7 @@ import { Rng, clamp } from './rng.ts';
 import { LURES, sizeFit, type Lure } from './lures.ts';
 import { SPINNING, dragForce, rodBend, tensionFor, type Tackle } from './tackle.ts';
 import { burstForce, chooseMove, waterDrag, type Move, type Pike } from './pike.ts';
+import type { SpeciesId } from './white.ts';
 import { BANK, Pond, WEEDS, WEED_HEIGHT, depth, shore, weedAt, type Resident } from './pond.ts';
 
 export const DT = 1 / 240;
@@ -13,11 +14,14 @@ export type Cause = 'geland' | 'lijnbreuk' | 'slap' | 'uitgescheurd' | 'plant' |
 export interface Input { reel: boolean; rodUp: boolean; drag: number }
 /** Waar de visser staat; bij de boot beweegt dit mee. */
 export interface Stand { x: number; z: number; boat: boolean }
-export interface Result { cause: Cause; length: number; mass: number; time: number; peakN: number; dragN: number; runs: number; jumps: number; maxDrag: number; tip: string }
+export interface Result { cause: Cause; species: SpeciesId; length: number; mass: number; time: number; peakN: number; dragN: number; runs: number; jumps: number; maxDrag: number; tip: string }
 
 export class Game {
   readonly tackle: Tackle; readonly rng: Rng; readonly pond: Pond; readonly stand: Stand;
   bait: Lure;
+  /** Vaste stok (zie `pole.ts`) of werphengel. */
+  readonly pole: boolean = false;
+  species: SpeciesId = 'snoek';
   /** De snoek waar het om gaat: de dichtstbijzijnde bij het aas. */
   who: Resident;
   phase: Phase = 'klaar'; mood: Mood = 'rust'; move: Move = 'rust';
@@ -58,7 +62,7 @@ export class Game {
     this.lure = { x: this.stand.x + s, y: -2.4, z: this.stand.z + c, vx: v * 0.8 * s, vy: -v * 0.6, vz: v * 0.8 * c, u: 0 };
     this.setPhase('vlucht');
   }
-  private setPhase(p: Phase) { this.phase = p; this.phaseTime = 0; }
+  protected setPhase(p: Phase) { this.phase = p; this.phaseTime = 0; }
 
   step(input: Input, dt = DT) {
     this.winding = 0;
@@ -253,7 +257,7 @@ export class Game {
       'geweigerd': this.who.spooked > 0.35 ? 'Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven.' : `Hij volgde je ${aas}, maar vertrouwde het niet. Wissel meer van tempo of kies een ander formaat.`,
     };
     const fought = this.phase === 'dril';
-    this.result = { cause, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: tips[cause] };
+    this.result = { cause, species: this.species, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: tips[cause] };
     if (fought) this.who.spooked = 1;
     this.setPhase('einde');
   }
