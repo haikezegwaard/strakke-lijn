@@ -57,7 +57,7 @@ export class View {
   private ringData = new Float32Array(32); private ringNext = 0;
   private drops: { p: V3; v: V3; life: number }[] = [];
   private yaw = 0; private fov = 56; private aim = 0; private heading = Math.PI / 2;
-  private lat = 0; private latV = 0; private swim = 0; private swirl = 0; private bend = 0; private trophy = 0; private lift = 0;
+  private lat = 0; private latV = 0; private swim = 0; private swirl = 0; private bend = 0; private trophy = 0; private uwShift = 0.34; private uwYaw = Math.PI; private lift = 0;
   private scale: number; private slow = 0; private frames = 0;
 
   constructor(cv: HTMLCanvasElement) {
@@ -138,7 +138,7 @@ export class View {
       this.drops.push({ p: [this.lat + Math.cos(a) * 0.18 * size, 0.02, z + Math.sin(a) * 0.18 * size], v: [Math.cos(a) * (0.4 + 1.3 * s) * size, (1.2 + 3 * Math.random()) * Math.sqrt(size), Math.sin(a) * (0.4 + 1.3 * s) * size], life: 0.6 + 0.7 * Math.random() });
     }
   }
-  reset() { this.lat = 0; this.latV = 0; this.trophy = 0; this.aim = 0; this.drops = []; this.ringData.fill(0); this.hang = 0; }
+  reset() { this.lat = 0; this.latV = 0; this.trophy = 0; this.uwShift = 0.34; this.aim = 0; this.drops = []; this.ringData.fill(0); this.hang = 0; }
 
   /** Past de resolutie aan het toestel aan. */
   private adapt(dt: number) {
@@ -290,13 +290,16 @@ export class View {
   private underwater(g: Game, time: number, r: { x: number; y: number; w: number; h: number }, k: number, H: number) {
     const gl = this.gl, x = Math.round(r.x * k), y = Math.round(H - (r.y + r.h) * k), w = Math.round(r.w * k), h = Math.round(r.h * k);
     const o = g.phase === 'aanbeet' ? g.pos : g.lure, at: V3 = [0, -o.y, o.x];
-    const E: V3 = [0.92, Math.min(at[1] + 0.05, -0.06), at[2] + 0.34], F: V3 = [-1, 0, 0], R: V3 = [0, 0, 1], U: V3 = [0, 1, 0], ky = 1 / Math.tan(0.42), kx = (ky * h) / w;
+    // De snoek kijkt naar het aas, van welke kant hij ook komt; de camera schuift zijn kant op
+    const close = Math.abs(g.pos.x - o.x) < 2.2, side = g.lure.x > g.pos.x + 0.02 ? 1 : -1, s = g.mood === 'weigert' ? Math.sign(g.pos.vx) || side : side;
+    this.uwShift += ((close ? -side * 0.36 : 0.34) - this.uwShift) * 0.06; this.uwYaw += ((s > 0 ? 0 : Math.PI) - this.uwYaw) * 0.09;
+    const E: V3 = [0.92, Math.min(at[1] + 0.05, -0.06), at[2] + this.uwShift], F: V3 = [-1, 0, 0], R: V3 = [0, 0, 1], U: V3 = [0, 1, 0], ky = 1 / Math.tan(0.42), kx = (ky * h) / w;
     const cam = (p: Prog) => { gl.useProgram(p.p); p.set('E', ...E); p.set('R', ...R); p.set('U', ...U); p.set('F', ...F); p.set('K', kx, ky); p.set('T', time); };
     gl.viewport(x, y, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
     cam(this.pUw); this.pUw.sampler('noi', 1); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
     if (Math.abs(g.pos.x - o.x) < 5) {
-      const L = g.fish.length / 100, away = g.mood === 'weigert' || g.mood === 'rust', sp = Math.hypot(g.pos.vx, g.pos.vy);
-      cam(this.pFish); const p = this.pFish; p.set('P', -0.05, -g.pos.y, g.pos.x + (g.phase === 'aanbeet' ? L * 0.44 : L * 0.3)); p.set('A', L, away && g.mood !== 'rust' ? 0.3 : Math.PI, clamp(-g.pos.vy * 0.3, -0.5, 0.5), 2);
+      const L = g.fish.length / 100, sp = Math.hypot(g.pos.vx, g.pos.vy);
+      cam(this.pFish); const p = this.pFish; p.set('P', -0.05, -g.pos.y, g.pos.x - Math.cos(this.uwYaw) * L * (g.phase === 'aanbeet' ? 0.46 : 0.36)); p.set('A', L, this.uwYaw, clamp(-g.pos.vy * 0.3, -0.5, 0.5), 2);
       p.set('W', this.swim, 0.05 + 0.04 * Math.min(sp, 2), 5); p.set('roll', 0); p.set('show', 0); gl.bindVertexArray(this.fish.vao); gl.drawElements(gl.TRIANGLES, this.fish.n, gl.UNSIGNED_INT, 0);
     }
     const u = clamp(-g.lure.vx, 0, 1), tilt = g.lure.vy > 0.2 && u < 0.35 ? (g.bait.id === 'shad' ? -0.35 : 0.5) : g.bait.id === 'plug' && u > 0.3 ? -0.3 : 0.12;
