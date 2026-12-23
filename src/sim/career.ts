@@ -8,7 +8,7 @@ import { clamp } from './rng.ts';
 export type LureId = Lure['id'];
 export interface Catch { fish: SpeciesId; cm: number; kg: number; lure: LureId; boat: boolean; day: string }
 export interface Career {
-  v: 1; money: number; xp: number;
+  v: 1; name: string; money: number; xp: number;
   /** Eenmalige aankopen. */
   owned: string[];
   /** Voorraad kunstaas; de spinner hoort bij de werphengel. */
@@ -18,7 +18,7 @@ export interface Career {
   /** Grootste per vissoort in cm. */
   top: Partial<Record<SpeciesId, number>>; catches: Catch[];
 }
-export const start = (): Career => ({ v: 1, money: 0, xp: 0, owned: [], stock: {}, done: [], streak: 0, total: 0, lost: 0, best: {}, top: {}, catches: [] });
+export const start = (): Career => ({ v: 1, name: '', money: 0, xp: 0, owned: [], stock: {}, done: [], streak: 0, total: 0, lost: 0, best: {}, top: {}, catches: [] });
 
 export const LEVELS = [{ name: 'Beginner', xp: 0 }, { name: 'Oevervisser', xp: 60 }, { name: 'Stekkenkenner', xp: 200 }, { name: 'Schipper', xp: 420 }, { name: 'Specialist', xp: 800 }];
 export const levelOf = (c: Career) => { let n = 0; LEVELS.forEach((l, i) => { if (c.xp >= l.xp) n = i; }); return n; };
@@ -124,6 +124,6 @@ export function revive(raw: unknown): Career {
   // Standen van voor de vaste stok: wie al snoek ving, houdt zijn werphengel
   const owned = strs(d.owned), old = !d.top; if (old && n(d.total) && !owned.includes('werphengel')) owned.push('werphengel');
   if (old && n(d.total)) top.snoek = Math.max(0, ...Object.values(best) as number[]) || undefined;
-  return { v: 1, money: n(d.money), xp: n(d.xp), owned, stock: map(d.stock), done: strs(d.done), streak: n(d.streak), total: n(d.total), lost: n(d.lost), best, top,
+  return { v: 1, name: typeof d.name === 'string' ? d.name.slice(0, 20) : '', money: n(d.money), xp: n(d.xp), owned, stock: map(d.stock), done: strs(d.done), streak: n(d.streak), total: n(d.total), lost: n(d.lost), best, top,
     catches: (Array.isArray(d.catches) ? d.catches : []).filter(k => k && ALL_BAIT.some(l => l.id === k.lure)).map(k => ({ fish: fishOf(k), cm: n(k.cm), kg: n(k.kg), lure: k.lure, boat: !!k.boat, day: String(k.day ?? '') })).slice(0, 30) };
 }

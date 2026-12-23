@@ -91,6 +91,7 @@ for (const [id, k] of Object.entries(HOLD)) {
 }
 const keyFor = (key: string): Hold | null => sail ? ({ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'ahead' } as Record<string, Hold>)[key] ?? null : ({ ' ': 'reel', ArrowUp: 'rod' } as Record<string, Hold>)[key] ?? null;
 addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement && e.target.id === 'pname') return;
   if (!$('shop').hidden) { if (e.key === 'Escape') closeShop(); return; }
   if (!playing || !$('end').hidden || (e.key === ' ' && e.target instanceof HTMLButtonElement && e.target.id !== 'reel')) return;
   const k = keyFor(e.key); if (k) { e.preventDefault(); if (!e.repeat) press(k, true, $(k)); return; }
@@ -156,6 +157,7 @@ let onEnd = false;
 $('end').addEventListener('pointerdown', () => { onEnd = true; });
 $('end').addEventListener('click', e => { if (!onEnd && e.detail) e.stopPropagation(); }, true);
 $('again').addEventListener('click', () => { if (game.result?.cause === 'geland' && !game.pole) pond.replace(game.who); if (!game.pole) pond.mix(); look = view?.yaw ?? look; fresh(); $('end').hidden = true; });
+for (const id of ['srank', 'sprofile', 'me']) $(id).addEventListener('click', () => shop('profiel'));
 $('sshop').addEventListener('click', () => shop('winkel'));
 $('bank').addEventListener('click', () => { wake(); go(false); });
 $('boat').addEventListener('click', () => { wake(); go(true); });
@@ -222,8 +224,8 @@ function ruler(svg: SVGElement, RULE = 115) {
 ruler(document.querySelector('.ruler')!);
 
 // Hengelsportzaak: één product op de toonbank, de rest op de plank eronder
-type Tab = 'winkel' | 'opdrachten' | 'vangstboek';
-const TABS: Tab[] = ['winkel', 'opdrachten', 'vangstboek'];
+type Tab = 'winkel' | 'opdrachten' | 'vangstboek' | 'profiel';
+const TABS: Tab[] = ['winkel', 'opdrachten', 'vangstboek', 'profiel'];
 let tab: Tab = 'winkel', item: Item = ITEMS.find(i => !has(career, i.id)) ?? ITEMS[0], sure = false;
 for (const t of TABS) $(`tab-${t}`).addEventListener('click', () => shop(t));
 for (const i of ITEMS) { const b = el('button', '', '', photo(goods(i.id)), el('em')); b.id = `plank-${i.id}`; b.addEventListener('click', () => { click(); item = i; showShop(); b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }); $('shelf').append(b); }
@@ -237,7 +239,7 @@ function showShop() {
   const lv = levelOf(career), up = LEVELS[lv + 1]; text('gold', String(career.money)); text('level', LEVELS[lv].name);
   $('xp').style.width = `${up ? ((career.xp - LEVELS[lv].xp) / (up.xp - LEVELS[lv].xp)) * 100 : 100}%`; for (const k of TABS) $(`tab-${k}`).setAttribute('aria-pressed', String(k === tab));
   const sell = tab === 'winkel'; show('stage', sell); show('tag', sell); show('shelf', sell); show('page', !sell);
-  if (sell) counter(); else if (tab === 'opdrachten') quests(); else book();
+  if (sell) counter(); else if (tab === 'opdrachten') quests(); else if (tab === 'profiel') profile(); else book();
 }
 function counter() {
   for (const i of ITEMS) {
@@ -270,15 +272,35 @@ function quests() {
 }
 function book() {
   const date = (d: string) => { const [y, m, k] = d.split('-').map(Number); return y ? new Date(y, m - 1, k).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : ''; };
-  const wipe = el('button', sure ? 'Ja, wis alles' : 'Opnieuw beginnen'); wipe.id = 'wipe'; wipe.addEventListener('click', () => { if (!sure) { sure = true; book(); return; } keep(newCareer()); sure = false; rod = 'bamboe'; bait = standard(); if (stand.boat) go(false); shop('winkel', 'mais'); });
   $('page').replaceChildren(...(career.catches.length ? career.catches.map(c => {
     const p = photo(c.fish), n = el('b', c.fish === 'snoek' ? `${c.cm} cm` : `${NAMES[c.fish]} ${c.cm} cm`); p.className = c.fish === 'snoek' ? 'pike' : 'pike white'; p.style.width = `${(c.cm / RULE) * 100}%`; if (c.cm === career.top[c.fish]) n.append(icon('star'));
     return el('div', '', 'fish', ruler(document.createElementNS('http://www.w3.org/2000/svg', 'svg')), p, n, el('span', `${weight(c.kg)}, ${date(c.day)}`));
-  }) : [el('div', '', 'none-yet', photo('blankvoorn'), el('b', 'Hier komt je eerste vis'))]), ...(career.total || career.money ? [wipe] : []));
+  }) : [el('div', '', 'none-yet', photo('blankvoorn'), el('b', 'Hier komt je eerste vis'))]));
+}
+/** Wie je bent, wat je hebt bereikt en je hengels. Hier begin je ook opnieuw. */
+function profile() {
+  const lv = levelOf(career), up = LEVELS[lv + 1], name = document.createElement('input'), own = rodsOf(career);
+  name.id = 'pname'; name.value = career.name; name.maxLength = 20; name.placeholder = 'Je naam'; name.autocomplete = 'off'; name.spellcheck = false; name.setAttribute('aria-label', 'Je naam');
+  name.addEventListener('input', () => keep({ ...career, name: name.value.trimStart() })); name.addEventListener('keydown', e => { if (e.key === 'Enter') name.blur(); });
+  const stat = (n: number, t: string) => el('div', '', '', el('b', String(n)), el('span', t));
+  const kinds = (Object.keys(NAMES) as (keyof typeof NAMES)[]).map(k => { const p = photo(k), cm = career.top[k]; return el('li', '', cm ? '' : 'none', p, el('span', NAMES[k]), el('b', cm ? `${cm} cm` : '')); });
+  const wipe = el('div', '', 'wipe');
+  if (!sure) { const b = el('button', 'Opnieuw beginnen', 'pill soft'); b.id = 'wipe'; b.addEventListener('click', () => { sure = true; profile(); $('wipe').scrollIntoView({ block: 'end' }); }); wipe.append(b); }
+  else {
+    const no = el('button', 'Annuleren', 'pill soft'), yes = el('button', 'Ja, opnieuw', 'pill'); yes.id = 'wipe'; no.id = 'nowipe';
+    no.addEventListener('click', () => { sure = false; profile(); }); yes.addEventListener('click', restart); wipe.append(el('p', 'Je geld, hengels en vangsten gaan weg. Je begint weer met de bamboe stok.'), el('div', '', 'two', no, yes));
+  }
+  $('page').replaceChildren(name, el('p', `${LEVELS[lv].name}${up ? `, nog ${up.xp - career.xp} punten tot ${up.name}` : ''}`, 'rank'), el('div', '', 'stats', stat(career.total, 'gevangen'), stat(career.lost, 'verspeeld'), stat(career.done.length, 'opdrachten')),
+    el('h3', own.length > 1 ? 'Je hengels' : 'Je hengel'), el('div', '', 'gear', ...own.map(q => el('div', '', '', photo(q), el('span', ROD[q])))), el('h3', 'Grootste per soort'), el('ul', '', 'kinds', ...kinds), wipe);
+}
+/** Alles op nul, naam blijft; je komt weer op het hoofdscherm. */
+function restart() {
+  keep({ ...newCareer(), name: career.name }); sure = false; rod = 'bamboe'; bait = standard(); deep = 0.8; earlySeen = 0; stand.boat = false; sail = false; boat.anchor = null; look = 0; seat(); gaze.reset(); fresh(); if (view) view.yaw = 0;
+  item = ITEMS[0]; closeShop(); playing = false; $('end').hidden = true; $('start').hidden = false; $('page').scrollTop = 0;
 }
 /** Hoofdscherm: wie je bent, wat je hebt en waar je heen kunt. */
 function startCards() {
-  const lv = levelOf(career), up = LEVELS[lv + 1]; text('slevel', LEVELS[lv].name); $('sxp').style.width = `${up ? ((career.xp - LEVELS[lv].xp) / (up.xp - LEVELS[lv].xp)) * 100 : 100}%`;
+  const lv = levelOf(career), up = LEVELS[lv + 1]; text('slevel', career.name.trim() || LEVELS[lv].name); text('srankname', career.name.trim() ? LEVELS[lv].name : ''); $('sxp').style.width = `${up ? ((career.xp - LEVELS[lv].xp) / (up.xp - LEVELS[lv].xp)) * 100 : 100}%`;
   $('scash').replaceChildren(sum(career.money)); show('boat', has(career, 'boot')); text('bank', has(career, 'boot') ? 'Vanaf de kant' : 'Vissen');
 }
 
@@ -313,7 +335,7 @@ function frame(ms: number) {
   const ready = game.phase === 'klaar', busy = charging || view!.throwing, calm = playing && ready && !busy, own = has(career, 'boot');
   show('ctl', playing && !!$('end').hidden); show('uw', playing && (game.phase === 'binnenvissen' || game.phase === 'aanbeet')); show('place', calm && stand.boat); show('anchor', calm && stand.boat && has(career, 'anker')); text('anchorcap', boat.anchor ? 'Ophalen' : 'Anker uit');
   if (!calm || sail) tray = false; show('lures', tray); $('bait').setAttribute('aria-expanded', String(tray)); show('bait', ready && !busy); $('fishing').className = `deck ${ready ? 'ready' : 'live'}${game.pole ? ' pole' : ''}`; document.body.classList.toggle('new', career.total < 3);
-  show('fishing', !sail); show('rowing', sail); show('moor', sail); show('money', calm); show('me', calm); show('sky', calm); text('mlevel', $('slevel').textContent!); $('mxp').style.width = $('sxp').style.width; show('swap2', calm && own); show('rod', !ready && !game.pole); show('knob', game.pole ? calm : !ready); text('cash', String(career.money));
+  show('fishing', !sail); show('rowing', sail); show('moor', sail); show('money', calm); show('me', calm); show('sky', calm); text('mlevel', LEVELS[levelOf(career)].name); $('mxp').style.width = $('sxp').style.width; show('swap2', calm && own); show('rod', !ready && !game.pole); show('knob', game.pole ? calm : !ready); text('cash', String(career.money));
   const side = stand.boat ? 'riem' : 'boot'; if ($('swap2').dataset.is !== side) { $('swap2').dataset.is = side; $('swapart').replaceChildren(photo(side)); text('swapcap', stand.boat ? 'Varen' : 'Boot'); $('swap2').setAttribute('aria-label', stand.boat ? 'Varen' : 'Naar de boot'); }
   view!.boatVisible = own; view!.under = under; if (charging) view!.charge = charge;
   view!.draw(game, boat, look, sail, gaze, clock, dt);

@@ -47,8 +47,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 /* Hoofdscherm */
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:max(26px,env(safe-area-inset-top)) max(26px,calc(50% - 210px)) max(30px,env(safe-area-inset-bottom));background:linear-gradient(#131a16a6,#131a1600 32%,#131a1600 45%,#131a1699)}
 #start header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;font-size:17px;line-height:1.3;text-shadow:0 1px 6px #0009}
-#srank{flex:0 1 190px}.xp{display:block;height:2px;margin-top:8px;border-radius:1px;background:#f6efdf40}.xp em{display:block;height:100%;border-radius:1px;background:var(--gold)}#scash{font-size:20px}#scash .sum{color:inherit}
-#me{position:fixed;top:19px;left:22px;width:130px;font-size:17px;line-height:1.2;text-shadow:0 1px 6px #0009;pointer-events:none}#side:has(button:not([hidden]))+#me{left:76px}#sky{position:fixed;inset:0 0 auto;height:110px;background:linear-gradient(#131a1680,#131a1600);pointer-events:none}
+#srank{flex:0 1 190px;text-align:left;padding-bottom:14px}#srank small{display:block;font-size:14px;color:var(--dim)}#srank small:empty{display:none}.xp{display:block;height:2px;margin-top:8px;border-radius:1px;background:#f6efdf40}.xp em{display:block;height:100%;border-radius:1px;background:var(--gold)}#scash{font-size:20px}#scash .sum{color:inherit}
+#me{position:fixed;top:19px;left:22px;width:130px;font-size:17px;line-height:1.2;text-align:left;padding-bottom:16px;text-shadow:0 1px 6px #0009}#side:has(button:not([hidden]))+#me{left:76px}#sky{position:fixed;inset:0 0 auto;height:110px;background:linear-gradient(#131a1680,#131a1600);pointer-events:none}
 #start h1,#load h1{font-size:44px;line-height:1.05;letter-spacing:-.01em;text-shadow:0 2px 16px #0008}#start nav{display:grid;gap:12px;margin-top:22px}#start nav div{display:flex;gap:12px}#start nav div>*{flex:1;padding:0 10px}
 /* Resultaat */
 #end{position:fixed;inset:auto 0 0;max-height:56%;display:flex;flex-direction:column;padding:26px max(24px,calc(50% - 210px)) max(22px,env(safe-area-inset-bottom));background:linear-gradient(#141b1700,#141b17e6 34px)}
@@ -60,7 +60,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .shopping :is(#ctl,#side,#me,#sky,#top,#money,#start,#end){visibility:hidden}
 #shop{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:max(14px,env(safe-area-inset-top));background:linear-gradient(#0c110e99,#0c110e00 24%)}
 #shop header{display:flex;align-items:center;gap:14px;padding:0 22px 0 12px;font-size:17px;line-height:1.2}#close{display:grid;place-items:center;width:44px;height:44px;font-size:24px}#rankbar{flex:1;max-width:190px}#purse{margin-left:auto;font-size:20px}
-#tabs{display:flex;justify-content:center;gap:26px;margin-top:8px}#tabs button{height:44px;color:var(--dim);border-bottom:1px solid #0000}#tabs [aria-pressed=true]{color:var(--ink)}#tabs button span{padding-bottom:5px;border-bottom:1px solid #0000}#tabs [aria-pressed=true] span{border-color:var(--ink)}
+#tabs{display:flex;justify-content:center;gap:22px;margin-top:8px}#tabs button{height:44px;color:var(--dim);border-bottom:1px solid #0000}#tabs [aria-pressed=true]{color:var(--ink)}#tabs button span{padding-bottom:5px;border-bottom:1px solid #0000}#tabs [aria-pressed=true] span{border-color:var(--ink)}
 #stage{flex:1;min-height:130px;touch-action:pan-y;cursor:grab}
 #tag{padding:44px max(26px,calc(50% - 230px)) 0;background:linear-gradient(#0f1511 0,#0f1511 0);background:linear-gradient(#0f151100,#0f1511e0 60px)}
 #tag .what{display:flex;gap:20px;align-items:center;margin-bottom:18px}#tag .what>div:first-child{flex:1}#tag h2{font-size:27px;line-height:1.1;margin-bottom:5px}#tag p{margin:0;color:var(--dim);line-height:1.35}#iart{flex:0 0 112px}#iart svg{width:112px;border-radius:12px;filter:saturate(.62) brightness(.92);opacity:.92}
@@ -73,9 +73,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .note{padding:18px 0;color:var(--dim);font-size:15px}
 .fish{position:relative;height:104px;border-bottom:1px solid #f6efdf1f}.fish>svg{position:absolute;inset:auto 0 0;width:100%;height:9px;opacity:.28}.fish .pike{position:absolute;left:0;top:38px;height:40px;object-fit:fill}.fish .white{top:auto;bottom:14px;height:auto;max-height:50px;object-fit:contain;object-position:left bottom}.fish b{position:absolute;left:0;top:12px;line-height:1.2}.fish span{position:absolute;right:0;top:12px;color:var(--dim);font-size:15px;line-height:1.4}.fish .ic{display:inline;width:.72em;height:.72em;fill:var(--gold);stroke:var(--gold);margin-left:7px}
 .none-yet{text-align:center;padding:40px 0;color:var(--dim)}.none-yet img{width:80%;margin:0 auto 18px;filter:brightness(0);opacity:.4}
-#wipe{display:block;margin:22px auto 0;min-height:44px;padding:0 18px;color:var(--dim);font-size:15px;touch-action:manipulation}
+#pname{display:block;width:100%;margin-top:14px;padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font:500 27px/1.2 "Barlow",system-ui,sans-serif;-webkit-user-select:text;user-select:text}#pname::placeholder{color:#f6efdf80}#pname:focus{outline:0;border-color:var(--ink)}
+.rank{margin:10px 0 0;color:var(--dim)}.stats{display:flex;margin:22px 0 0}.stats div{flex:1}.stats b{display:block;font-size:27px;line-height:1.1}.stats span{color:var(--dim);font-size:15px}#page h3{margin:28px 0 6px;font-size:17px;font-weight:500}
+.gear{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}.gear img{width:100%;height:62px;object-fit:contain}.gear [data-ph=carbon]{filter:brightness(2.4)}.gear span{color:var(--dim);font-size:15px}.gear>:only-child{grid-column:1/3}
+.kinds{list-style:none;margin:0;padding:0}.kinds li{display:flex;align-items:center;gap:16px;height:52px;border-bottom:1px solid #f6efdf1f}.kinds img{width:78px;height:36px;object-fit:contain}.kinds span{flex:1}.kinds .none img{filter:brightness(0);opacity:.45}.kinds .none span{color:var(--dim)}
+.wipe{margin-top:30px}.wipe .pill{width:100%}.wipe p{margin:0 0 14px}.two{display:flex;gap:12px}.two .pill{padding:0 10px}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:22px;text-align:center;background:linear-gradient(#7f8a8c,#c9b08c 50%,#3b3f33 50.500%,#23271f)}#load div{height:2px;width:180px;margin:auto;background:#f6efdf40}#bar{display:block;height:100%;width:0;background:var(--ink)}
-@media(min-aspect-ratio:1/1) and (max-height:560px){#shop{display:grid;grid-template:auto 1fr auto/1fr 1fr}#shop header{grid-area:1/1}#tabs{grid-area:1/2;margin:0}#stage{grid-area:2/1/3/2}#tag{grid-area:2/2;align-self:center;background:none;padding:0 26px}#shelf{grid-area:3/1/4/3}#page{grid-area:2/1/4/3}#end{max-height:90%;left:45%;background:linear-gradient(90deg,#141b1700,#141b17e6 40px);padding-left:60px}#say{margin-bottom:8px}#lures{margin-bottom:10px}#start nav{margin-top:12px;max-width:420px}}
+@media(min-aspect-ratio:1/1) and (max-height:560px){#shop{display:grid;grid-template:auto 1fr auto/1fr 1fr}#shop header{grid-area:1/1}#tabs{grid-area:1/2;margin:0}#stage{grid-area:2/1/3/2}#tag{grid-area:2/2;align-self:center;background:none;padding:0 26px}#shelf{grid-area:3/1/4/3}#page{grid-area:2/1/4/3}#end{max-height:90%;left:45%;background:linear-gradient(90deg,#141b1700,#141b17e6 40px);padding-left:60px}#say{margin-bottom:8px}#lures{margin-bottom:10px}#start nav{margin-top:12px;max-width:420px;gap:8px}#start .pill{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -89,7 +93,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 <div id="sky" hidden></div>
 <div id="top"><span id="state"></span><span id="dist"></span></div>
 <div id="side"><button id="uw" class="rb sm" aria-pressed="false" hidden><span><svg class="ic"><use href="#i-dive"/></svg></span><span>Onder water</span></button><button id="place" class="rb sm" hidden><span><svg class="ic"><use href="#i-reed"/></svg></span><span>Naar de kant</span></button><button id="anchor" class="rb sm" hidden><span><img data-ph="anker" alt=""></span><span id="anchorcap">Anker uit</span></button></div>
-<div id="me" hidden><span id="mlevel"></span><i class="xp"><em id="mxp"></em></i></div>
+<button id="me" hidden aria-label="Je profiel"><span id="mlevel"></span><i class="xp"><em id="mxp"></em></i></button>
 <button id="money" hidden aria-label="Winkel"><svg class="ic"><use href="#i-bag"/></svg><span class="sum"><i class="coin"></i><span id="cash">0</span></span></button>
 <div id="ctl" hidden>
   <div id="say" role="status"></div>
@@ -107,9 +111,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
   <div id="moor" style="text-align:center;margin-top:18px" hidden><button id="swap" class="pill soft">Hier vissen</button></div>
 </div>
 <section id="end" hidden><div id="told"><h2><span id="head"></span><b id="size"></b></h2><p id="tip"></p><div id="mat"><svg class="ruler"></svg><i id="catch"></i></div><ul id="log"></ul></div><div class="go"><button id="spend" class="pill soft">Winkel</button><button id="again" class="pill">Verder vissen</button></div></section>
-<section id="start" hidden><header><div id="srank"><span id="slevel"></span><i class="xp"><em id="sxp"></em></i></div><span id="scash"></span></header><div><h1>Strakke Lijn</h1><nav><button id="bank" class="pill">Vissen</button><div><button id="boat" class="pill soft">Met de boot</button><button id="sshop" class="pill soft">Winkel</button></div></nav></div></section>
+<section id="start" hidden><header><button id="srank" aria-label="Je profiel"><span id="slevel"></span><small id="srankname"></small><i class="xp"><em id="sxp"></em></i></button><span id="scash"></span></header><div><h1>Strakke Lijn</h1><nav><button id="bank" class="pill">Vissen</button><button id="boat" class="pill soft">Met de boot</button><div><button id="sshop" class="pill soft">Winkel</button><button id="sprofile" class="pill soft">Profiel</button></div></nav></div></section>
 <section id="shop" hidden aria-label="Hengelsportzaak"><header><button id="close" aria-label="Terug naar het water"><svg class="ic"><use href="#i-back"/></svg></button><div id="rankbar"><span id="level"></span><i class="xp"><em id="xp"></em></i></div><div id="purse" class="sum"><i class="coin"></i><span id="gold"></span></div></header>
-<nav id="tabs"><button id="tab-winkel"><span>Winkel</span></button><button id="tab-opdrachten"><span>Opdrachten</span></button><button id="tab-vangstboek"><span>Vangsten</span></button></nav>
+<nav id="tabs"><button id="tab-winkel"><span>Winkel</span></button><button id="tab-opdrachten"><span>Opdrachten</span></button><button id="tab-vangstboek"><span>Vangsten</span></button><button id="tab-profiel"><span>Profiel</span></button></nav>
 <div id="stage" aria-hidden="true"></div><div id="tag"><div class="what"><div><h2 id="iname"></h2><p id="itext"></p></div><div id="iart"></div></div><button id="buy" class="pill"></button></div><div id="shelf" role="group" aria-label="Producten"></div><div id="page" hidden></div></section>
 <div id="load"><h1>Strakke Lijn</h1><p id="loadmsg" style="margin:0"></p><div><span id="bar"></span></div></div>
 <script>
@@ -1033,7 +1037,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
   };
 
   // src/sim/career.ts
-  var start = () => ({ v: 1, money: 0, xp: 0, owned: [], stock: {}, done: [], streak: 0, total: 0, lost: 0, best: {}, top: {}, catches: [] });
+  var start = () => ({ v: 1, name: "", money: 0, xp: 0, owned: [], stock: {}, done: [], streak: 0, total: 0, lost: 0, best: {}, top: {}, catches: [] });
   var LEVELS = [{ name: "Beginner", xp: 0 }, { name: "Oevervisser", xp: 60 }, { name: "Stekkenkenner", xp: 200 }, { name: "Schipper", xp: 420 }, { name: "Specialist", xp: 800 }];
   var levelOf = (c) => {
     let n = 0;
@@ -1167,6 +1171,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     if (old && n(d.total)) top.snoek = Math.max(0, ...Object.values(best)) || void 0;
     return {
       v: 1,
+      name: typeof d.name === "string" ? d.name.slice(0, 20) : "",
       money: n(d.money),
       xp: n(d.xp),
       owned,
@@ -4131,6 +4136,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   }
   var keyFor = (key) => sail ? { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "ahead" }[key] ?? null : { " ": "reel", ArrowUp: "rod" }[key] ?? null;
   addEventListener("keydown", (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.id === "pname") return;
     if (!$("shop").hidden) {
       if (e.key === "Escape") closeShop();
       return;
@@ -4337,6 +4343,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     fresh();
     $("end").hidden = true;
   });
+  for (const id of ["srank", "sprofile", "me"]) $(id).addEventListener("click", () => shop("profiel"));
   $("sshop").addEventListener("click", () => shop("winkel"));
   $("bank").addEventListener("click", () => {
     wake();
@@ -4456,7 +4463,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     return svg;
   }
   ruler(document.querySelector(".ruler"));
-  var TABS = ["winkel", "opdrachten", "vangstboek"];
+  var TABS = ["winkel", "opdrachten", "vangstboek", "profiel"];
   var tab = "winkel";
   var item = ITEMS.find((i) => !has(career, i.id)) ?? ITEMS[0];
   var sure = false;
@@ -4506,6 +4513,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     show("page", !sell);
     if (sell) counter();
     else if (tab === "opdrachten") quests();
+    else if (tab === "profiel") profile();
     else book();
   }
   function counter() {
@@ -4595,32 +4603,90 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const [y, m, k] = d.split("-").map(Number);
       return y ? new Date(y, m - 1, k).toLocaleDateString("nl-NL", { day: "numeric", month: "short" }) : "";
     };
-    const wipe = el("button", sure ? "Ja, wis alles" : "Opnieuw beginnen");
-    wipe.id = "wipe";
-    wipe.addEventListener("click", () => {
-      if (!sure) {
-        sure = true;
-        book();
-        return;
-      }
-      keep(start());
-      sure = false;
-      rod = "bamboe";
-      bait = standard();
-      if (stand.boat) go(false);
-      shop("winkel", "mais");
-    });
     $("page").replaceChildren(...career.catches.length ? career.catches.map((c) => {
       const p = photo(c.fish), n = el("b", c.fish === "snoek" ? `${c.cm} cm` : `${NAMES[c.fish]} ${c.cm} cm`);
       p.className = c.fish === "snoek" ? "pike" : "pike white";
       p.style.width = `${c.cm / RULE * 100}%`;
       if (c.cm === career.top[c.fish]) n.append(icon("star"));
       return el("div", "", "fish", ruler(document.createElementNS("http://www.w3.org/2000/svg", "svg")), p, n, el("span", `${weight(c.kg)}, ${date(c.day)}`));
-    }) : [el("div", "", "none-yet", photo("blankvoorn"), el("b", "Hier komt je eerste vis"))], ...career.total || career.money ? [wipe] : []);
+    }) : [el("div", "", "none-yet", photo("blankvoorn"), el("b", "Hier komt je eerste vis"))]);
+  }
+  function profile() {
+    const lv = levelOf(career), up = LEVELS[lv + 1], name = document.createElement("input"), own = rodsOf(career);
+    name.id = "pname";
+    name.value = career.name;
+    name.maxLength = 20;
+    name.placeholder = "Je naam";
+    name.autocomplete = "off";
+    name.spellcheck = false;
+    name.setAttribute("aria-label", "Je naam");
+    name.addEventListener("input", () => keep({ ...career, name: name.value.trimStart() }));
+    name.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") name.blur();
+    });
+    const stat = (n, t) => el("div", "", "", el("b", String(n)), el("span", t));
+    const kinds2 = Object.keys(NAMES).map((k) => {
+      const p = photo(k), cm = career.top[k];
+      return el("li", "", cm ? "" : "none", p, el("span", NAMES[k]), el("b", cm ? `${cm} cm` : ""));
+    });
+    const wipe = el("div", "", "wipe");
+    if (!sure) {
+      const b = el("button", "Opnieuw beginnen", "pill soft");
+      b.id = "wipe";
+      b.addEventListener("click", () => {
+        sure = true;
+        profile();
+        $("wipe").scrollIntoView({ block: "end" });
+      });
+      wipe.append(b);
+    } else {
+      const no = el("button", "Annuleren", "pill soft"), yes = el("button", "Ja, opnieuw", "pill");
+      yes.id = "wipe";
+      no.id = "nowipe";
+      no.addEventListener("click", () => {
+        sure = false;
+        profile();
+      });
+      yes.addEventListener("click", restart);
+      wipe.append(el("p", "Je geld, hengels en vangsten gaan weg. Je begint weer met de bamboe stok."), el("div", "", "two", no, yes));
+    }
+    $("page").replaceChildren(
+      name,
+      el("p", `${LEVELS[lv].name}${up ? `, nog ${up.xp - career.xp} punten tot ${up.name}` : ""}`, "rank"),
+      el("div", "", "stats", stat(career.total, "gevangen"), stat(career.lost, "verspeeld"), stat(career.done.length, "opdrachten")),
+      el("h3", own.length > 1 ? "Je hengels" : "Je hengel"),
+      el("div", "", "gear", ...own.map((q) => el("div", "", "", photo(q), el("span", ROD[q])))),
+      el("h3", "Grootste per soort"),
+      el("ul", "", "kinds", ...kinds2),
+      wipe
+    );
+  }
+  function restart() {
+    keep({ ...start(), name: career.name });
+    sure = false;
+    rod = "bamboe";
+    bait = standard();
+    deep = 0.8;
+    earlySeen = 0;
+    stand.boat = false;
+    sail = false;
+    boat.anchor = null;
+    look = 0;
+    seat();
+    gaze.reset();
+    fresh();
+    if (view) view.yaw = 0;
+    item = ITEMS[0];
+    closeShop();
+    playing = false;
+    $("end").hidden = true;
+    $("start").hidden = false;
+    $("page").scrollTop = 0;
   }
   function startCards() {
     const lv = levelOf(career), up = LEVELS[lv + 1];
-    text("slevel", LEVELS[lv].name);
+    text("slevel", career.name.trim() || LEVELS[lv].name);
+    text("srankname", career.name.trim() ? LEVELS[lv].name : "");
     $("sxp").style.width = `${up ? (career.xp - LEVELS[lv].xp) / (up.xp - LEVELS[lv].xp) * 100 : 100}%`;
     $("scash").replaceChildren(sum(career.money));
     show("boat", has(career, "boot"));
@@ -4718,7 +4784,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     show("money", calm);
     show("me", calm);
     show("sky", calm);
-    text("mlevel", $("slevel").textContent);
+    text("mlevel", LEVELS[levelOf(career)].name);
     $("mxp").style.width = $("sxp").style.width;
     show("swap2", calm && own);
     show("rod", !ready && !game.pole);
