@@ -27,7 +27,8 @@ button.on{background:rgba(251,246,234,.34)}
 #again{min-height:52px;width:100%;background:var(--hot);border:0;color:#241104}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #uw{position:fixed;top:44px;left:16px;width:min(46vw,280px);height:min(34.5vw,210px);min-height:0;border:2px solid rgba(251,246,234,.75);border-radius:0;background:none}
-#uw[aria-pressed=false]{width:92px;height:44px;min-height:44px;border-radius:12px;background:var(--glass);font-size:14px}
+#uw.pick{width:min(34vw,200px);height:min(46vw,270px)}
+#uw[aria-pressed=false]:not(.pick){width:92px;height:44px;min-height:44px;border-radius:12px;background:var(--glass);font-size:14px}
 #end{position:fixed;inset:auto 0 0;padding:20px 16px max(16px,env(safe-area-inset-bottom));background:rgba(22,24,18,.94);max-height:54%;overflow:auto}
 #end h1{margin:0 0 4px;font-size:30px;line-height:1.05}
 #end p{margin:0 0 8px;max-width:60ch}

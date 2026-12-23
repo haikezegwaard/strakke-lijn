@@ -1,6 +1,7 @@
 /** Beeld vanaf de oever in WebGL2. Leest de simulatie, verandert er niets aan. */
 import type { Game } from '../sim/game.ts';
 import { clamp } from '../sim/rng.ts';
+import { Scaler } from './scaler.ts';
 import * as S from './shaders.ts';
 import { pike, reeds, type Mesh } from './mesh.ts';
 import { AXIS, CRANK, plug, reel, shad, spinner, spoon } from './props.ts';
@@ -41,15 +42,13 @@ export class View {
   private gl: WebGL2RenderingContext;
   private cv: HTMLCanvasElement;
   private env: WebGLTexture; private fbo: WebGLFramebuffer; private tile = 0;
-  private pEnv: Prog; private pWater: Prog; private pReed: Prog; private pTube: Prog; private pLine: Prog; private pFish: Prog; private pDrop: Prog; private pProp: Prog; private pUw: Prog;
+  private pEnv: Prog; private pWater: Prog; private pReed: Prog; private pTube: Prog; private pLine: Prog; private pFish: Prog; private pDrop: Prog; private pProp: Prog; private pUw: Prog; private pBlur: Prog;
   private lures: Record<Lure['id'], { vao: WebGLVertexArrayObject; n: number }>; private reel: { vao: WebGLVertexArrayObject; n: number };
   /** Molenstand: slinger, rotor en spoel in radialen. */
-  private crank = 0; private rotor = 0; private spool = 0; private lureSpin = 0; private hang = 0;
+  private crank = 0; private rotor = 0; private spool = 0; private lureSpin = 0;
   /** Waar de lijn aan vastzit: oog van het kunstaas. */
   private eye: V3 = [0, 0, 0];
-  /** Zet op true zolang de speler de worp oplaadt. */
-  charging = false;
-  /** Plek van het onderwaterbeeld in CSS-pixels vanaf linksboven, of null. */
+  /** Plek van het venster (onderwater, of het gekozen aas van dichtbij) in CSS-pixels vanaf linksboven, of null. */
   inset: { x: number; y: number; w: number; h: number } | null = null;
   private empty: WebGLVertexArrayObject;
   private reed: { vao: WebGLVertexArrayObject; n: number }; private fish: { vao: WebGLVertexArrayObject; n: number };
@@ -58,17 +57,19 @@ export class View {
   private drops: { p: V3; v: V3; life: number }[] = [];
   private yaw = 0; private fov = 56; private aim = 0; private heading = Math.PI / 2;
   private lat = 0; private latV = 0; private swim = 0; private swirl = 0; private bend = 0; private trophy = 0; private uwShift = 0.34; private uwYaw = Math.PI; private lift = 0;
-  private scale: number; private slow = 0; private frames = 0;
+  private scaler: Scaler;
+  /** Slinger: plek en snelheid van het hangende aas. */
+  private bob: V3 = [0, 0, 0]; private bobV: V3 = [0, 0, 0]; private bobSet = false;
 
   constructor(cv: HTMLCanvasElement) {
     this.cv = cv;
     const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('Dit toestel heeft geen WebGL2');
-    this.gl = gl; this.scale = Math.min(devicePixelRatio || 1, 2);
+    this.gl = gl; this.scaler = new Scaler(Math.min(devicePixelRatio || 1, 2));
     this.pEnv = new Prog(gl, S.QUAD_VS, S.ENV_FS); this.pWater = new Prog(gl, S.QUAD_VS, S.WATER_FS);
     this.pReed = new Prog(gl, S.REED_VS, S.REED_FS); this.pTube = new Prog(gl, S.TUBE_VS, S.TUBE_FS);
     this.pLine = new Prog(gl, S.LINE_VS, S.LINE_FS); this.pFish = new Prog(gl, S.FISH_VS, S.FISH_FS); this.pDrop = new Prog(gl, S.DROP_VS, S.DROP_FS);
-    this.pUw = new Prog(gl, S.QUAD_VS, S.UW_FS); this.pProp = new Prog(gl, S.PROP_VS, S.PROP_FS);
+    this.pBlur = new Prog(gl, S.QUAD_VS, S.BLUR_FS); this.pUw = new Prog(gl, S.QUAD_VS, S.UW_FS); this.pProp = new Prog(gl, S.PROP_VS, S.PROP_FS);
     this.empty = gl.createVertexArray()!;
     this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()) }; this.reel = this.upload(reel());
     this.reed = this.upload(reeds()); this.fish = this.upload(pike());
@@ -138,19 +139,12 @@ export class View {
       this.drops.push({ p: [this.lat + Math.cos(a) * 0.18 * size, 0.02, z + Math.sin(a) * 0.18 * size], v: [Math.cos(a) * (0.4 + 1.3 * s) * size, (1.2 + 3 * Math.random()) * Math.sqrt(size), Math.sin(a) * (0.4 + 1.3 * s) * size], life: 0.6 + 0.7 * Math.random() });
     }
   }
-  reset() { this.lat = 0; this.latV = 0; this.trophy = 0; this.uwShift = 0.34; this.aim = 0; this.drops = []; this.ringData.fill(0); this.hang = 0; }
-
-  /** Past de resolutie aan het toestel aan. */
-  private adapt(dt: number) {
-    if (++this.frames < 40) return;
-    this.slow += ((dt > 0.024 ? 1 : dt < 0.0185 ? -0.35 : 0) - this.slow) * 0.03;
-    if (this.slow > 0.45 && this.scale > 0.8) { this.scale *= 0.86; this.slow = 0; }
-  }
+  reset() { this.lat = 0; this.latV = 0; this.trophy = 0; this.uwShift = 0.34; this.aim = 0; this.drops = []; this.ringData.fill(0); this.bobSet = false; }
 
   draw(g: Game, time: number, dt: number) {
     const gl = this.gl, cw = this.cv.clientWidth, ch = this.cv.clientHeight;
-    this.adapt(dt);
-    const W = Math.max(1, Math.round(cw * this.scale)), H = Math.max(1, Math.round(ch * this.scale));
+    this.scaler.frame(dt); const sc = this.scaler.scale;
+    const W = Math.max(1, Math.round(cw * sc)), H = Math.max(1, Math.round(ch * sc));
     if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
 
     // Zijwaartse beweging hoort alleen bij het beeld: de simulatie rekent in afstand en diepte
@@ -220,7 +214,7 @@ export class View {
       cam(this.pDrop); this.pDrop.set('ph', H * 0.5); gl.depthMask(false); gl.bindVertexArray(this.drop.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.drop.buf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STREAM_DRAW); gl.drawArrays(gl.POINTS, 0, this.drops.length); gl.depthMask(true);
       this.drops = this.drops.filter(d => d.life > 0 && d.p[1] > -0.02);
     }
-    if (this.inset) this.underwater(g, time, this.inset, W / cw, H);
+    if (this.inset) { if (g.phase === 'klaar') this.closeUp(g, time, this.inset, W / cw, H); else this.underwater(g, time, this.inset, W / cw, H); }
     gl.bindVertexArray(null);
   }
 
@@ -260,10 +254,15 @@ export class View {
     const tip = eyes[eyes.length - 1], gone = g.phase === 'einde', b0 = g.bait, half = b0.cm * 0.0052;
     let lp: V3, lz: V3, water = 0, big = 1;
     if (!out) {
-      // Vóór de worp hou je het aas vlak voor je; bij het opladen zwaait het naar de top
-      this.hang += ((this.charging ? 1 : 0) - this.hang) * Math.min(1, 7 * dt);
-      const near = add(add(add(E, F, 0.42), R, -0.055 + 0.004 * Math.sin(time * 1.3)), U, 0.062), top: V3 = [tip[0], tip[1] - 0.45, tip[2] + 0.03];
-      lp = add(near, add(top, near, -1), this.hang); lz = norm([0.05 * Math.sin(time * 1.3), 1, 0.03]);
+      // Het aas is een slinger aan de hengeltop: zwaartekracht trekt, de lijn houdt de lengte vast
+      const len0 = 0.62;
+      if (!this.bobSet) { this.bob = [tip[0], tip[1] - len0, tip[2]]; this.bobV = [0.12, 0, 0.05]; this.bobSet = true; }
+      for (let i = 0, h = dt / 6; i < 6; i++) {
+        this.bobV = add([this.bobV[0] * (1 - 0.7 * h), this.bobV[1] * (1 - 0.7 * h), this.bobV[2] * (1 - 0.7 * h)], [0.05 * Math.sin(time * 0.7), -9.81, 0.03 * Math.sin(time * 1.1)], h);
+        const free = add(this.bob, this.bobV, h), d = add(free, tip, -1), r = Math.hypot(...d);
+        const held = r > len0 ? add(tip, norm(d), len0) : free, v = add(held, this.bob, -1); this.bobV = [v[0] / h, v[1] / h, v[2] / h]; this.bob = held;
+      }
+      lz = norm(add(tip, this.bob, -1)); lp = add(this.bob, lz, -half);
     } else if (mouth) { lz = norm(add(tip, mouth, -1)); lp = add(mouth, lz, half * 0.4); water = 1; }
     else {
       const t = norm(add(tip, end, -1)), u = clamp(-g.lure.vx, 0, 1); lp = end; water = 1; big = clamp(obj.x / 9, 1, 2.2);
@@ -275,15 +274,29 @@ export class View {
     if (out && !gone) {
       const sag = g.phase === 'vlucht' ? 0.9 : 1.1 * Math.pow(clamp(1 - g.tension / 5, 0, 1), 1.5) * clamp(obj.x / 18, 0.05, 1);
       for (let i = 1; i <= 36; i++) { const t = i / 36, q = add(tip, add(end, tip, -1), t); q[1] -= sag * 4 * t * (1 - t) * 0.5; if (q[1] < 0 && obj.y > 0) q[1] *= 0.75; path.push(q); }
-    } else if (!gone) for (let i = 1; i <= 16; i++) { const t = i / 16, c = add(tip, add(end, tip, -1), t); c[1] -= 0.1 * (1 - this.hang) * 4 * t * (1 - t); path.push(c); }
+    } else if (!gone) for (let i = 1; i <= 16; i++) { path.push(add(tip, add(end, tip, -1), i / 16)); }
     else path.push([tip[0] + 0.02 * Math.sin(time * 1.4), tip[1] - 0.3, tip[2] - 0.05]);
     const lv: number[] = [];
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1], c = path[i], e = add(c, add(c, a, -1)); // elk uiteinde kent zijn richting
       const A0 = [...a, ...c, -1, 0], A1 = [...a, ...c, 1, 0], C0 = [...c, ...e, -1, 0], C1 = [...c, ...e, 1, 0]; lv.push(...A0, ...A1, ...C0, ...A1, ...C1, ...C0);
     }
-    cam(this.pLine); this.pLine.set('px', (2 * (devicePixelRatio > 1 ? 1.3 : 1)) / W, (2 * (devicePixelRatio > 1 ? 1.3 : 1)) / H); this.pLine.set('strain', clamp(g.tension / g.strength, 0, 1));
+    cam(this.pLine); const lw = 1 + 0.6 * this.scaler.scale; this.pLine.set('px', lw / W, lw / H); this.pLine.set('strain', clamp(g.tension / g.strength, 0, 1));
     gl.depthMask(false); gl.bindVertexArray(this.line.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.line.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lv), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, lv.length / 8); gl.depthMask(true);
+  }
+
+  /** Het gekozen aas van dichtbij, hangend aan de lijn, met de plas onscherp erachter. */
+  private closeUp(g: Game, time: number, r: { x: number; y: number; w: number; h: number }, k: number, H: number) {
+    const gl = this.gl, x = Math.round(r.x * k), y = Math.round(H - (r.y + r.h) * k), w = Math.round(r.w * k), h = Math.round(r.h * k);
+    const E: V3 = [0, 1.75, 0], F: V3 = [0, 0, 1], R: V3 = [1, 0, 0], U: V3 = [0, 1, 0], ky = 1 / Math.tan(0.2), kx = (ky * h) / w;
+    const cam = (p: Prog) => { gl.useProgram(p.p); p.set('E', ...E); p.set('R', ...R); p.set('U', ...U); p.set('F', ...F); p.set('K', kx, ky); p.set('T', time); };
+    gl.viewport(x, y, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(this.pBlur.p); this.pBlur.sampler('env', 0); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+    const sway = 0.03 * Math.sin(time * 1.6), z: V3 = norm([sway, 1, 0]), top: V3 = [0, 1.75 + 0.2, 0.42], size = g.bait.cm * 0.0052;
+    const eye = this.placeLure(g, cam, add(top, z, -(0.2 - (size - 0.045) * 0.4 + 0.004)), z, 1, 0, 0), a = eye, b = add(eye, z, 0.3), lv: number[] = [];
+    for (const [p, m] of [[a, -1], [a, 1], [b, -1], [a, 1], [b, 1], [b, -1]] as [V3, number][]) lv.push(...p, ...add(p, z, 0.1), m, 0);
+    cam(this.pLine); this.pLine.set('px', 2.2 / w, 2.2 / h); this.pLine.set('strain', 0); gl.bindVertexArray(this.line.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.line.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lv), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disable(gl.SCISSOR_TEST);
   }
 
   /** Tweede camera: op aasdiepte, een halve meter opzij. */

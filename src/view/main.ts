@@ -54,7 +54,7 @@ for (const l of LURES) {
   $('lures').append(b);
 }
 let under = true;
-$('uw').addEventListener('click', () => { under = !under; $('uw').setAttribute('aria-pressed', String(under)); $('uw').textContent = under ? '' : 'Onder water'; });
+$('uw').addEventListener('click', () => { if (game.phase === 'klaar') return; under = !under; $('uw').setAttribute('aria-pressed', String(under));  });
 function showLures() { for (const l of LURES) $(`aas-${l.id}`).setAttribute('aria-pressed', String(l === bait)); }
 showLures();
 function showDrag() {
@@ -123,10 +123,10 @@ function frame(ms: number) {
   wasY = game.pos.y;
   lineSounds(game.phase === 'dril' ? game.slip : 0, game.winding, dt);
 
-  const sees = game.phase === 'binnenvissen' || game.phase === 'aanbeet', uw = $('uw'); uw.hidden = !sees;
-  const box = sees && under ? uw.getBoundingClientRect() : null;
+  const sees = game.phase === 'binnenvissen' || game.phase === 'aanbeet', uw = $('uw'), pick = game.phase === 'klaar' && !charging; uw.hidden = !sees && !pick;
+  uw.classList.toggle('pick', pick); const lbl = pick || under ? '' : 'Onder water'; if (uw.textContent !== lbl) uw.textContent = lbl;
+  const box = pick || (sees && under) ? uw.getBoundingClientRect() : null;
   view!.inset = box && box.width ? { x: box.left, y: box.top, w: box.width, h: box.height } : null;
-  view!.charging = charging;
   view!.draw(game, clock, dt);
 
   const ready = game.phase === 'klaar';

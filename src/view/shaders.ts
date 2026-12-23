@@ -156,10 +156,10 @@ void main(){
     rf=min(rf,vec3(2.6));
     // Onder water: absorptie en bodem
     vec3 q=refract(d,nn,.752); float depth=bed(p.z), path=depth/max(-q.y,.2); vec2 b=p.xz+q.xz*path;
-    float g1=fbm(b*3.,4), g2=vn(b*22.); vec3 bot=mix(vec3(.075,.058,.034),vec3(.21,.165,.10),g1*.8+g2*.3);
+    vec3 ab=exp(-path*vec3(1.05,.72,1.25)); vec3 bot=vec3(0.); if(ab.g>.012){ float g1=fbm(b*3.,4), g2=vn(b*22.); bot=mix(vec3(.075,.058,.034),vec3(.21,.165,.10),g1*.8+g2*.3);
     bot=mix(bot,vec3(.05,.07,.022),smoothstep(.52,.7,fbm(b*1.3+5.,4)));
-    float ca=pow(1.-abs(texture(noi,b*.35+T*.03).b-texture(noi,b*.31-T*.026+.5).b),7.); bot*=.62+.38*ca;
-    vec3 ab=exp(-path*vec3(1.05,.72,1.25)); vec3 body=vec3(.030,.040,.020)+vec3(.02,.016,.005)*nn.x;
+    float ca=pow(1.-abs(texture(noi,b*.35+T*.03).b-texture(noi,b*.31-T*.026+.5).b),7.); bot*=.62+.38*ca; }
+    vec3 body=vec3(.030,.040,.020)+vec3(.02,.016,.005)*nn.x;
     vec3 un=bot*ab+body*(1.-ab);
     c=mix(un,rf,fr);
     // Zonneglinstering op fijne golfjes
@@ -169,7 +169,7 @@ void main(){
     vec4 pd=pads(p.xz); if(pd.a>0.){ float hl=pow(max(dot(reflect(d,normalize(vec3(sl.x*.3,1.,sl.y*.3))),SUN),0.),18.);
       vec3 k=pd.rgb*(vec3(.75,.7,.62)+SUNC*.6)+vec3(.75,.55,.36)*(hl*.6+.10+.32*pow(1.-max(-d.y,0.),6.)); c=mix(c,k,pd.a*.96); }
     // Eigen oever: modder en nat gras
-    float sh=p.z-.9-.22*vn(vec2(p.x*2.2,1.))-.1*vn(vec2(p.x*9.,4.)); if(sh<0.12){ float gg=fbm(p.xz*vec2(14.,5.),5);
+    float sh=p.z>1.4?1.:p.z-.9-.22*vn(vec2(p.x*2.2,1.))-.1*vn(vec2(p.x*9.,4.)); if(sh<0.12){ float gg=fbm(p.xz*vec2(14.,5.),5);
       vec3 mud=mix(vec3(.035,.027,.016),vec3(.12,.10,.045),gg); c=mix(mud,c,smoothstep(-.02,.12,sh)); }
     vec3 hz=envAt(az,.012,4.); c=mix(c,hz*.62,.30*smoothstep(12.,47.,p.z));
   }
@@ -177,6 +177,11 @@ void main(){
   vec2 v=uv-.5; c*=1.-.55*dot(v,v);
   o=vec4(finish(c)+(h21(gl_FragCoord.xy+fract(T)*91.)-.5)*.022,1.);
 }`;
+
+/** Onscherpe achtergrond voor het aas van dichtbij. */
+export const BLUR_FS = `${HEAD}${COMMON}${ENVMAP}
+in vec2 uv; out vec4 o; uniform sampler2D env;
+void main(){ float s=uv.y*.30-.02; vec3 q=textureLod(env,envUv(.12+(uv.x-.5)*.5,abs(s)),6.).rgb; q*=q*4.; if(s<0.) q*=.7; vec2 v=uv-.5; q*=.62*(1.-.8*dot(v,v)); o=vec4(finish(q),1.); }`;
 
 /** Onderwaterbeeld: camera opzij van het kunstaas. */
 export const UW_FS = `${HEAD}${COMMON}${UWFOG}
