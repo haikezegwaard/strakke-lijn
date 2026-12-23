@@ -1,0 +1,23 @@
+/** Kunstaas. Snelheden in m/s, lengte in cm. Startwaarden, nog niet geijkt. */
+export interface Lure {
+  id: 'spinner' | 'lepel' | 'plug' | 'shad';
+  name: string; hint: string; cm: number;
+  /** Zinksnelheid bij stilstand; negatief = drijft op. */
+  sink: number;
+  /** Hoeveel het inhalen hem optilt, per m/s. */
+  lift: number;
+  /** Duiklip: trekt hem omlaag tot maximaal deze diepte. */
+  dive: number; maxDepth: number;
+  /** Werpgewicht: hoe ver hij vliegt ten opzichte van de spinner. */
+  cast: number;
+  /** Aantrekkingskracht door flitsen bij tempowisseling en door bewegen tijdens het zakken. */
+  flash: number; flutter: number;
+}
+export const LURES: Lure[] = [
+  { id: 'spinner', name: 'Spinner', hint: 'Draait en flitst. Haal rustig in en stop af en toe kort.', cm: 7, sink: 0.42, lift: 0.38, dive: 0, maxDepth: 9, cast: 1, flash: 1, flutter: 0.15 },
+  { id: 'lepel', name: 'Lepel', hint: 'Werpt het verst. Laat hem tussendoor zakken: dan schommelt hij.', cm: 9, sink: 0.62, lift: 0.5, dive: 0, maxDepth: 9, cast: 1.06, flash: 0.75, flutter: 0.65 },
+  { id: 'plug', name: 'Plug', hint: 'Drijft, en duikt als je inhaalt. Blijft boven de planten.', cm: 11, sink: -0.2, lift: 0, dive: 1.5, maxDepth: 1.7, cast: 0.94, flash: 1.1, flutter: 0 },
+  { id: 'shad', name: 'Shad', hint: 'Zinkt snel. Vis hem met tikjes langs de bodem, voor de grote.', cm: 13, sink: 0.85, lift: 0.55, dive: 0, maxDepth: 9, cast: 1.03, flash: 0.6, flutter: 0.6 },
+];
+/** Een snoek kiest het liefst een prooi van zo'n 13% van zijn eigen lengte. */
+export const sizeFit = (lureCm: number, fishCm: number) => Math.max(0.6, 1 - 0.55 * Math.abs(lureCm / (fishCm * 0.13) - 1));

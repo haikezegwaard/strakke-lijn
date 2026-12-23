@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>Strakke Lijn drilproef</title>
-<meta name="claude:search" content="Speelbaar prototype van een realistische visgame in 3D. Je staat aan de oever van een polderplas bij laag zonlicht, werpt een spinner, verleidt een snoek en drilt hem met hengel, molen en slip. Schermvullend water met spiegeling, riet en een buigende hengel, met grote knoppen voor de telefoon. Visgame, fishing simulator, snoekvissen.">
+<meta name="claude:search" content="Speelbaar prototype van een realistische visgame in 3D. Je staat aan de oever van een polderplas bij laag zonlicht, kiest kunstaas, werpt, verleidt een snoek en drilt hem met hengel, molen en slip. Schermvullend water met spiegeling, riet en een buigende hengel, met grote knoppen voor de telefoon. Visgame, fishing simulator, snoekvissen.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--ink:#fbf6ea;--glass:rgba(24,27,20,.46);--hot:#ff8a3c}
@@ -13,7 +13,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 body:has(#end:not([hidden])) #ctl{visibility:hidden}
 #top{position:fixed;inset:12px 16px auto;display:flex;justify-content:space-between;font-weight:600;text-shadow:0 1px 5px #000a;pointer-events:none}
 #ctl{position:fixed;inset:auto 0 0;padding:0 max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom))}
-#say{min-height:30px;margin-bottom:8px;text-align:center;font-size:19px;font-weight:600;text-shadow:0 1px 6px #000c;pointer-events:none}
+#say{min-height:30px;text-wrap:balance;line-height:1.25;margin-bottom:8px;text-align:center;font-size:19px;font-weight:600;text-shadow:0 1px 6px #000c;pointer-events:none}
 #meter{height:5px;border-radius:3px;background:#0007;position:relative;overflow:hidden}
 #fill{position:absolute;inset:0;transform-origin:left;transform:scaleX(0)}
 #mark{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
@@ -21,10 +21,13 @@ body:has(#end:not([hidden])) #ctl{visibility:hidden}
 .row b{white-space:nowrap}
 input[type=range]{flex:1;height:44px;margin:0;accent-color:var(--hot);touch-action:none}
 .btns{display:flex;gap:12px}
+#lures{gap:8px;margin:8px 0}#lures button{min-height:46px;font-size:15px;border-radius:12px}#lures button[aria-pressed=true]{background:var(--ink);color:#1d1f17}
 button{flex:1;min-height:64px;border:1px solid rgba(251,246,234,.32);border-radius:16px;font:600 18px/1.1 "Barlow",system-ui,sans-serif;color:var(--ink);background:var(--glass);touch-action:none;-webkit-tap-highlight-color:transparent}
 button.on{background:rgba(251,246,234,.34)}
 #again{min-height:52px;width:100%;background:var(--hot);border:0;color:#241104}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#uw{position:fixed;top:44px;left:16px;width:min(46vw,280px);height:min(34.5vw,210px);min-height:0;border:2px solid rgba(251,246,234,.75);border-radius:0;background:none}
+#uw[aria-pressed=false]{width:92px;height:44px;min-height:44px;border-radius:12px;background:var(--glass);font-size:14px}
 #end{position:fixed;inset:auto 0 0;padding:20px 16px max(16px,env(safe-area-inset-bottom));background:rgba(22,24,18,.94);max-height:54%;overflow:auto}
 #end h1{margin:0 0 4px;font-size:30px;line-height:1.05}
 #end p{margin:0 0 8px;max-width:60ch}
@@ -38,10 +41,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 </style></head><body>
 <canvas id="view" aria-label="Uitzicht vanaf de oever over een polderplas, met hengel en lijn"></canvas>
 <div id="top"><span id="dist"></span><span id="state"></span></div>
+<button id="uw" aria-label="Onderwaterbeeld verbergen of tonen" aria-pressed="true" hidden></button>
 <div id="ctl">
   <div id="say" role="status"></div>
   <div id="meter" aria-hidden="true"><div id="fill"></div><div id="mark"></div></div>
-  <div class="row"><label for="drag">Slip</label><input id="drag" type="range" min="3" max="55" step="1" value="11"><b id="dragv"></b></div>
+  <div id="lures" class="btns" role="group" aria-label="Kunstaas kiezen"></div>
+  <div class="row" id="sliprow"><label for="drag">Slip</label><input id="drag" type="range" min="3" max="55" step="1" value="11"><b id="dragv"></b></div>
   <div class="btns"><button id="rod">Hengel op</button><button id="reel">Werpen</button></div>
 </div>
 <section id="end" hidden><h1 id="head"></h1><p id="tip"></p><p id="facts"></p><ul id="log"></ul><button id="again">Opnieuw werpen</button></section>

@@ -1,5 +1,6 @@
 /** Eén oever, één spinhengel, één snoek. Zijaanzicht: x = afstand tot de oever, y = diepte. */
 import { Rng, clamp } from './rng.ts';
+import { LURES, sizeFit, type Lure } from './lures.ts';
 import { SPINNING, dragForce, rodBend, tensionFor, type Tackle } from './tackle.ts';
 import { burstForce, chooseMove, spawnPike, waterDrag, type Move, type Pike } from './pike.ts';
 
@@ -32,6 +33,10 @@ export class Game {
   time = 0;
   phaseTime = 0;
 
+  /** Gekozen kunstaas; te wisselen zolang je nog niet geworpen hebt. */
+  bait: Lure;
+  /** Hoe snel de molen nu lijn opspoelt (m/s). */
+  winding = 0;
   lure = { x: 0, y: 0, vx: 0, vy: 0 };
   pos = { x: 0, y: 0, vx: 0, vy: 0 };
   facing = -1;
@@ -56,7 +61,8 @@ export class Game {
   private boredom = 0;
   private home: number;
 
-  constructor(seed: number, tackle: Tackle = SPINNING) {
+  constructor(seed: number, bait: Lure = LURES[0], tackle: Tackle = SPINNING) {
+    this.bait = bait;
     this.tackle = tackle;
     this.rng = new Rng(seed);
     this.fish = spawnPike(this.rng);
@@ -71,7 +77,7 @@ export class Game {
 
   cast(power: number) {
     if (this.phase !== 'klaar') return;
-    const v = 7 + 13.5 * clamp(power, 0, 1);
+    const v = (7 + 13.5 * clamp(power, 0, 1)) * this.bait.cast;
     this.lure = { x: 1, y: -2.4, vx: v * 0.8, vy: -v * 0.6 };
     this.setPhase('vlucht');
   }
@@ -79,8 +85,8 @@ export class Game {
   private setPhase(p: Phase) { this.phase = p; this.phaseTime = 0; }
 
   step(input: Input, dt = DT) {
-    if (this.phase === 'einde' || this.phase === 'klaar') return;
-    this.time += dt; this.phaseTime += dt;
+    if (this.phase === 'einde' || this.phase === 'klaar') { this.winding = 0; return; }
+    this.time += dt; this.phaseTime += dt; this.winding = 0;
     const target = input.rodUp ? 1 : 0.25;
     this.rod += clamp(target - this.rod, -3 * dt, (this.phase === 'dril' ? 1.6 : 4.5) * dt);
     if (this.phase === 'vlucht') this.fly(dt);
@@ -109,27 +115,30 @@ export class Game {
   }
 
   private retrieve(input: Input, dt: number) {
-    const l = this.lure, f = this.fish;
+    const l = this.lure, f = this.fish, b = this.bait;
     const v = input.reel ? this.tackle.lureSpeed : 0;
     const lift = input.rodUp ? 0.35 : 0;
     l.vx += (-v - l.vx) * Math.min(1, 7 * dt);
-    const sink = 0.42 - 0.38 * Math.abs(l.vx) - lift;
+    const u = Math.abs(l.vx), sink = b.sink - b.lift * u + b.dive * u * (1 - l.y / b.maxDepth) - lift;
+    l.vy += (sink - l.vy) * Math.min(1, 6 * dt);
+    this.winding = v;
     l.x += l.vx * dt;
-    l.y = clamp(l.y + sink * dt, 0.05, bottom(Math.max(l.x, 0)) - 0.08);
+    l.y = clamp(l.y + l.vy * dt, 0.05, bottom(Math.max(l.x, 0)) - 0.08);
     this.lineOut = this.distance(l);
     this.tension = 0.6 + 1.6 * Math.abs(l.vx);
 
     // Afwisseling in tempo (stop-and-go) valt op; steeds hetzelfde tempo veel minder.
     const speed = Math.abs(l.vx);
     this.speedAvg += (speed - this.speedAvg) * Math.min(1, dt / 1.4);
-    const change = clamp(Math.abs(speed - this.speedAvg) * 2.2, 0, 1);
+    const falling = speed < 0.4 && l.vy > 0.2 && l.y < bottom(l.x) - 0.12;
+    const change = clamp(Math.abs(speed - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
     const dx = l.x - this.pos.x, dy = l.y - this.pos.y, d = Math.hypot(dx, dy);
     const seen = clamp((6.5 - d) / 4, 0, 1);
     const alive = speed > 0.15 || l.y < bottom(l.x) - 0.3 ? 1 : 0;
     const height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
 
     if (this.mood !== 'weigert') {
-      const gain = seen * alive * height * f.hunger * (0.2 + 1.1 * change);
+      const gain = seen * alive * height * f.hunger * sizeFit(b.cm, f.length) * (0.2 + 1.1 * change);
       this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f.wariness * (seen > 0 ? 1 : 0)) * dt, -0.5, 1.2);
     }
     if (seen > 0.3 && this.mood === 'rust' && this.interest > 0.02) this.mood = 'merkt';
@@ -202,7 +211,8 @@ export class Game {
     const threshold = this.slip > 0.02 ? setting : setting * 1.15;
     if (T > threshold || this.slip > 0) this.slip = clamp(this.slip + ((T - setting) / 0.25) * dt, 0, 12);
     this.lineOut += this.slip * dt;
-    if (input.reel) this.lineOut -= t.reelSpeed * clamp(1 - T / t.reelStallN, 0, 1) * dt;
+    if (input.reel) this.winding = t.reelSpeed * clamp(1 - T / t.reelStallN, 0, 1);
+    this.lineOut -= this.winding * dt;
     this.lineOut = Math.max(this.lineOut, 0.5);
 
     // 3. Waterplanten: remmen, dempen de trekkracht en slijten de lijn.
@@ -258,15 +268,16 @@ export class Game {
 
   private finish(cause: Cause) {
     const share = Math.round((this.peakDrag / this.tackle.breakN) * 100);
+    const aas = this.bait.name.toLowerCase();
     const tips: Record<Cause, string> = {
       'geland': 'Goed gedaan: druk houden als hij rust, lijn geven als hij sprint.',
       'lijnbreuk': `De lijn brak op ${kg(this.peakN)} kg. Je slip stond op ${share}% van de breeksterkte. ${share > 45 ? 'Zet hem lichter, dan geeft de molen lijn vóór de knoop breekt.' : 'Houd de hengel omhoog: die vangt de klappen op.'}`,
       'slap': 'De lijn hing slap en hij schudde de haak eruit. Blijf inhalen als hij naar je toe zwemt.',
       'uitgescheurd': this.jumps > 0 ? 'De haak scheurde uit. Zet minder druk en laat de hengel zakken als hij springt.' : 'De haak scheurde uit door te veel druk. Zet de slip iets lichter.',
       'plant': 'Hij trok je lijn door de waterplanten en die sleet door. Keer hem met iets meer slip vóór hij de planten haalt.',
-      'te-laat': 'Hij had je spinner en spuugde hem weer uit. Haal de hengel op zodra je de tik ziet.',
-      'geen-interesse': 'Hij heeft je spinner niet goed gezien. Werp voorbij de waterplanten en vis er dieper langs.',
-      'geweigerd': 'Hij volgde wel, maar vertrouwde het niet. Stop af en toe kort en haal dan weer in.',
+      'te-laat': `Hij had je ${aas} en spuugde hem weer uit. Haal de hengel op zodra je de tik ziet.`,
+      'geen-interesse': `Hij heeft je ${aas} niet goed gezien. Werp voorbij de waterplanten en vis er dichter langs, of kies ander kunstaas.`,
+      'geweigerd': `Hij volgde je ${aas}, maar vertrouwde het niet. Wissel meer van tempo of kies een ander formaat.`,
     };
     this.result = {
       cause, length: this.fish.length, mass: this.fish.mass,

@@ -1,5 +1,6 @@
 import { DT, Game, kg, type Cause } from '../sim/game.ts';
 import { clamp } from '../sim/rng.ts';
+import { LURES } from '../sim/lures.ts';
 import { View } from './view.ts';
 import { lineSounds, splash, wake } from './sound.ts';
 
@@ -16,7 +17,8 @@ interface Hot { snapshot?(f: () => unknown): void; ready?(f: (d: { log?: Entry[]
 const hot = (globalThis as unknown as { claude?: { hot?: Hot } }).claude?.hot;
 
 let log: Entry[] = [];
-let game = new Game(seed());
+let bait = LURES[0];
+let game = new Game(seed(), bait);
 const held = { reel: false, rod: false };
 let charge = 0, charging = false, acc = 0, last = 0, clock = 0, wasPhase = game.phase, wasY = 1;
 
@@ -46,23 +48,32 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (KEYS[e.key]) press(KEYS[e.key], false); });
 addEventListener('blur', () => { held.reel = held.rod = charging = false; reel.classList.remove('on'); rod.classList.remove('on'); });
 drag.addEventListener('input', showDrag);
+for (const l of LURES) {
+  const b = document.createElement('button'); b.textContent = l.name; b.id = `aas-${l.id}`;
+  b.addEventListener('click', () => { bait = game.bait = l; showLures(); });
+  $('lures').append(b);
+}
+let under = true;
+$('uw').addEventListener('click', () => { under = !under; $('uw').setAttribute('aria-pressed', String(under)); $('uw').textContent = under ? '' : 'Onder water'; });
+function showLures() { for (const l of LURES) $(`aas-${l.id}`).setAttribute('aria-pressed', String(l === bait)); }
+showLures();
 function showDrag() {
   $('dragv').textContent = `${kg(drag.valueAsNumber)} kg`;
   $('mark').style.left = `calc(${(drag.valueAsNumber / game.tackle.breakN) * 100}% - 1px)`;
 }
 $('again').addEventListener('click', () => {
-  game = new Game(seed()); wasPhase = game.phase; charge = 0; view?.reset();
+  game = new Game(seed(), bait); wasPhase = game.phase; charge = 0; view?.reset();
   $('end').hidden = true; held.reel = held.rod = false;
 });
 
 function say(): string {
   const g = game;
-  if (g.phase === 'klaar') return charging ? 'Loslaten om te werpen' : 'Houd Werpen vast en laat los';
+  if (g.phase === 'klaar') return charging ? 'Loslaten om te werpen' : bait.hint;
   if (g.phase === 'binnenvissen') {
     if (g.mood === 'merkt') return 'Er beweegt iets bij de planten';
-    if (g.mood === 'volgt') return 'Hij volgt je spinner';
+    if (g.mood === 'volgt') return `Hij volgt je ${bait.name.toLowerCase()}`;
     if (g.mood === 'weigert') return 'Hij vertrouwt het niet';
-    return g.phaseTime < 5 ? 'Haal in en stop af en toe kort' : '';
+    return g.phaseTime < 5 ? 'Haal in en stop af en toe kort' : bait.id === 'shad' && g.lure.y > 2.4 ? 'Je voelt de bodem' : '';
   }
   if (g.phase === 'aanbeet') return 'Beet! Hengel op!';
   if (g.phase === 'dril') {
@@ -110,8 +121,12 @@ function frame(ms: number) {
   }
   if ((wasY < 0) !== (game.pos.y < 0)) { view?.splash(game.pos.x, 1.2); splash(0.8); }
   wasY = game.pos.y;
-  lineSounds(game.phase === 'dril' ? game.slip : 0, held.reel && game.phase !== 'einde', dt);
+  lineSounds(game.phase === 'dril' ? game.slip : 0, game.winding, dt);
 
+  const sees = game.phase === 'binnenvissen' || game.phase === 'aanbeet', uw = $('uw'); uw.hidden = !sees;
+  const box = sees && under ? uw.getBoundingClientRect() : null;
+  view!.inset = box && box.width ? { x: box.left, y: box.top, w: box.width, h: box.height } : null;
+  view!.charging = charging;
   view!.draw(game, clock, dt);
 
   const ready = game.phase === 'klaar';
@@ -119,7 +134,7 @@ function frame(ms: number) {
   const strain = ready ? charge : game.phase === 'einde' ? 0 : game.tension / game.strength;
   const fill = $('fill'); fill.style.transform = `scaleX(${clamp(strain, 0, 1)})`;
   fill.style.background = ready ? '#f4d36b' : strain > 0.75 ? '#e5432d' : strain > 0.5 ? '#ff7a2f' : '#7fc29b';
-  $('mark').hidden = ready;
+  $('mark').hidden = ready; $('lures').hidden = !ready || charging; $('sliprow').hidden = ready;
   const at = game.phase === 'dril' || game.phase === 'aanbeet' ? game.pos : game.lure;
   $('dist').textContent = ready || game.phase === 'einde' ? '' : `${Math.round(at.x)} m`;
   $('state').textContent = game.phase === 'dril' ? `${kg(game.tension)} kg op de lijn` : '';

@@ -29,4 +29,5 @@ Materiaal- en gewichtswaarden zijn startwaarden en nog niet geijkt aan echt mate
 | --- | --- | --- |
 | Werpen, inhalen | rechterknop vasthouden | spatie |
 | Hengel op, aanslaan | linkerknop vasthouden | pijl omhoog |
+| Kunstaas kiezen | knoppen vóór de worp | tab en enter |
 | Slip | schuif | pijl links en rechts |

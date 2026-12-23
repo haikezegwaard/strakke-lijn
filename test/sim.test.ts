@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brute, good, lazy, play, type Bot } from './bots.ts';
 import { dragForce, tensionFor, SPINNING } from '../src/sim/tackle.ts';
+import { Game } from '../src/sim/game.ts';
+import { LURES } from '../src/sim/lures.ts';
 import { pikeMass } from '../src/sim/pike.ts';
 
 const SEEDS = Array.from({ length: 120 }, (_, i) => i + 1);
@@ -38,4 +40,23 @@ test('materiaal: rechte hengel is stijver, lege spoel remt harder, spanning loop
 });
 test('gewicht van een snoek is geloofwaardig', () => {
   assert.ok(pikeMass(80) > 2.8 && pikeMass(80) < 4.5);
+});
+
+test('elk kunstaas vangt vis en vist op zijn eigen diepte', () => {
+  const depth: Record<string, number> = {};
+  for (const b of LURES) {
+    const n = SEEDS.filter(s => play(s, good, 400, 0.92, b).result?.cause === 'geland').length / SEEDS.length;
+    assert.ok(n > 0.35, `${b.name} ${n}`);
+    const g = new Game(1, b); g.fish.hunger = 0; g.cast(0.92);
+    while (g.phase !== 'einde' && g.lure.x > 0 && !(g.phase === 'binnenvissen' && g.phaseTime > 9)) g.step({ reel: g.time % 2.6 < 1.7, rodUp: false, drag: 11 });
+    depth[b.id] = g.lure.y;
+  }
+  assert.ok(depth.plug < 1.7, `plug ${depth.plug}`);
+  assert.ok(depth.shad > depth.plug, `shad ${depth.shad}, plug ${depth.plug}`);
+});
+test('de molen draait alleen als je inhaalt', () => {
+  const g = new Game(3); g.cast(1);
+  while (g.phase === 'vlucht') g.step({ reel: false, rodUp: false, drag: 11 });
+  g.step({ reel: true, rodUp: false, drag: 11 }); assert.ok(g.winding > 0);
+  g.step({ reel: false, rodUp: false, drag: 11 }); assert.equal(g.winding, 0);
 });

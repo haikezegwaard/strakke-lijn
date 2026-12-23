@@ -1,0 +1,123 @@
+/** Kunstaas en molen, in echte maten (meter). Lokale assen: z naar het lijnoog of langs de hengel, y omhoog. */
+import type { Mesh } from './mesh.ts';
+type V3 = [number, number, number];
+/** Materiaal: 0 lak, 1 metaal, 2 rubber. Deel: 0 vast, 1 draait om z, 2 kwispelt, 3 slinger, 4 spoel. */
+interface Mat { c: V3; m?: number; part?: number }
+const TAU = Math.PI * 2;
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+class Builder {
+  v: number[] = []; ix: number[] = [];
+  /** Raster van punten; normalen uit de buren. `out` wijst naar buiten. */
+  grid(U: number, V: number, f: (u: number, v: number) => V3, mat: (u: number, v: number, p: V3) => Mat, flip = false) {
+    const s = this.v.length / 11, e = 1e-3;
+    for (let i = 0; i <= U; i++) for (let j = 0; j <= V; j++) {
+      const u = i / U, w = j / V, p = f(u, w), k = mat(u, w, p);
+      const a = sub(f(Math.min(u + e, 1), w), f(Math.max(u - e, 0), w)), b = sub(f(u, w + e), f(u, w - e));
+      let n = unit(cross(b, a)); if (flip) n = [-n[0], -n[1], -n[2]];
+      this.v.push(...p, ...n, ...k.c, k.m ?? 0, k.part ?? 0);
+      if (i && j) { const q = s + i * (V + 1) + j; this.ix.push(q, q - 1, q - V - 2, q, q - V - 2, q - V - 1); }
+    }
+  }
+  tube(path: V3[], r: number | ((t: number) => number), k: Mat, seg = 8) {
+    const N = path.length - 1, rad = typeof r === 'number' ? () => r : r;
+    const fr = path.map((_, i) => { const d = unit(sub(path[Math.min(i + 1, N)], path[Math.max(i - 1, 0)])); const s = unit(cross(Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d)); return { s, u: cross(d, s) }; });
+    const s0 = this.v.length / 11;
+    path.forEach((p, i) => { for (let j = 0; j <= seg; j++) { const a = (j / seg) * TAU, n = [0, 1, 2].map(c => fr[i].s[c] * Math.cos(a) + fr[i].u[c] * Math.sin(a)); this.v.push(...p.map((c, q) => c + n[q] * rad(i / N)), ...n, ...k.c, k.m ?? 0, k.part ?? 0); if (i && j) { const q = s0 + i * (seg + 1) + j; this.ix.push(q, q - 1, q - seg - 2, q, q - seg - 2, q - seg - 1); } } });
+  }
+  /** Omwenteling om de z-as door (cx, cy): profiel [z, straal]. */
+  lathe(prof: [number, number][], k: Mat | ((t: number, a: number) => Mat), cx = 0, cy = 0, seg = 28) {
+    const N = prof.length - 1;
+    const at = (u: number) => { const x = u * N, i = Math.min(Math.floor(x), N - 1), t = x - i; return [prof[i][0] + (prof[i + 1][0] - prof[i][0]) * t, prof[i][1] + (prof[i + 1][1] - prof[i][1]) * t]; };
+    this.grid(N * 3, seg, (u, v) => { const [z, r] = at(u), a = v * TAU; return [cx + r * Math.cos(a), cy + r * Math.sin(a), z]; }, (u, v) => typeof k === 'function' ? k(u, v * TAU) : k, prof[N][0] < prof[0][0]);
+  }
+  ball(c: V3, r: V3, k: Mat | ((p: V3) => Mat), n = 14) {
+    this.grid(n, n * 2, (u, v) => { const a = u * Math.PI, b = v * TAU; return [c[0] + r[0] * Math.sin(a) * Math.cos(b), c[1] + r[1] * Math.sin(a) * Math.sin(b), c[2] + r[2] * Math.cos(a)]; }, (_u, _v, p) => typeof k === 'function' ? k(p) : k, true);
+  }
+  hook(z: number, y: number, size: number, dirs: number[]) {
+    const k: Mat = { c: [0.32, 0.32, 0.34], m: 1 };
+    for (const a of dirs) {
+      const pts: V3[] = [[0, y, z]];
+      for (let i = 0; i <= 12; i++) { const t = i / 12, g = Math.PI * 1.08 * t, r = size * 0.27; const o = r - r * Math.cos(g), zz = z - size - r * Math.sin(g); pts.push([Math.cos(a) * o, y + Math.sin(a) * o, zz]); }
+      const l = pts[pts.length - 1]; pts.push([l[0] + Math.cos(a) * 0.0004, l[1] + Math.sin(a) * 0.0004, l[2] + size * 0.42]);
+      this.tube(pts, t => 0.00075 * (t > 0.92 ? 1 - (t - 0.92) * 11 : 1), k, 6);
+    }
+  }
+  ring(c: V3, r: number, w: number, k: Mat, flat = false) { this.tube(Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * TAU; return flat ? [c[0], c[1] + r * Math.sin(a), c[2] + r * Math.cos(a)] : [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), c[2]]; }), w, k, 6); }
+  done(): Mesh { return { data: new Float32Array(this.v), index: new Uint32Array(this.ix), stride: [3, 3, 3, 2] }; }
+}
+const TREBLE = [Math.PI / 2, Math.PI / 2 + TAU / 3, Math.PI / 2 + (2 * TAU) / 3];
+const GOLD: V3 = [0.95, 0.66, 0.26], SILVER: V3 = [0.86, 0.87, 0.88], BRASS: V3 = [0.75, 0.5, 0.2], STEEL: V3 = [0.5, 0.5, 0.52];
+const mix = (a: V3, b: V3, t: number): V3 => { t = Math.max(0, Math.min(1, t)); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+
+export function spinner(): Mesh {
+  const b = new Builder();
+  b.tube([[0, 0, 0.032], [0, 0, -0.018]], 0.0006, { c: STEEL, m: 1 }); b.ring([0, 0, 0.035], 0.0028, 0.0006, { c: STEEL, m: 1 }, true);
+  b.lathe([[0.004, 0], [0.003, 0.003], [-0.001, 0.0042], [-0.006, 0.0036], [-0.012, 0.0044], [-0.017, 0.0028], [-0.019, 0]], t => ({ c: t > 0.38 && t < 0.52 ? [0.55, 0.03, 0.02] : BRASS, m: t > 0.38 && t < 0.52 ? 0 : 1 }));
+  b.ball([0, 0, 0.0075], [0.0032, 0.0032, 0.0032], { c: [0.7, 0.03, 0.02] });
+  // Blad: hol ovaal dat om de as draait
+  for (const f of [false, true]) b.grid(18, 18, (u, v) => { const t = u, x = (v - 0.5) * 2, w = 0.0105 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.04 + 0.95 * Math.pow(t, 0.82))), 0.62); return [w * x, 0.0045 + 0.0125 * Math.pow(t, 0.75) - 0.0038 * x * x * Math.sin(Math.PI * t) + 0.002 * Math.sin(Math.PI * t) + (f ? -0.0004 : 0), 0.016 - 0.034 * t]; }, (u, v) => ({ c: !f && Math.hypot((v - 0.5) * 1.6, u - 0.62) < 0.13 ? [0.75, 0.05, 0.03] : GOLD, m: !f && Math.hypot((v - 0.5) * 1.6, u - 0.62) < 0.13 ? 0 : 1, part: 1 }), f);
+  b.tube([[0, 0.0005, 0.013], [0, 0.0045, 0.016]], 0.0011, { c: BRASS, m: 1, part: 1 });
+  b.hook(-0.019, 0, 0.012, TREBLE);
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.002 + 0.005 * ((i * 7) % 10) / 10; b.tube([[0, 0, -0.02], [Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6, -0.029], [Math.cos(a) * r, Math.sin(a) * r, -0.041]], t => 0.0005 * (1 - 0.7 * t), { c: i % 3 ? [0.62, 0.05, 0.03] : [0.75, 0.7, 0.6] }, 4); }
+  return b.done();
+}
+export function spoon(): Mesh {
+  const b = new Builder();
+  for (const f of [false, true]) b.grid(30, 18, (u, v) => { const x = (v - 0.5) * 2, w = 0.0128 * Math.pow(Math.sin(Math.PI * (0.05 + 0.9 * Math.pow(u, 1.25))), 0.6) * (0.75 + 0.35 * u); return [w * x, 0.0055 * Math.sin(u * TAU * 0.92) + 0.0045 * x * x * Math.sin(Math.PI * u) - (f ? 0.0008 : 0), 0.036 - 0.074 * u]; }, (u, v) => { const red = Math.abs((v - 0.5) * 2 + 0.9 * Math.sin(u * 5)) < 0.36 && u > 0.08 && u < 0.92 && !f; return { c: red ? [0.62, 0.03, 0.02] : SILVER, m: red ? 0 : 1 }; }, f);
+  b.ring([0, 0.0016, 0.0385], 0.0035, 0.0006, { c: STEEL, m: 1 }, true); b.ring([0, -0.001, -0.0405], 0.0036, 0.0006, { c: STEEL, m: 1 }, true);
+  b.hook(-0.043, -0.001, 0.013, TREBLE); return b.done();
+}
+export function plug(): Mesh {
+  const b = new Builder(), L = 0.1;
+  const h = (t: number) => 0.0118 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.045 + 0.94 * Math.pow(t, 0.72))), 0.72);
+  b.grid(48, 32, (u, v) => { const a = v * TAU, r = h(u); return [r * 0.66 * Math.cos(a), r * 1.08 * Math.sin(a) + 0.0012 * Math.sin(u * Math.PI), L / 2 - L * u]; }, (u, v, p) => {
+    const y = (p[1] - 0.001) / 0.0125, bar = Math.sin(u * 46 + y * 1.4) > 0.42 && y > -0.35 && u > 0.2 && u < 0.92;
+    let c = mix([0.78, 0.36, 0.05], [0.55, 0.52, 0.07], (y + 0.75) * 1.6); c = mix(c, [0.05, 0.12, 0.03], (y - 0.25) * 2.4); if (bar) c = mix(c, [0.02, 0.05, 0.015], 0.85); if (u < 0.17 && y < 0.1) c = mix(c, [0.7, 0.12, 0.03], 0.7);
+    return { c };
+  }, true);
+  for (const s of [-1, 1]) { b.ball([s * 0.0052, 0.0032, 0.039], [0.0014, 0.0032, 0.0032], { c: [0.85, 0.7, 0.2] }); b.ball([s * 0.0061, 0.0032, 0.0392], [0.0011, 0.0016, 0.0016], { c: [0.01, 0.01, 0.01] }); }
+  for (const f of [false, true]) b.grid(8, 8, (u, v) => { const x = (v - 0.5) * 2; return [0.0085 * x * Math.sqrt(1 - 0.55 * u * u), -0.0035 - 0.011 * u + (f ? -0.0009 : 0), 0.044 + 0.0165 * u * Math.sqrt(1 - 0.5 * x * x)]; }, () => ({ c: [0.5, 0.52, 0.5], m: 0.5 }), f);
+  b.ring([0, -0.001, 0.0525], 0.0028, 0.0006, { c: STEEL, m: 1 }, true); b.hook(0.013, -0.0125, 0.011, TREBLE); b.hook(-0.052, 0, 0.011, TREBLE); return b.done();
+}
+export function shad(): Mesh {
+  const b = new Builder(), z0 = 0.036, L = 0.088;
+  b.ball([0, -0.001, 0.045], [0.0086, 0.0114, 0.0135], p => ({ c: mix([0.42, 0.38, 0.28], [0.07, 0.11, 0.05], (p[1] + 0.002) * 200) }));
+  for (const s of [-1, 1]) { b.ball([s * 0.007, 0.002, 0.048], [0.002, 0.0032, 0.0032], { c: [0.9, 0.35, 0.05] }); b.ball([s * 0.0085, 0.002, 0.0482], [0.001, 0.0016, 0.0016], { c: [0.01, 0.01, 0.01] }); }
+  b.grid(48, 28, (u, v) => { const a = v * TAU, k = 1 - 0.72 * Math.pow(u, 1.25), r = 0.0098 * k * (1 + 0.035 * Math.sin(u * 70) * (u > 0.45 ? 1 : 0)); return [r * 0.72 * Math.cos(a), r * 1.12 * Math.sin(a), z0 - L * u]; }, (u, _v, p) => ({ c: mix(mix([0.46, 0.41, 0.3], [0.3, 0.29, 0.17], p[1] * 120), [0.06, 0.1, 0.045], p[1] * 230 + 0.25 * u), m: 2, part: 2 }), true);
+  // Schoepstaart
+  b.ball([0, -0.0055, z0 - L - 0.004], [0.0068, 0.0092, 0.0024], { c: [0.44, 0.33, 0.18], m: 2, part: 2 }, 10);
+  b.tube([[0, 0.006, 0.047], [0, 0.0125, 0.049]], 0.0009, { c: STEEL, m: 1 }); b.ring([0, 0.0145, 0.0495], 0.0022, 0.0007, { c: STEEL, m: 1 }, true);
+  b.tube([[0, 0.006, 0.006], [0, 0.017, 0.0005], [0, 0.0225, 0.006], [0, 0.0225, 0.013], [0, 0.0215, 0.019]], t => 0.0009 * (t > 0.8 ? 1 - (t - 0.8) * 4.6 : 1), { c: [0.35, 0.35, 0.37], m: 1 }, 7); return b.done();
+}
+
+/** Werpmolen onder de hengel. Spoelas op y = AXIS, slinger draait om de x-as door z = CRANK. */
+export const AXIS = -0.088, CRANK = -0.03;
+export function reel(): Mesh {
+  const b = new Builder(), dark: V3 = [0.022, 0.024, 0.028], grey: V3 = [0.16, 0.165, 0.175], alu: V3 = [0.62, 0.63, 0.65];
+  // Voet en steel
+  b.grid(14, 14, (u, v) => { const a = v * TAU, z = 0.044 - 0.088 * u, r = Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * u)), 0.4); return [0.0085 * r * Math.cos(a), -0.0135 + 0.0035 * r * Math.sin(a), z]; }, () => ({ c: dark }), true);
+  b.grid(14, 16, (u, v) => { const a = v * TAU, t = u; return [0.0048 * (1 + 0.6 * Math.pow(2 * t - 1, 2)) * Math.cos(a), -0.014 - 0.05 * t, -0.004 - 0.022 * t + 0.0125 * (1 + 0.7 * Math.pow(2 * t - 1, 2)) * Math.sin(a)]; }, () => ({ c: dark }), true);
+  // Huis
+  b.ball([0, AXIS, CRANK - 0.002], [0.0165, 0.029, 0.031], p => ({ c: Math.abs(p[0]) > 0.0135 ? grey : dark, m: Math.abs(p[0]) > 0.0135 ? 1 : 0 }), 20);
+  b.lathe([[-0.052, 0.019], [-0.012, 0.021], [0.004, 0.0225]], { c: dark }, 0, AXIS);
+  // Rotor met twee armen
+  b.lathe([[0.0, 0], [0.001, 0.0245], [0.006, 0.0268], [0.019, 0.0262], [0.02, 0.0238]], t => ({ c: t > 0.55 && t < 0.7 ? alu : dark, m: t > 0.55 && t < 0.7 ? 1 : 0, part: 1 }), 0, AXIS, 40);
+  for (const s of [-1, 1]) b.grid(10, 12, (u, v) => { const a = v * TAU; return [s * (0.0265 + 0.0035 * Math.sin(u * Math.PI)) + 0.0032 * Math.cos(a), AXIS + 0.0095 * (1 - 0.35 * u) * Math.sin(a), 0.008 + 0.047 * u]; }, u => ({ c: u > 0.82 ? alu : dark, m: u > 0.82 ? 1 : 0, part: 1 }), s < 0);
+  b.tube(Array.from({ length: 21 }, (_, i) => { const t = i / 20, a = Math.PI * t; return [0.0305 * Math.cos(a), AXIS + 0.036 * Math.sin(a), 0.055 + 0.017 * Math.sin(a)] as V3; }), 0.0011, { c: alu, m: 1, part: 1 }, 8);
+  b.ball([0.0305, AXIS, 0.055], [0.005, 0.0055, 0.0055], { c: GOLD, m: 1, part: 1 }, 10);
+  // Spoel met lijn, en de slipknop voorop
+  const Z = 0.022;
+  b.lathe([[Z, 0.0228], [Z + 0.006, 0.0232], [Z + 0.007, 0.0205]], { c: alu, m: 1, part: 4 }, 0, AXIS, 40);
+  b.lathe([[Z + 0.007, 0.0207], [Z + 0.026, 0.0212]], t => ({ c: Math.sin(t * 160) > 0 ? [0.42, 0.45, 0.2] : [0.3, 0.33, 0.13], m: 2, part: 4 }), 0, AXIS, 40);
+  b.lathe([[Z + 0.026, 0.0205], [Z + 0.0275, 0.0238], [Z + 0.031, 0.0232], [Z + 0.034, 0.0165]], t => ({ c: t < 0.75 ? GOLD : dark, m: t < 0.75 ? 1 : 0, part: 4 }), 0, AXIS, 40);
+  b.grid(8, 60, (u, v) => { const a = v * TAU, r = u < 0.6 ? 0.0135 + 0.0011 * Math.sign(Math.sin(a * 9)) : 0.0135 * (1 - (u - 0.6) * 2.5); return [r * Math.cos(a), AXIS + r * Math.sin(a), Z + 0.033 + 0.009 * Math.min(u / 0.6, 1)]; }, (u, v) => ({ c: u > 0.7 || Math.floor(v * 18) % 9 === 0 ? alu : grey, m: 1, part: 4 }));
+  // Slinger links, met kurken knop
+  b.tube([[-0.012, AXIS, CRANK], [-0.03, AXIS, CRANK]], 0.0048, { c: alu, m: 1, part: 3 }, 14);
+  b.tube([[-0.029, AXIS, CRANK], [-0.036, AXIS - 0.02, CRANK], [-0.04, AXIS - 0.052, CRANK]], t => 0.0042 - 0.0008 * t, { c: grey, m: 1, part: 3 }, 12);
+  b.tube([[-0.038, AXIS - 0.052, CRANK], [-0.05, AXIS - 0.052, CRANK]], 0.0021, { c: alu, m: 1, part: 3 });
+  b.ball([-0.06, AXIS - 0.052, CRANK], [0.0125, 0.0105, 0.0105], { c: [0.44, 0.29, 0.16], m: 2, part: 3 });
+  return b.done();
+}

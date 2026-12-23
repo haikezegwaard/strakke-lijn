@@ -1,3 +1,4 @@
+import { LURES } from '../src/sim/lures.ts';
 import { DT, Game, type Input } from '../src/sim/game.ts';
 
 export type Bot = (g: Game) => Input;
@@ -10,8 +11,8 @@ export const brute: Bot = () => ({ reel: true, rodUp: false, drag: 55 });
 /** Doet na het aanslaan niets meer, met een open slip. */
 export const lazy: Bot = () => ({ reel: false, rodUp: false, drag: 1.5 });
 
-export function play(seed: number, bot: Bot, max = 400, power = 0.92) {
-  const g = new Game(seed);
+export function play(seed: number, bot: Bot, max = 400, power = 0.92, bait = LURES[0]) {
+  const g = new Game(seed, bait);
   g.cast(power);
   while (g.phase !== 'einde' && g.time < max) {
     let i: Input;

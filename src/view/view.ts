@@ -3,9 +3,13 @@ import type { Game } from '../sim/game.ts';
 import { clamp } from '../sim/rng.ts';
 import * as S from './shaders.ts';
 import { pike, reeds, type Mesh } from './mesh.ts';
+import { AXIS, CRANK, plug, reel, shad, spinner, spoon } from './props.ts';
+import type { Lure } from '../sim/lures.ts';
 
 type V3 = [number, number, number];
 const ENV_W = 4096, ENV_H = 1024, TILES = 32;
+/** Lijnoog per kunstaas: [hoogte, voorkant] in meters. */
+const TIE: Record<Lure['id'], [number, number]> = { spinner: [0, 0.0378], lepel: [0.0016, 0.042], plug: [-0.001, 0.0553], shad: [0.0167, 0.0495] };
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const norm = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -37,7 +41,16 @@ export class View {
   private gl: WebGL2RenderingContext;
   private cv: HTMLCanvasElement;
   private env: WebGLTexture; private fbo: WebGLFramebuffer; private tile = 0;
-  private pEnv: Prog; private pWater: Prog; private pReed: Prog; private pTube: Prog; private pLine: Prog; private pFish: Prog; private pDrop: Prog;
+  private pEnv: Prog; private pWater: Prog; private pReed: Prog; private pTube: Prog; private pLine: Prog; private pFish: Prog; private pDrop: Prog; private pProp: Prog; private pUw: Prog;
+  private lures: Record<Lure['id'], { vao: WebGLVertexArrayObject; n: number }>; private reel: { vao: WebGLVertexArrayObject; n: number };
+  /** Molenstand: slinger, rotor en spoel in radialen. */
+  private crank = 0; private rotor = 0; private spool = 0; private lureSpin = 0; private hang = 0;
+  /** Waar de lijn aan vastzit: oog van het kunstaas. */
+  private eye: V3 = [0, 0, 0];
+  /** Zet op true zolang de speler de worp oplaadt. */
+  charging = false;
+  /** Plek van het onderwaterbeeld in CSS-pixels vanaf linksboven, of null. */
+  inset: { x: number; y: number; w: number; h: number } | null = null;
   private empty: WebGLVertexArrayObject;
   private reed: { vao: WebGLVertexArrayObject; n: number }; private fish: { vao: WebGLVertexArrayObject; n: number };
   private tube: { vao: WebGLVertexArrayObject; buf: WebGLBuffer }; private line: { vao: WebGLVertexArrayObject; buf: WebGLBuffer }; private drop: { vao: WebGLVertexArrayObject; buf: WebGLBuffer };
@@ -55,7 +68,9 @@ export class View {
     this.pEnv = new Prog(gl, S.QUAD_VS, S.ENV_FS); this.pWater = new Prog(gl, S.QUAD_VS, S.WATER_FS);
     this.pReed = new Prog(gl, S.REED_VS, S.REED_FS); this.pTube = new Prog(gl, S.TUBE_VS, S.TUBE_FS);
     this.pLine = new Prog(gl, S.LINE_VS, S.LINE_FS); this.pFish = new Prog(gl, S.FISH_VS, S.FISH_FS); this.pDrop = new Prog(gl, S.DROP_VS, S.DROP_FS);
+    this.pUw = new Prog(gl, S.QUAD_VS, S.UW_FS); this.pProp = new Prog(gl, S.PROP_VS, S.PROP_FS);
     this.empty = gl.createVertexArray()!;
+    this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()) }; this.reel = this.upload(reel());
     this.reed = this.upload(reeds()); this.fish = this.upload(pike());
     this.tube = this.stream([3, 3, 2]); this.line = this.stream([3, 3, 2]); this.drop = this.stream([4]);
 
@@ -123,7 +138,7 @@ export class View {
       this.drops.push({ p: [this.lat + Math.cos(a) * 0.18 * size, 0.02, z + Math.sin(a) * 0.18 * size], v: [Math.cos(a) * (0.4 + 1.3 * s) * size, (1.2 + 3 * Math.random()) * Math.sqrt(size), Math.sin(a) * (0.4 + 1.3 * s) * size], life: 0.6 + 0.7 * Math.random() });
     }
   }
-  reset() { this.lat = 0; this.latV = 0; this.trophy = 0; this.aim = 0; this.drops = []; this.ringData.fill(0); }
+  reset() { this.lat = 0; this.latV = 0; this.trophy = 0; this.aim = 0; this.drops = []; this.ringData.fill(0); this.hang = 0; }
 
   /** Past de resolutie aan het toestel aan. */
   private adapt(dt: number) {
@@ -167,6 +182,11 @@ export class View {
 
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
+    // Molen: overbrenging 5,2 op 1; de spoel draait alleen als de slip lijn geeft
+    this.crank += (g.winding / 0.75) * 6.2832 * dt; this.rotor = this.crank * 5.2; this.spool -= (g.slip * dt) / 0.021;
+    const wet = g.phase === 'binnenvissen';
+    this.lureSpin += dt * (wet ? 5 + 26 * Math.abs(g.lure.vx) : g.phase === 'vlucht' ? 30 : 0.7);
+    let mouth: V3 | null = null, face: V3 = [0, 0, 1];
     // Snoek
     const landed = g.phase === 'einde' && g.result?.cause === 'geland';
     this.trophy = clamp(this.trophy + (landed ? dt / 0.9 : -9), 0, 1);
@@ -177,17 +197,20 @@ export class View {
       if (this.trophy > 0) {
         const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), 0.9);
         const c = add(add(E, F, d), U, d * (land ? 0.12 : 0.17) - (1 - e) * 1.2);
-        p.set('P', ...c); p.set('A', L, -Math.PI / 2 + this.yaw + 0.22 * Math.sin(time * 0.6), 0.03 * Math.sin(time * 0.9), 0); p.set('W', time * 2, 0.035, 4); p.set('roll', 0.1 * Math.sin(time * 0.7)); p.set('show', 1);
+        const yw = -Math.PI / 2 + this.yaw + 0.22 * Math.sin(time * 0.6); face = [Math.sin(yw), 0, Math.cos(yw)]; mouth = add(c, face, L * 0.485);
+        p.set('P', ...c); p.set('A', L, yw, 0.03 * Math.sin(time * 0.9), 0); p.set('W', time * 2, 0.035, 4); p.set('roll', 0.1 * Math.sin(time * 0.7)); p.set('show', 1);
       } else {
         const want = Math.atan2(this.latV + (fight ? 0 : 0.2), g.pos.vx || 0.01); let dA = want - this.heading; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); this.heading += dA * Math.min(1, 4 * dt);
-        const air = g.pos.y < 0; p.set('P', this.lat, -g.pos.y, g.pos.x); p.set('A', L, this.heading, clamp(-g.pos.vy * 0.28, -0.8, 0.9), 1);
+        const air = g.pos.y < 0, pt = clamp(-g.pos.vy * 0.28, -0.8, 0.9); face = [Math.sin(this.heading) * Math.cos(pt), Math.sin(pt), Math.cos(this.heading) * Math.cos(pt)];
+        if (on) mouth = add([this.lat, -g.pos.y, g.pos.x], face, L * 0.485); p.set('P', this.lat, -g.pos.y, g.pos.x); p.set('A', L, this.heading, clamp(-g.pos.vy * 0.28, -0.8, 0.9), 1);
         p.set('W', this.swim, shake ? 0.17 : 0.05 + 0.04 * Math.min(speed, 2), 5); p.set('roll', air ? 0.9 * Math.sin(time * 9) : 0); p.set('show', 0);
       }
       gl.bindVertexArray(this.fish.vao); gl.drawElements(gl.TRIANGLES, this.fish.n, gl.UNSIGNED_INT, 0);
     }
 
     // Hengel buigt naar de vis, lijn van top tot het water
-    if (this.trophy < 0.3) this.rodAndLine(g, obj, cam, dt, time, W, H);
+    if (this.trophy < 0.3) this.rodAndLine(g, obj, cam, dt, time, W, H, mouth, E, F, R, U);
+    else if (mouth) { const z = norm(add(face, [0, -0.8, 0])); this.placeLure(g, cam, add(add(mouth, z, g.bait.cm * 0.0042), F, -0.022), z, 1, 0, 0); };
 
     cam(this.pReed); gl.bindVertexArray(this.reed.vao); gl.drawElements(gl.TRIANGLES, this.reed.n, gl.UNSIGNED_INT, 0);
 
@@ -197,14 +220,15 @@ export class View {
       cam(this.pDrop); this.pDrop.set('ph', H * 0.5); gl.depthMask(false); gl.bindVertexArray(this.drop.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.drop.buf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STREAM_DRAW); gl.drawArrays(gl.POINTS, 0, this.drops.length); gl.depthMask(true);
       this.drops = this.drops.filter(d => d.life > 0 && d.p[1] > -0.02);
     }
+    if (this.inset) this.underwater(g, time, this.inset, W / cw, H);
     gl.bindVertexArray(null);
   }
 
-  private rodAndLine(g: Game, obj: { x: number; y: number }, cam: (p: Prog) => void, dt: number, time: number, W: number, H: number) {
+  private rodAndLine(g: Game, obj: { x: number; y: number }, cam: (p: Prog) => void, dt: number, time: number, W: number, H: number, mouth: V3 | null, E: V3, F: V3, R: V3, U: V3) {
     const gl = this.gl, out = g.phase !== 'klaar';
     this.aim += ((out ? Math.atan2(this.lat - 0.2, obj.x + 1) : -0.03) - this.aim) * Math.min(1, 4 * dt);
     this.bend += (clamp(g.bend() / 1.32, 0, 1) - this.bend) * Math.min(1, 16 * dt);
-    const el = 0.27 + 0.30 * g.rod, hand: V3 = [0.23, 1.2, 0.12], len = 2.5;
+    const el = 0.27 + 0.30 * g.rod, hand: V3 = [0.185, 1.38, -0.2], len = 2.95;
     const dir: V3 = [Math.sin(this.aim) * Math.cos(el), Math.sin(el), Math.cos(this.aim) * Math.cos(el)];
     const end: V3 = [this.lat, -obj.y, obj.x], pull = norm(add(end, add(hand, dir, len), -1));
     const jit = g.phase === 'aanbeet' ? 0.05 * Math.sin(time * 38) : 0, b = this.bend * 1.7 + jit;
@@ -214,24 +238,45 @@ export class View {
     const v: number[] = [], seg = 10;
     const ringAt = (c: V3, d: V3, r: number, t: number, kind: number) => { const s = norm(cross([0, 1, 0], d)), u = cross(d, s); return Array.from({ length: seg + 1 }, (_, j) => { const a = (j / seg) * 6.2832, n = add([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a)); return [...add(c, n, r), ...n, t, kind]; }); };
     const loft = (a: number[][], c: number[][]) => { for (let j = 0; j < seg; j++) v.push(...a[j], ...c[j], ...a[j + 1], ...a[j + 1], ...c[j], ...c[j + 1]); };
-    const rad = (t: number) => (t < 0.165 ? 0.0125 : 0.0062 * Math.pow(1 - t, 0.8) + 0.0011);
+    const rad = (t: number) => (t < 0.265 ? 0.0118 : 0.0062 * Math.pow(1 - t, 0.8) + 0.0011);
     let prev: number[][] | null = null;
     pts.forEach((q, i) => { const d = norm(add(pts[Math.min(i + 1, N)], pts[Math.max(i - 1, 0)], -1)), r = ringAt(q, d, rad(i / N), i / N, 0); if (prev) loft(prev, r); prev = r; });
     // Geleideogen onder de hengel
     const eyes: V3[] = [];
-    for (const [i, R0] of [[10, 0.02], [15, 0.014], [20, 0.01], [25, 0.0075], [30, 0.006], [35, 0.005], [40, 0.004]]) {
+    for (const [i, R0] of [[15, 0.02], [19, 0.014], [23, 0.01], [27, 0.0075], [31, 0.006], [36, 0.005], [40, 0.004]]) {
       const q = pts[i], d = norm(add(pts[Math.min(i + 1, N)], pts[i - 1], -1)), s = norm(cross([0, 1, 0], d)), u = cross(d, s), c = add(q, u, -(R0 + 0.007)); eyes.push(c);
       let pr: number[][] | null = null;
       for (let k = 0; k <= 14; k++) { const a = (k / 14) * 6.2832, rd = add([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a)), tg = add([-s[0] * Math.sin(a), -s[1] * Math.sin(a), -s[2] * Math.sin(a)], u, Math.cos(a)); const r = ringAt(add(c, rd, R0), tg, 0.0011, 0, 1); if (pr) loft(pr, r); pr = r; }
     }
     cam(this.pTube); gl.bindVertexArray(this.tube.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.tube.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, v.length / 8);
 
+    // Molen onder het handvat, en de lijnrol waar de lijn vandaan komt
+    const at = add(hand, dir, 0.63), rs = norm(cross([0, 1, 0], dir)), ru = cross(dir, rs), osc = 0.006 * Math.sin(this.crank * 0.8);
+    cam(this.pProp); const q = this.pProp; q.sampler('env', 0); q.set('P', ...at); q.set('X', ...rs); q.set('Y', ...ru); q.set('Z', ...dir); q.set('S', 1, 0, 0, 0);
+    q.set('G', this.rotor, this.crank, this.spool, osc); q.set('Q', AXIS, CRANK, 0); gl.bindVertexArray(this.reel.vao); gl.drawElements(gl.TRIANGLES, this.reel.n, gl.UNSIGNED_INT, 0);
+    const roll = add(add(add(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), dir, 0.055);
+
     // Lijn door de ogen en naar het aas
-    const path: V3[] = [[0.23, 1.12, 0.3], ...eyes], tip = eyes[eyes.length - 1], gone = g.phase === 'einde';
+    const tip = eyes[eyes.length - 1], gone = g.phase === 'einde', b0 = g.bait, half = b0.cm * 0.0052;
+    let lp: V3, lz: V3, water = 0, big = 1;
+    if (!out) {
+      // Vóór de worp hou je het aas vlak voor je; bij het opladen zwaait het naar de top
+      this.hang += ((this.charging ? 1 : 0) - this.hang) * Math.min(1, 7 * dt);
+      const near = add(add(add(E, F, 0.42), R, -0.055 + 0.004 * Math.sin(time * 1.3)), U, 0.062), top: V3 = [tip[0], tip[1] - 0.45, tip[2] + 0.03];
+      lp = add(near, add(top, near, -1), this.hang); lz = norm([0.05 * Math.sin(time * 1.3), 1, 0.03]);
+    } else if (mouth) { lz = norm(add(tip, mouth, -1)); lp = add(mouth, lz, half * 0.4); water = 1; }
+    else {
+      const t = norm(add(tip, end, -1)), u = clamp(-g.lure.vx, 0, 1); lp = end; water = 1; big = clamp(obj.x / 9, 1, 2.2);
+      lz = g.phase === 'vlucht' ? norm([0, 0.2, -1]) : norm([t[0], g.lure.vy > 0.2 && u < 0.3 ? 0.55 : b0.dive * u > 0.5 && g.lure.y < 1.3 ? -0.35 : t[1] * 0.4, t[2]]);
+    }
+    if (!gone) this.eye = this.placeLure(g, cam, lp, lz, big, water, g.phase === 'binnenvissen' ? clamp(Math.abs(g.lure.vx) + Math.abs(g.lure.vy) * 0.8, 0, 1) : 0);
+    end[0] = this.eye[0]; end[1] = this.eye[1]; end[2] = this.eye[2];
+    const path: V3[] = [roll, ...eyes];
     if (out && !gone) {
       const sag = g.phase === 'vlucht' ? 0.9 : 1.1 * Math.pow(clamp(1 - g.tension / 5, 0, 1), 1.5) * clamp(obj.x / 18, 0.05, 1);
       for (let i = 1; i <= 36; i++) { const t = i / 36, q = add(tip, add(end, tip, -1), t); q[1] -= sag * 4 * t * (1 - t) * 0.5; if (q[1] < 0 && obj.y > 0) q[1] *= 0.75; path.push(q); }
-    } else path.push([tip[0] + 0.004 * Math.sin(time * 1.4), tip[1] - 0.18, tip[2]], [tip[0] + 0.01 * Math.sin(time * 1.4), tip[1] - 0.36, tip[2]]);
+    } else if (!gone) for (let i = 1; i <= 16; i++) { const t = i / 16, c = add(tip, add(end, tip, -1), t); c[1] -= 0.1 * (1 - this.hang) * 4 * t * (1 - t); path.push(c); }
+    else path.push([tip[0] + 0.02 * Math.sin(time * 1.4), tip[1] - 0.3, tip[2] - 0.05]);
     const lv: number[] = [];
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1], c = path[i], e = add(c, add(c, a, -1)); // elk uiteinde kent zijn richting
@@ -239,5 +284,38 @@ export class View {
     }
     cam(this.pLine); this.pLine.set('px', (2 * (devicePixelRatio > 1 ? 1.3 : 1)) / W, (2 * (devicePixelRatio > 1 ? 1.3 : 1)) / H); this.pLine.set('strain', clamp(g.tension / g.strength, 0, 1));
     gl.depthMask(false); gl.bindVertexArray(this.line.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.line.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lv), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, lv.length / 8); gl.depthMask(true);
+  }
+
+  /** Tweede camera: op aasdiepte, een halve meter opzij. */
+  private underwater(g: Game, time: number, r: { x: number; y: number; w: number; h: number }, k: number, H: number) {
+    const gl = this.gl, x = Math.round(r.x * k), y = Math.round(H - (r.y + r.h) * k), w = Math.round(r.w * k), h = Math.round(r.h * k);
+    const o = g.phase === 'aanbeet' ? g.pos : g.lure, at: V3 = [0, -o.y, o.x];
+    const E: V3 = [0.92, Math.min(at[1] + 0.05, -0.06), at[2] + 0.34], F: V3 = [-1, 0, 0], R: V3 = [0, 0, 1], U: V3 = [0, 1, 0], ky = 1 / Math.tan(0.42), kx = (ky * h) / w;
+    const cam = (p: Prog) => { gl.useProgram(p.p); p.set('E', ...E); p.set('R', ...R); p.set('U', ...U); p.set('F', ...F); p.set('K', kx, ky); p.set('T', time); };
+    gl.viewport(x, y, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
+    cam(this.pUw); this.pUw.sampler('noi', 1); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+    if (Math.abs(g.pos.x - o.x) < 5) {
+      const L = g.fish.length / 100, away = g.mood === 'weigert' || g.mood === 'rust', sp = Math.hypot(g.pos.vx, g.pos.vy);
+      cam(this.pFish); const p = this.pFish; p.set('P', -0.05, -g.pos.y, g.pos.x + (g.phase === 'aanbeet' ? L * 0.44 : L * 0.3)); p.set('A', L, away && g.mood !== 'rust' ? 0.3 : Math.PI, clamp(-g.pos.vy * 0.3, -0.5, 0.5), 2);
+      p.set('W', this.swim, 0.05 + 0.04 * Math.min(sp, 2), 5); p.set('roll', 0); p.set('show', 0); gl.bindVertexArray(this.fish.vao); gl.drawElements(gl.TRIANGLES, this.fish.n, gl.UNSIGNED_INT, 0);
+    }
+    const u = clamp(-g.lure.vx, 0, 1), tilt = g.lure.vy > 0.2 && u < 0.35 ? (g.bait.id === 'shad' ? -0.35 : 0.5) : g.bait.id === 'plug' && u > 0.3 ? -0.3 : 0.12;
+    this.placeLure(g, cam, at, norm([0, tilt, -1]), 1.7, 2, clamp(u + Math.abs(g.lure.vy) * 0.8, 0, 1));
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  /** Tekent het gekozen kunstaas; `z` wijst naar het lijnoog, `act` is hoe hard het werkt (0..1). */
+  private placeLure(g: Game, cam: (p: Prog) => void, at: V3, z: V3, scale: number, water: number, act: number): V3 {
+    const gl = this.gl, id = g.bait.id, show = g.phase === 'klaar', a = this.lureSpin;
+    // Eigen actie: lepel schommelt om zijn as, plug slingert, spinner en shad blijven rustig
+    const roll = show ? a * 1.1 : id === 'lepel' ? 1.25 * Math.sin(a * 0.55) * act : id === 'plug' ? 0.35 * Math.sin(a * 0.9) * act : 0;
+    const wob = id === 'plug' && !show ? 0.28 * act * Math.sin(a * 0.9 + 1) : 0;
+    let x = norm(cross(Math.abs(z[1]) > 0.95 ? [0, 0, -1] : [0, 1, 0], z)); let y = cross(z, x);
+    z = norm(add(z, x, wob)); x = norm(cross(y, z));
+    const c = Math.cos(roll), s = Math.sin(roll), X: V3 = add([x[0] * c, x[1] * c, x[2] * c], y, s), Y: V3 = add([y[0] * c, y[1] * c, y[2] * c], x, -s);
+    cam(this.pProp); const p = this.pProp; p.sampler('env', 0); p.set('P', ...at); p.set('X', ...X); p.set('Y', ...Y); p.set('Z', ...z); p.set('S', scale, water, 0, 0);
+    p.set('G', id === 'shad' ? a * 0.9 : a, 0.35 + 0.65 * act, 0, 0); p.set('Q', 0, 0, 0);
+    gl.bindVertexArray(this.lures[id].vao); gl.drawElements(gl.TRIANGLES, this.lures[id].n, gl.UNSIGNED_INT, 0);
+    const [ty, tz] = TIE[id]; return add(add(at, Y, ty * scale), z, tz * scale);
   }
 }

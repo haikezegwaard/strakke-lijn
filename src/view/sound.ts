@@ -11,8 +11,8 @@ function tick(freq: number, gain: number, len: number) {
   o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len);
 }
 let slipAcc = 0, reelAcc = 0;
-export function lineSounds(slip: number, reeling: boolean, dt: number) {
-  slipAcc += slip * dt * 16; reelAcc += reeling ? dt * 9 : 0;
+export function lineSounds(slip: number, winding: number, dt: number) {
+  slipAcc += slip * dt * 16; reelAcc += winding * dt * 14;
   if (slipAcc > 1) { slipAcc %= 1; tick(2100 + 60 * slip, 0.05, 0.018); }
   if (reelAcc > 1) { reelAcc %= 1; tick(320, 0.012, 0.02); }
 }
