@@ -47,7 +47,7 @@ GitHub Pages serveert de map `docs`. Eenmalig instellen: Settings, Pages, bron "
 
 ## Scorebord
 
-Het scorebord staat uit zolang `docs/scorebord.json` leeg is. Aanzetten kan met een gratis Supabase-project:
+Het scorebord draait op een Supabase-project (`strakke-lijn`, Frankfurt). Het staat uit zodra `docs/scorebord.json` leeg is. Een eigen bord maken:
 
 1. Voer `server/scorebord.sql` uit in de SQL Editor van het project.
 2. Zet in `docs/scorebord.json` de Project URL bij `url` en de publishable key bij `key`. Die sleutel is openbaar; gebruik nooit de secret key.
