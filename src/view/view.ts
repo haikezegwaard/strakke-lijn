@@ -8,6 +8,7 @@ import { grass, reeds, type Mesh } from './mesh.ts';
 import { Pole, poleAngle } from '../sim/pole.ts';
 import type { RodId } from '../sim/tackle.ts';
 import type { SpeciesId } from '../sim/white.ts';
+import { STREET, mountains, barge, boathouse, boulders, canal, castle, steelBridge } from './buildings.ts';
 import { elastic, frog, groundbait, jerk, loaf, maggotBox, net, shades, AXIS, CAST_AXIS, CRANK, anchor, baitcastRod, bambooRod, carbonRod, castReel, castingRod, float, hookBait, leader, lineSpool, oar, plug, reel, rowboat, MILL_AXIS, fallen, pier, windmill, shad, shot, sounder, spinner, spoon, tin, tub } from './props.ts';
 import { BANK, place, shore, shoreR } from '../sim/pond.ts';
 import type { PlaceId } from '../sim/places.ts';
@@ -72,6 +73,10 @@ class Prog {
 interface Stood { at: V3; size: number; turn: number; kind: Kind }
 /** Echte bomen vlak bij de visplek, ten opzichte van waar je staat. */
 const STANDS: Record<PlaceId, Stood[]> = {
+  gracht: [],
+  kasteel: [{ kind: 'knotwilg', at: [-7.2, 0, -0.6], size: 1.1, turn: 0.4 }, { kind: 'eik', at: [9.6, 0, -4.4], size: 1.05, turn: 2.2 }, { kind: 'struik', at: [-11, 0, -3], size: 0.8, turn: 1 }, { kind: 'eik', at: [-9, 0, -12], size: 1.2, turn: 3 }],
+  rivier: [{ kind: 'knotwilg2', at: [8.5, 0, 3.4], size: 1.05, turn: 2.2 }, { kind: 'knotwilg', at: [12, 0, 14], size: 1.1, turn: 1 }, { kind: 'struik', at: [6.4, 0, -4], size: 0.7, turn: 2 }],
+  berg: [{ kind: 'spar', at: [-8.6, 0, -2.4], size: 1.05, turn: 0.4 }, { kind: 'spar', at: [8.2, 0, -3.2], size: 0.95, turn: 2.2 }, { kind: 'den', at: [11.6, 0, -5.4], size: 1.05, turn: 1 }, { kind: 'spar', at: [-12.5, 0, -5], size: 1.1, turn: 3 }],
   plas: [
     { kind: 'knotwilg', at: [-6.4, 0, 0.2], size: 1.05, turn: 0.4 }, { kind: 'knotwilg2', at: [6.9, 0, -1.4], size: 1.1, turn: 2.2 }, { kind: 'knotwilg', at: [13.5, 0, -0.5], size: 0.95, turn: 4 },
     { kind: 'berk', at: [-8.5, 0, -8.5], size: 1, turn: 1 }, { kind: 'berk', at: [-10.6, 0, -9.8], size: 0.82, turn: 3 }, { kind: 'eik', at: [6.5, 0, -14], size: 1.15, turn: 0.7 }, { kind: 'struik', at: [-3.6, 0, -7.5], size: 0.8, turn: 2 }, { kind: 'struik', at: [10.4, 0, -8.6], size: 0.95, turn: 5 }, { kind: 'els', at: [-15.5, 0, -3.5], size: 0.95, turn: 1.3 },
@@ -148,7 +153,7 @@ export class View {
   }
 
   private newEnv: () => WebGLTexture;
-  private shine(d: Float32Array, buf = this.light) { const gl = this.gl; gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buf); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d); }
+  private shine(d: Float32Array, buf = this.light) { d[39] = place.id === 'gracht' ? 1 : 0; const gl = this.gl; gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buf); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d); }
   /** Bereidt ander weer voor; `bake` tekent de nieuwe lucht in kleine reepjes. */
   plan(id: SceneId) { if (id === this.scene.id && !this.coming) return; this.coming = id === this.scene.id ? null : sceneOf(id); this.step2 = 0; }
   /** Doet `n` reepjes; waar zodra het nieuwe weer klaarstaat. */
@@ -204,13 +209,22 @@ export class View {
   }
   /** Losse blikvangers per stek: molen, steiger, omgevallen boom. */
   private scenery(cam: (p: Prog) => void, time: number) {
-    const id = place.id; if (id === 'plas') return; const gl = this.gl, p = this.p.prop; cam(p); p.sampler('env', 0); p.set('Q', id === 'vaart' ? MILL_AXIS : 0, 0, 0); p.set('G', time * (0.18 + 0.5 * this.scene.wind), 0, 0, 0);
+    const id = place.id; if (id === 'plas') return; if (id !== 'ven' && id !== 'vaart' && id !== 'meer') return this.landmarks(cam, time); const gl = this.gl, p = this.p.prop; cam(p); p.sampler('env', 0); p.set('Q', id === 'vaart' ? MILL_AXIS : 0, 0, 0); p.set('G', time * (0.18 + 0.5 * this.scene.wind), 0, 0, 0);
     const draw = (m: Vao, at: V3, a: number, k: number, wet: number, haze: number) => { p.set('P', ...at); p.set('X', Math.cos(a), 0, -Math.sin(a)); p.set('Y', 0, 1, 0); p.set('Z', Math.sin(a), 0, Math.cos(a)); p.set('S', k, wet, 0, haze); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); };
     if (id === 'vaart') { const m = this.good('windmill', windmill); draw(m, [9, 0, 53], Math.PI + 0.3, 1.08, 0, 1); draw(m, [-62, 0, 118], Math.PI - 0.5, 1.1, 0, 1); }
     if (id === 'meer') draw(this.good('pier', pier), [BANK.x, 0, BANK.z], 0, 1, 3, 0);
     if (id === 'ven') { const x = -5.6; let z = BANK.z - 3; while (shore(x, z) < 0 && z < BANK.z + 6) z += 0.1; draw(this.good('fallen', fallen), [x, 0, z], 0.42, 1, 3, 0); }
   }
 
+  /** Gebouwen en rotsen van de nieuwe stekken. */
+  private landmarks(cam: (p: Prog) => void, time: number) {
+    const id = place.id, gl = this.gl, p = this.p.prop; cam(p); p.sampler('env', 0); p.set('Q', 0, 0, 0); p.set('G', 0, 0, 0, 0);
+    const draw = (m: Vao, at: V3, a: number, k = 1, haze = 1) => { p.set('P', ...at); p.set('X', Math.cos(a), 0, -Math.sin(a)); p.set('Y', 0, 1, 0); p.set('Z', Math.sin(a), 0, Math.cos(a)); p.set('S', k, 3, 0, haze); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); };
+    if (id === 'gracht') { draw(this.good('canal', canal), [0, 0, 0], 0); for (const [x, z, a] of [[-5.6, -36, 0.03], [6.2, -28, 3.2], [-3.3, -9, 0.2], [8, -6, 3.3]]) draw(this.hull, [x, 0.02 + 0.012 * Math.sin(time * 0.9 + z), z], a, 1, 0); }
+    if (id === 'kasteel') draw(this.good('castle', castle), [0, 0, 30.6], 0);
+    if (id === 'rivier') { draw(this.good('steelBridge', steelBridge), [26, 0, 65], 0.384); const u = ((time * 2.1 + 95) % 330) - 165; draw(this.good('barge', barge), [0.375 * u - 0.927 * 9, 0.03 * Math.sin(time * 0.7), 0.927 * u + 0.375 * 9], 0.384); }
+    if (id === 'berg') { draw(this.good('mountains', mountains), [0, -1, 0], 0.62, 0.575); const m = this.good('boulders', boulders); draw(m, [BANK.x - 5.4, -0.1, BANK.z + 2.6], 0.4, 1.15, 0); draw(m, [BANK.x + 6.4, -0.1, BANK.z + 3.4], 2.1, 1, 0); draw(m, [BANK.x + 12.5, -0.15, BANK.z + 1.2], 4, 1.7, 0); for (let i = 0; i < 9; i++) { const a = -2.6 + i * 0.63, R = shoreR(a) - 0.4; draw(m, [Math.cos(a) * R, -0.2, Math.sin(a) * R], i * 1.3, 1.5 + (i % 3) * 0.7); } const h = 1.86, R = shoreR(h); draw(this.good('boathouse', boathouse), [Math.cos(h) * R, 0, Math.sin(h) * R - 3.2], -0.2, 1.25); }
+  }
   /** Oeverlijn met punten om de `gap` meter: plek en richting het land in. */
   private outline(gap: number): { x: number; z: number; nx: number; nz: number }[] {
     const pts: [number, number][] = Array.from({ length: 1440 }, (_, i) => { const a = -Math.PI + (i / 1440) * 6.28319, q = shoreR(a); return [Math.cos(a) * q, Math.sin(a) * q]; }), out: { x: number; z: number; nx: number; nz: number }[] = []; let left = 0;
@@ -254,10 +268,15 @@ export class View {
       for (const [cx, cz, n] of [[-38, 62, 13], [44, 74, 12], [-70, 40, 8], [30, -62, 9]]) for (let i = 0; i < n; i++) { const q = r.next(); put(cx + r.range(-11, 11), cz + r.range(-6, 6), q < 0.4 ? 'populier' : q < 0.65 ? 'eik' : q < 0.85 ? 'els' : 'struik', q < 0.4 ? r.range(1.15, 1.4) : r.range(0.8, 1.15)); }
     }
     if (id === 'meer') for (let i = 0; i < 520; i++) { const [x, z] = off(2.5 + 34 * Math.pow(r.next(), 1.4)), a = Math.atan2(z, x), wood = 0.5 + 0.5 * Math.sin(a * 7 + 0.4) + 0.4 * Math.sin(a * 17 + 2), q = r.next(); if (r.next() > wood * 0.95 + 0.12) continue; put(x, z, q < 0.28 ? 'els' : q < 0.5 ? 'struik' : q < 0.68 ? 'eik' : q < 0.82 ? 'berk' : q < 0.92 ? 'populier' : 'den', r.range(0.8, 1.35)); }
+    if (id === 'gracht') for (const s of [-1, 1]) for (let z = -47; z < 52; z += 9.7) { const k = r.range(0.62, 0.78); quad(16 * ((z + 48) / 98) ** 2 + s * 12.1, z + s * 2, 12 * k, 12 * k, 0, KINDS.indexOf(r.next() < 0.6 ? 'els' : 'eik2'), STREET - 0.05); }
+    if (id === 'kasteel') for (let i = 0; i < 420; i++) { const [x, z] = off(2.2 + 34 * Math.pow(r.next(), 1.25)), q = r.next(); if (z > 26 && Math.abs(x) < 25) continue; put(x, z, q < 0.34 ? 'eik' : q < 0.6 ? 'eik2' : q < 0.75 ? 'els' : q < 0.9 ? 'struik' : 'berk', r.range(0.8, 1.3)); }
+    if (id === 'kasteel') for (const s of [-1, 1]) for (let i = 0; i < 7; i++) quad(s * (25 + 0.2 * i), 31 + i * 6, 14, 14, 0, KINDS.indexOf('populier'), -0.1);
+    if (id === 'rivier') { for (let i = 0; i < 90; i++) { const [x, z] = off(2 + 26 * Math.pow(r.next(), 1.3)), q = r.next(); if (r.next() < 0.45) continue; put(x, z, q < 0.35 ? 'knotwilg' : q < 0.6 ? 'knotwilg2' : q < 0.85 ? 'struik' : 'els', r.range(0.6, 1.05)); } for (let i = 0; i < 15; i++) put(-62 + i * 1.4, 10 + i * 6.4, 'populier', r.range(1.4, 1.65)); }
+    if (id === 'berg') for (let i = 0; i < 640; i++) { const [x, z] = off(3 + 40 * Math.pow(r.next(), 1.15)), q = r.next(); put(x, z, q < 0.66 ? 'spar' : q < 0.94 ? 'den' : 'berk', r.range(0.8, 1.4)); }
     // Rietkraag in plukken; bij de visplek blijft het open
-    const step = 0.42; let n = 0; for (const q of this.outline(step)) {
+    if (!place.reed) return done(); const step = 0.42; let n = 0; for (const q of this.outline(step)) {
       n++; const c = 0.5 + 0.32 * Math.sin(n * step * 0.11 + 1) + 0.24 * Math.sin(n * step * 0.37) + r.range(-0.12, 0.12); if (c > place.reed + 0.12) continue;
-      const o = -0.55 + (n % 2) * 0.9 + r.range(-0.25, 0.25), x = q.x + q.nx * o, z = q.z + q.nz * o; if (Math.hypot(x - BANK.x, z - BANK.z) < (place.pier ? 4.4 : 5.2) || (Math.abs(x - BANK.x) < (place.pier ? 2.4 : 0) && z < BANK.z)) continue; const k = r.range(0.75, 1.15) * (id === 'ven' ? 0.6 : 1); quad(x, z, 3 * k, 3 * k, 1, r.next() < 0.6 ? 0 : 1, -0.15 * k);
+      const o = -0.55 + (n % 2) * 0.9 + r.range(-0.25, 0.25), x = q.x + q.nx * o, z = q.z + q.nz * o; if (Math.hypot(x - BANK.x, z - BANK.z) < (place.pier ? 4.4 : 5.2) || (Math.abs(x - BANK.x) < (place.pier ? 2.4 : 0) && z < BANK.z)) continue; if (id === 'kasteel' && z > 27) continue; const k = r.range(0.75, 1.15) * (id === 'ven' ? 0.6 : 1); quad(x, z, 3 * k, 3 * k, 1, r.next() < 0.6 ? 0 : 1, -0.15 * k);
     }
     return done();
   }

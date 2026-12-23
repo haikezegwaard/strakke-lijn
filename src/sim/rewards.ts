@@ -38,6 +38,10 @@ export const LEGENDS: Legend[] = [
   { id: 'prior', name: 'De Prior', fish: 'baars', cm: 50, place: 'ven', sky: ['avond', 'wolken'], lure: ['worm'], pay: 140, clue: 'Jaagt tussen de dode takken. Een worm, als het licht zakt of breekt.' },
   { id: 'bisschop', name: 'De Bisschop', fish: 'brasem', cm: 68, place: 'meer', sky: ['regen', 'schemer'], lure: ['worm', 'mais'], pay: 220, clue: 'Regen of schemer lokt hem naar de steiger. Zorg voor sterk materiaal.' },
   { id: 'griet', name: 'Grote Griet', fish: 'snoek', cm: 132, place: 'meer', sky: ['grijs', 'regen', 'avond'], lure: ['jerk', 'shad'], pay: 400, clue: 'Somber weer en groot aas. Neem staal mee.' },
+  { id: 'burgemeester', name: 'De Burgemeester', fish: 'baars', cm: 48, place: 'gracht', sky: ['avond', 'schemer', 'regen'], lure: ['worm'], pay: 150, clue: 'Patrouilleert langs de kademuur als de lantaarns aangaan. Een worm.' },
+  { id: 'jonkvrouw', name: 'De Jonkvrouw', fish: 'rietvoorn', cm: 41, place: 'kasteel', sky: ['zon', 'goud', 'avond'], lure: ['brood'], pay: 170, clue: 'Glijdt goudrood langs de lelies en kent alleen het brood van de keuken.' },
+  { id: 'schipper', name: 'De Schipper', fish: 'brasem', cm: 66, place: 'rivier', sky: ['wolken', 'grijs', 'regen'], lure: ['mais', 'worm'], pay: 260, clue: 'Volgt de stroomnaad onder een grijze lucht en raapt mais van de bodem.' },
+  { id: 'gletsjer', name: 'De Gletsjer', fish: 'snoek', cm: 126, place: 'berg', sky: ['mist', 'goud', 'wolken'], lure: ['lepel', 'jerk'], pay: 420, clue: 'Een bleke schim in het blauw. Iets blinkends of iets groots, vroeg op de dag.' },
 ];
 export const legendFor = (caught: string[], place: PlaceId, sky: SkyId, lure: LureId) => LEGENDS.find(l => !caught.includes(l.id) && l.place === place && l.sky.includes(sky) && l.lure.includes(lure));
 export const LEGEND_STEP = 0.022;
@@ -50,7 +54,7 @@ export const FIND_STEP = 0.022;
 export interface Daily { id: string; text: string; goal: number; pay: number; /** Telt mee per gelande vis. */ hit: (e: DayCatch) => number }
 export interface DayCatch { fish: SpeciesId; cm: number; lure: LureId; place: PlaceId; streak: number; paid: number }
 export interface DayKit { places: PlaceId[]; casting: boolean; level: number }
-const PL: Record<PlaceId, string> = { plas: 'op de Polderplas', vaart: 'in de Poldervaart', ven: 'in het Bosven', meer: 'op het Groot meer' }, plural: Record<SpeciesId, string> = { blankvoorn: 'blankvoorns', rietvoorn: 'rietvoorns', baars: 'baarzen', brasem: 'brasems', snoek: 'snoeken' };
+const PL: Record<PlaceId, string> = { plas: 'op de Polderplas', vaart: 'in de Poldervaart', ven: 'in het Bosven', meer: 'op het Groot meer', gracht: 'in de Stadsgracht', kasteel: 'in de Kasteelvijver', rivier: 'op de Rivier', berg: 'op het Bergmeer' }, plural: Record<SpeciesId, string> = { blankvoorn: 'blankvoorns', rietvoorn: 'rietvoorns', baars: 'baarzen', brasem: 'brasems', snoek: 'snoeken' };
 export function dailies(day: string, kit: DayKit): Daily[] {
   let h = 2166136261; for (const c of day) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const r = new Rng(h >>> 0), k = 1 + 0.18 * kit.level, pay = (n: number) => Math.round(n * k), pick = <T,>(a: T[]) => a[Math.floor(r.next() * a.length) % a.length];
   const w = pick<SpeciesId>(['blankvoorn', 'rietvoorn', 'blankvoorn', 'brasem', 'baars']), w2 = pick<SpeciesId>(['blankvoorn', 'rietvoorn', 'baars', 'brasem']), p = pick(kit.places), b = pick<LureId>(['maden', 'brood', 'mais', 'worm']), n = 4 + Math.floor(r.next() * 4), m = w === 'brasem' || w === 'baars' ? 2 : 3;

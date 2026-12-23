@@ -28,9 +28,9 @@ export function depth(x: number, z: number): number {
 /** Dezelfde stek voor de videokaart, uit dezelfde getallen. */
 const f = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`), v3 = (c: number[]) => `vec3(${c.map(f).join(',')})`;
 export const pondGlsl = () => `
-const vec3 BODY=${v3(place.body)}, CLEAR=${v3(place.clear)}, GROUND0=${v3(place.ground[0])}, GROUND1=${v3(place.ground[1])}; const float WAVE=${f(place.wave)};
+const vec3 BODY=${v3(place.body)}, CLEAR=${v3(place.clear)}, GROUND0=${v3(place.ground[0])}, GROUND1=${v3(place.ground[1])}; const float WAVE=${f(place.wave)}; const vec2 FLOW=vec2(${f(place.flow?.[0] ?? 0)},${f(place.flow?.[1] ?? 0)}); const float PEB=${place.id === 'berg' ? '1.' : '0.'}, SLAB=${place.id === 'gracht' ? '1.' : '0.'};
 float shore(vec2 p){ ${place.glsl} }
-float weed(vec2 p){ float m=0.; ${WEEDS.map(([a, b, r]) => `m=max(m,clamp((1.-length(p-vec2(${f(a)},${f(b)}))/${f(r)})*2.2,0.,1.));`).join(' ')} return m; }
+float weed(vec2 p){ float m=0.; ${(place.bare ? [] : WEEDS).map(([a, b, r]) => `m=max(m,clamp((1.-length(p-vec2(${f(a)},${f(b)}))/${f(r)})*2.2,0.,1.));`).join(' ')} return m; }
 float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+${f(place.deep)}*clamp(d/${f(place.slope)},0.,1.); vec2 q; ${place.shapes.map(([a, b, r, h]) => `q=p-vec2(${f(a)},${f(b)}); y+=${f(h)}*exp(-dot(q,q)/${f(r * r)})*k;`).join(' ')} return max(y,.2); }
 `;
 
@@ -43,7 +43,7 @@ export interface Resident { pike: Pike; x: number; z: number; spooked: number }
 export class Pond {
   /** Trekkende scholen; zonder `swim` gedraagt de plas zich overal gelijk (voor tests van losse onderdelen). */
   swim: Swim | null = null;
-  live(sky?: SkyId) { this.swim = new Swim(Math.floor(this.rng.next() * 2 ** 31), { shore, bank: { ...BANK }, fish: place.fish, weeds: WEEDS }, sky); return this; }
+  live(sky?: SkyId) { this.swim = new Swim(Math.floor(this.rng.next() * 2 ** 31), { shore, bank: { ...BANK }, fish: place.fish, weeds: WEEDS, hug: place.hug, shy: place.shy }, sky); return this; }
   /** Vangnet: groeit zolang er geen mooie vis is gevangen (0..1,5). */
   luck = 0;
   readonly rng: Rng;

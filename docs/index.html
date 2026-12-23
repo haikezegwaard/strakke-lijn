@@ -313,7 +313,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
           x = bx + Math.cos(a) * w;
           z = bz + Math.sin(a) * w;
         }
-        if (this.w.shore(x, z) < 0.9 || !easy && Math.hypot(x - ox, z - oz) < 3.2 || this.schools.some((o) => o !== s && Math.hypot(o.tx - x, o.tz - z) < 2.8)) continue;
+        const edge = this.w.shore(x, z);
+        if (edge < 0.9 || this.w.hug && s.bank && edge > 2.6 && i < 60 || !easy && Math.hypot(x - ox, z - oz) < 3.2 || this.schools.some((o) => o !== s && Math.hypot(o.tx - x, o.tz - z) < 2.8)) continue;
         s.tx = x;
         s.tz = z;
         break;
@@ -386,7 +387,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
       const k = `${kind}/${bait2}`;
       this.known.set(k, Math.min(1, (this.known.get(k) ?? 0) + (landed ? 0.27 : 0.12)));
       if (s) {
-        s.nerve += (landed ? 0.27 : 0.45) * calm;
+        s.nerve += (landed ? 0.27 : 0.45) * calm * (this.w.shy ?? 1);
         if (s.nerve > 0.8) this.settle(s);
       }
     }
@@ -503,6 +504,108 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
       reed: 0.85,
       near: false,
       grass: false
+    },
+    {
+      id: "gracht",
+      name: "Stadsgracht",
+      level: 1,
+      about: "Baars en brasem langs de muur",
+      boost: 0.4,
+      fish: { blankvoorn: 1.1, rietvoorn: 0.3, baars: 1.6, brasem: 1.2 },
+      hug: true,
+      bare: true,
+      junk: "een oude fiets",
+      shore: (x, z) => Math.min(7.2 - Math.abs(x - 16 * ((z + 48) / 98) ** 2), 48 - Math.abs(z)),
+      glsl: "return min(7.2-abs(p.x-.001666*(p.y+48.)*(p.y+48.)),48.-abs(p.y));",
+      weeds: [[-4.1, -38, 2.3], [4.7, -30, 2.3], [-3, -20, 2.3], [6.4, -12, 2.3], [-0.4, 0, 2.3], [9.8, 10, 2.3], [4.2, 22, 2.3], [14.7, 32, 2.3]],
+      shapes: [[0, -34, 6, 0.3], [0, -14, 7, 0.5], [2, 10, 8, 0.4]],
+      deep: 1.9,
+      slope: 2.6,
+      pier: 0,
+      body: [0.02, 0.03, 0.018],
+      clear: [1.3, 0.95, 1.4],
+      wave: 0.4,
+      ground: [[0.1, 0.09, 0.08], [0.2, 0.185, 0.165]],
+      far: [0, 0, 0.12, 3],
+      reed: 0,
+      near: false,
+      grass: false
+    },
+    {
+      id: "kasteel",
+      name: "Kasteelvijver",
+      level: 2,
+      about: "Oude, schuwe vis tussen de lelies",
+      boost: 0.95,
+      fish: { blankvoorn: 0.7, rietvoorn: 1.8, baars: 0.6, brasem: 1.5 },
+      shy: 1.7,
+      shore: (x, z) => Math.min((40 + 3 * Math.sin(2 * Math.atan2(z, x) + 0.9) + 1.5 * Math.sin(3 * Math.atan2(z, x)) - Math.hypot(x, z)) * 0.93, 30 - z),
+      glsl: "float a=atan(p.y,p.x); return min((40.+3.*sin(2.*a+.9)+1.5*sin(3.*a)-length(p))*.93,30.-p.y);",
+      weeds: [[-9, -26, 5], [9, -23, 5.5], [-22, -6, 6], [22, 0, 6], [-10, 12, 5], [11, 16, 5], [1, -11, 3.8]],
+      shapes: [[0, -22, 7, 0.5], [0, 5, 10, 0.9]],
+      deep: 1.9,
+      slope: 7,
+      pier: 0,
+      body: [0.026, 0.036, 0.016],
+      clear: [1.1, 0.8, 1.35],
+      wave: 0.3,
+      ground: [[0.045, 0.085, 0.018], [0.12, 0.17, 0.04]],
+      far: [1.1, 0.1, 1.1, 0],
+      reed: 0.12,
+      near: false,
+      grass: true
+    },
+    {
+      id: "rivier",
+      name: "De Rivier",
+      level: 3,
+      about: "Stroming, dikke brasem en voorn",
+      boost: 0.85,
+      fish: { blankvoorn: 1.6, rietvoorn: 0.15, baars: 1.1, brasem: 2 },
+      flow: [0.065, 0.16],
+      bare: true,
+      junk: "de stenen",
+      shore: (x, z) => Math.min(26 - Math.abs(0.927 * x - 0.375 * z) + 0.8 * Math.sin(0.11 * (0.375 * x + 0.927 * z)), 126 - Math.abs(0.375 * x + 0.927 * z)),
+      glsl: "float u=.375*p.x+.927*p.y; return min(26.-abs(.927*p.x-.375*p.y)+.8*sin(.11*u),126.-abs(u));",
+      weeds: [[-9, -58, 4], [-20, -42, 5], [4, -34, 4], [-6, -16, 5], [-22, -4, 5], [16, 0, 4], [8, 30, 5], [30, 40, 5]],
+      shapes: [[-8, -52, 9, 0.7], [-14, -20, 12, 0.8], [6, 10, 14, 0.8]],
+      deep: 3.1,
+      slope: 11,
+      pier: 0,
+      body: [0.05, 0.054, 0.034],
+      clear: [1.9, 1.5, 1.7],
+      wave: 1.25,
+      ground: [[0.085, 0.095, 0.035], [0.22, 0.2, 0.11]],
+      far: [0.35, 0, 0.45, 1],
+      reed: 0.1,
+      near: false,
+      grass: true
+    },
+    {
+      id: "berg",
+      name: "Bergmeer",
+      level: 4,
+      about: "Glashelder: de vis ziet jou ook",
+      boost: 1.1,
+      fish: { blankvoorn: 0.6, rietvoorn: 0.7, baars: 2, brasem: 0.4 },
+      shy: 1.4,
+      bare: true,
+      junk: "de rotsen",
+      shore: round((a) => 62 + 9 * Math.sin(2 * a + 0.4) + 5 * Math.sin(3 * a + 2.2) + 2.2 * Math.sin(7 * a + 1)),
+      glsl: "float a=atan(p.y,p.x); return (62.+9.*sin(2.*a+.4)+5.*sin(3.*a+2.2)+2.2*sin(7.*a+1.)-length(p))*.93;",
+      weeds: [[-10, -42, 5], [12, -40, 5], [-26, -28, 6], [26, -24, 6], [2, -28, 5], [-34, 6, 6], [30, 14, 6], [0, 30, 7]],
+      shapes: [[0, -40, 7, 0.5], [0, 0, 26, 3]],
+      deep: 4.2,
+      slope: 16,
+      pier: 0,
+      body: [8e-3, 0.05, 0.056],
+      clear: [0.6, 0.17, 0.15],
+      wave: 0.75,
+      ground: [[0.11, 0.11, 0.105], [0.27, 0.265, 0.25]],
+      far: [1.3, 1, 1.2, 2],
+      reed: 0,
+      near: false,
+      grass: false
     }
   ];
 
@@ -543,9 +646,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
   var f = (n) => Number.isInteger(n) ? `${n}.` : `${n}`;
   var v3 = (c) => `vec3(${c.map(f).join(",")})`;
   var pondGlsl = () => `
-const vec3 BODY=${v3(place.body)}, CLEAR=${v3(place.clear)}, GROUND0=${v3(place.ground[0])}, GROUND1=${v3(place.ground[1])}; const float WAVE=${f(place.wave)};
+const vec3 BODY=${v3(place.body)}, CLEAR=${v3(place.clear)}, GROUND0=${v3(place.ground[0])}, GROUND1=${v3(place.ground[1])}; const float WAVE=${f(place.wave)}; const vec2 FLOW=vec2(${f(place.flow?.[0] ?? 0)},${f(place.flow?.[1] ?? 0)}); const float PEB=${place.id === "berg" ? "1." : "0."}, SLAB=${place.id === "gracht" ? "1." : "0."};
 float shore(vec2 p){ ${place.glsl} }
-float weed(vec2 p){ float m=0.; ${WEEDS.map(([a, b, r]) => `m=max(m,clamp((1.-length(p-vec2(${f(a)},${f(b)}))/${f(r)})*2.2,0.,1.));`).join(" ")} return m; }
+float weed(vec2 p){ float m=0.; ${(place.bare ? [] : WEEDS).map(([a, b, r]) => `m=max(m,clamp((1.-length(p-vec2(${f(a)},${f(b)}))/${f(r)})*2.2,0.,1.));`).join(" ")} return m; }
 float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+${f(place.deep)}*clamp(d/${f(place.slope)},0.,1.); vec2 q; ${place.shapes.map(([a, b, r, h]) => `q=p-vec2(${f(a)},${f(b)}); y+=${f(h)}*exp(-dot(q,q)/${f(r * r)})*k;`).join(" ")} return max(y,.2); }
 `;
   var BANK = { x: 0, z: 0 };
@@ -559,7 +662,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     /** Trekkende scholen; zonder `swim` gedraagt de plas zich overal gelijk (voor tests van losse onderdelen). */
     swim = null;
     live(sky) {
-      this.swim = new Swim(Math.floor(this.rng.next() * 2 ** 31), { shore, bank: { ...BANK }, fish: place.fish, weeds: WEEDS }, sky);
+      this.swim = new Swim(Math.floor(this.rng.next() * 2 ** 31), { shore, bank: { ...BANK }, fish: place.fish, weeds: WEEDS, hug: place.hug, shy: place.shy }, sky);
       return this;
     }
     /** Vangnet: groeit zolang er geen mooie vis is gevangen (0..1,5). */
@@ -857,6 +960,10 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       l.vy += (sink - l.vy) * Math.min(1, 6 * dt);
       l.x += l.vx * dt;
       l.z += l.vz * dt;
+      if (place.flow && shore(l.x, l.z) > 1) {
+        l.x += place.flow[0] * 0.8 * dt;
+        l.z += place.flow[1] * 0.8 * dt;
+      }
       const deep2 = depth(l.x, l.z);
       l.y = clamp(l.y + l.vy * dt, 0.05, Math.max(deep2 - 0.08, 0.05));
       this.lineOut = this.span(l);
@@ -1093,6 +1200,8 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     deep = 0.8;
     /** Dobber: plek op het water, hoe diep hij onder is (m) en hoe scheef hij ligt (0..1). */
     float = { x: 0, z: 0, dip: 0, lean: 1 };
+    /** Lijn strak in de stroming (0..1): je aas tilt op en niemand bijt. */
+    drag = 0;
     /** Aas opgegeten; van boven zie je dat niet. */
     bare = false;
     /** Er is een portie aas op: opgegeten, vis gehaakt of verspeeld. */
@@ -1151,6 +1260,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       while (d > 2.6 && shore(this.stand.x + s * d, this.stand.z + c * d) < 0.8) d -= 0.2;
       this.from = { x: this.stand.x + s * 2, z: this.stand.z + c * 2 };
       this.to = { x: this.stand.x + s * d, z: this.stand.z + c * d };
+      this.drag = 0;
       this.bare = false;
       this.stage = "geen";
       this.mood = "rust";
@@ -1211,7 +1321,17 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       l.vy = down ? 0 : 0.33;
       l.x = f2.x;
       l.z = f2.z;
-      let to = 0, lean = this.flat && down ? 0.93 : clamp(1 - l.y / Math.min(0.3, want), 0, 1);
+      if (place.flow && this.phase === "binnenvissen") {
+        const nx = f2.x + place.flow[0] * dt, nz = f2.z + place.flow[1] * dt;
+        if (Math.hypot(nx - this.stand.x, nz - this.stand.z) < this.far && shore(nx, nz) > 0.7) {
+          f2.x = nx;
+          f2.z = nz;
+          this.drag = Math.max(0, this.drag - dt);
+        } else this.drag = Math.min(1, this.drag + 2 * dt);
+        l.x = f2.x;
+        l.z = f2.z;
+      }
+      let to = 0, lean = this.flat && down ? 0.93 : Math.max(0.6 * this.drag, clamp(1 - l.y / Math.min(0.3, want), 0, 1));
       this.pulse = Math.max(0, this.pulse - dt);
       if (this.phase === "aanbeet") {
         const t = this.phaseTime, k = clamp(t / 0.35, 0, 1);
@@ -1267,7 +1387,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
           p.z += p.vz * dt;
           if (Math.hypot(p.x - l.x, p.z - l.z) > 4) this.mood = "rust";
         }
-        if (down && !this.bare && this.quiet <= 0 && this.rod < 0.15) this.visit(b, bed2, dt);
+        if (down && !this.bare && this.quiet <= 0 && this.rod < 0.15 && this.drag < 0.5) this.visit(b, bed2, dt);
       }
       this.dipV += ((to - f2.dip) * 190 - 9 * this.dipV) * dt;
       f2.dip += this.dipV * dt;
@@ -1456,7 +1576,11 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     { id: "sien", name: "Rooie Sien", fish: "rietvoorn", cm: 38, place: "ven", sky: ["zon", "goud"], lure: ["brood"], pay: 110, clue: "Zont vlak onder de oppervlakte en houdt van brood." },
     { id: "prior", name: "De Prior", fish: "baars", cm: 50, place: "ven", sky: ["avond", "wolken"], lure: ["worm"], pay: 140, clue: "Jaagt tussen de dode takken. Een worm, als het licht zakt of breekt." },
     { id: "bisschop", name: "De Bisschop", fish: "brasem", cm: 68, place: "meer", sky: ["regen", "schemer"], lure: ["worm", "mais"], pay: 220, clue: "Regen of schemer lokt hem naar de steiger. Zorg voor sterk materiaal." },
-    { id: "griet", name: "Grote Griet", fish: "snoek", cm: 132, place: "meer", sky: ["grijs", "regen", "avond"], lure: ["jerk", "shad"], pay: 400, clue: "Somber weer en groot aas. Neem staal mee." }
+    { id: "griet", name: "Grote Griet", fish: "snoek", cm: 132, place: "meer", sky: ["grijs", "regen", "avond"], lure: ["jerk", "shad"], pay: 400, clue: "Somber weer en groot aas. Neem staal mee." },
+    { id: "burgemeester", name: "De Burgemeester", fish: "baars", cm: 48, place: "gracht", sky: ["avond", "schemer", "regen"], lure: ["worm"], pay: 150, clue: "Patrouilleert langs de kademuur als de lantaarns aangaan. Een worm." },
+    { id: "jonkvrouw", name: "De Jonkvrouw", fish: "rietvoorn", cm: 41, place: "kasteel", sky: ["zon", "goud", "avond"], lure: ["brood"], pay: 170, clue: "Glijdt goudrood langs de lelies en kent alleen het brood van de keuken." },
+    { id: "schipper", name: "De Schipper", fish: "brasem", cm: 66, place: "rivier", sky: ["wolken", "grijs", "regen"], lure: ["mais", "worm"], pay: 260, clue: "Volgt de stroomnaad onder een grijze lucht en raapt mais van de bodem." },
+    { id: "gletsjer", name: "De Gletsjer", fish: "snoek", cm: 126, place: "berg", sky: ["mist", "goud", "wolken"], lure: ["lepel", "jerk"], pay: 420, clue: "Een bleke schim in het blauw. Iets blinkends of iets groots, vroeg op de dag." }
   ];
   var legendFor = (caught, place2, sky, lure) => LEGENDS.find((l) => !caught.includes(l.id) && l.place === place2 && l.sky.includes(sky) && l.lure.includes(lure));
   var LEGEND_STEP = 0.022;
@@ -1465,7 +1589,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     return { length: l.cm, mass: w ? whiteMass(w, l.cm) : pikeMass(l.cm), aggression: 0.8, jumper: 0.7, weedLover: 0.5, hunger: 1.8, wariness: 0.05 };
   }
   var FIND_STEP = 0.022;
-  var PL = { plas: "op de Polderplas", vaart: "in de Poldervaart", ven: "in het Bosven", meer: "op het Groot meer" };
+  var PL = { plas: "op de Polderplas", vaart: "in de Poldervaart", ven: "in het Bosven", meer: "op het Groot meer", gracht: "in de Stadsgracht", kasteel: "in de Kasteelvijver", rivier: "op de Rivier", berg: "op het Bergmeer" };
   var plural = { blankvoorn: "blankvoorns", rietvoorn: "rietvoorns", baars: "baarzen", brasem: "brasems", snoek: "snoeken" };
   function dailies(day, kit) {
     let h = 2166136261;
@@ -2027,7 +2151,7 @@ const float AZ = 3.14159265;
 const float S0 = -0.07, S1 = 1.5;
 vec2 envUv(float az,float s){ return vec2(az/(2.*AZ)+.5, pow(clamp((s-S0)/(S1-S0),0.,1.),1./1.8)); }
 /** Lucht uit het panorama; boven de bomen drijven de wolken langzaam door. */
-vec3 skyAt(sampler2D env,float az,float s,float lod,float T){ vec3 a=textureLod(env,envUv(az,s),lod).rgb; float k=smoothstep(.15,.30,s); if(k<=0.) return a;
+vec3 skyAt(sampler2D env,float az,float s,float lod,float T){ vec3 a=textureLod(env,envUv(az,s),lod).rgb; float k=mix(smoothstep(.15,.30,s),smoothstep(.62,.85,s),L_lit.w); if(k<=0.) return a; // achter bergen en torens staat de lucht stil
   float sp=T*(.006+.008*WIND), p=fract(sp), q=fract(sp+.5), am=.075; vec3 b=mix(textureLod(env,envUv(az+(p-.5)*am,s),lod).rgb,textureLod(env,envUv(az+(q-.5)*am,s),lod).rgb,abs(p*2.-1.)); return mix(a,b,k); }
 `;
   var QUAD_VS = `${HEAD}
@@ -2087,6 +2211,9 @@ void main(){
   vec3 c=sky(az,s);
   float glow=pow(max(dot(normalize(vec3(sin(az),0.,cos(az))),normalize(vec3(SUN.x,0.,SUN.z))),0.),24.);
   vec3 haze=mix(L_far.rgb,L_glow.rgb,glow);
+  if(land.w>2.5){ // daken van de stad en de hoge toren
+    for(int L=0;L<2;L++){ float D=L==0?260.:150., x=(az+3.14159265)*D, y=s*D+1.75, cw=L==0?9.:7.; float id=floor(x/cw), q=h21(vec2(id,float(L)*9.+2.)), xx=fract(x/cw)*cw-cw*.5, H=9.+6.*q, g=H+max(0.,(cw*.5-abs(xx))*.95); float a=smoothstep(.12,-.12,y-g); vec3 k=mix(vec3(.17,.075,.05),vec3(.30,.27,.22),step(.72,fract(q*7.)))*(y>H?vec3(.45,.42,.45):vec3(1.)); vec2 wn=vec2(fract((xx+cw*.5)/1.7)-.5,fract(y/2.9)-.5); float pane=step(abs(wn.x),.22)*step(abs(wn.y),.3)*step(y,H-.4); k=mix(k,vec3(.05,.055,.06),pane); k*=FL*.8; k+=vec3(1.1,.6,.22)*pane*step(.55,h21(floor(vec2(x/1.7,y/2.9))))*smoothstep(.85,.3,SKYL.g)*.5; c=mix(c,mix(k,haze*.82,L==0?.55:.36),a); }
+    float D=420., x=(az-.045)*D, y=s*D+1.75; float hw=y<42.?8.5:y<78.?6.8:y<100.?4.6:4.6*max(0.,(112.-y)/12.), a=smoothstep(.4,-.4,abs(x)-hw)*step(y,112.); vec3 k=mix(vec3(.24,.14,.095),vec3(.30,.27,.24),smoothstep(77.,79.,y))*(.75+.5*step(0.,x*SUN.x)); float slit=step(abs(abs(x)-hw*.42),hw*.17)*step(.25,fract(y/18.))*step(12.,y)*step(y,98.); k*=1.-.55*slit; c=mix(c,mix(k*FL,haze*.82,1.-exp(-.62*sqrt(HZ))),a); }
   for(int L=0;L<3;L++){
     float fl=float(L), D=L==0?430.:L==1?250.:150., nc=L==0?150.:L==1?120.:78.; float per=6.2831853*D, cell=per/nc;
     float x=(az+3.14159265)*D, y=s*D+1.75, mist=L==0?.88:L==1?.74:.52; vec4 t=vec4(0.);
@@ -2101,7 +2228,7 @@ void main(){
     vec3 k=mix(t.rgb,haze*.82,clamp(mist+exp(-max(y,0.)*.2)*.25,0.,.97)); c=mix(c,k,t.a);
   }
   // Kerktoren in de verte
-  if(land.w>.5){ float D=560., x=(az+.17)*D, y=s*D+1.75; float w=y<21.?3.1:y<23.?3.5:mix(3.1,.15,(y-23.)/21.), a=smoothstep(.35,-.35,abs(x)-w)*step(y,44.), nave=smoothstep(.35,-.35,abs(x+13.)-10.5)*step(y,8.+max(0.,5.5-abs(y-8.)*0.)*step(abs(x+13.),10.5)-max(0.,abs(x+13.)-7.)); vec3 k=mix(vec3(.16,.075,.05),vec3(.075,.085,.095),step(23.,y))*FL*(.8+.5*step(0.,-x*SUN.x)); if(abs(x)<.9&&y>14.&&y<18.) k*=.45; c=mix(c,mix(k,haze*.82,1.-exp(-D*.0016*HZ)),max(a,nave*.9)); }
+  if(land.w>.5&&land.w<1.5){ float D=560., x=(az+.17)*D, y=s*D+1.75; float w=y<21.?3.1:y<23.?3.5:mix(3.1,.15,(y-23.)/21.), a=smoothstep(.35,-.35,abs(x)-w)*step(y,44.), nave=smoothstep(.35,-.35,abs(x+13.)-10.5)*step(y,8.+max(0.,5.5-abs(y-8.)*0.)*step(abs(x+13.),10.5)-max(0.,abs(x+13.)-7.)); vec3 k=mix(vec3(.16,.075,.05),vec3(.075,.085,.095),step(23.,y))*FL*(.8+.5*step(0.,-x*SUN.x)); if(abs(x)<.9&&y>14.&&y<18.) k*=.45; c=mix(c,mix(k,haze*.82,1.-exp(-D*.0016*HZ)),max(a,nave*.9)); }
   // Nevelsluier boven het water
   float yb=s*66.+1.75; c=mix(c,haze*.8,min(.20*HZ,.8)*exp(-pow(max(yb-.3,0.)*.62/sqrt(max(HZ,1.)),2.))*(.4+.9*fbm(vec2(cos(az),sin(az))*8.+yb*.4,4)));
   o=vec4(sqrt(clamp(c/4.,0.,1.)),1.);
@@ -2114,7 +2241,7 @@ vec3 envAt(float az,float s,float lod){ vec3 q=skyAt(env,az,s,lod,T); return q*q
 vec2 drops(vec2 p,float t){ vec2 s=vec2(0.); for(int i=0;i<3;i++){ float fi=float(i),c=.30+.17*fi; vec2 g=p/c+fi*7.3, id=floor(g); float h=h21(id+fi*13.), ph=t*(1.15+.3*h)+h*7.; float k=floor(ph), a=fract(ph); if(h21(id+k*3.1)>.62*RAIN) continue; vec2 q=fract(g)-.5-.42*(vec2(h21(id+k),h21(id+k+5.))-.5); float d=length(q)+1e-4, w=(d-a*.30)*c; s+=q/d*sin(w*150.)*exp(-w*w*1500.)*(1.-a)*(1.-a)*smoothstep(.5,.36,max(abs(fract(g.x)-.5),abs(fract(g.y)-.5))); } return s; }
 /** Spiegelbeeld opzoeken langs een teruggekaatste straal. */
 vec3 mirror(vec3 p,vec3 r,float lod){ vec3 q=p+vec3(r.x,-r.y,r.z)*26.-E; float w=max(dot(q,F),.5); vec2 c=vec2(dot(q,R)*K.x,dot(q,U)*K.y)/w*.5+.5; vec3 t=textureLod(refl,clamp(c,.004,.996),lod).rgb; return t*t*4.; }
-vec2 slopes(vec2 p,float wind,out float fineAmp){
+vec2 slopes(vec2 p,float wind,out float fineAmp){ if(dot(FLOW,FLOW)>0.){ p-=FLOW*T*1.4; p+=.6*(texture(noi,p*.035).rg-.5)*6.; }
   vec2 s=vec2(0.); vec2 w=vec2(.35,-1.);
   s+=(texture(noi,p*.021+w*T*.006).rg-.5)*.055;
   s+=(texture(noi,p*vec2(.05,.065)+w*T*.013+.3).rg-.5)*.10*(.4+.6*wind);
@@ -2147,7 +2274,7 @@ void main(){
   if(t>4e2){ c=envAt(az,s,0.); }
   else if(sd<-.02){ // Weiland en natte oever
     float g=fbm(p.xz*.35,4), f1=fbm(p.xz*vec2(5.,5.),4), f2=vn(p.xz*31.); float nr=exp(-t*.06);
-    c=mix(GROUND0,GROUND1,g*.7+(f1-.5)*nr+.2*(f2-.5)*nr); c*=.72+.5*fbm(p.xz*vec2(1.3,1.3)+4.,3); c=mix(vec3(.05,.04,.022)*(.6+f1),c,smoothstep(.1,.9,-sd+.5*(f1-.5)));
+    c=mix(GROUND0,GROUND1,g*.7+(f1-.5)*nr+.2*(f2-.5)*nr); c*=.72+.5*fbm(p.xz*vec2(1.3,1.3)+4.,3); if(SLAB>.5){ vec2 g=p.xz/vec2(.42,.26); g.x+=.5*mod(floor(g.y),2.); vec2 q=abs(fract(g)-.5); float dd=smoothstep(14.,3.,t); c=vec3(.17,.155,.14)*(.7+.6*fbm(p.xz*.8,4))*(1.+.4*(h21(floor(g))-.5)*dd)*(1.-.5*dd*max(smoothstep(.42,.49,q.x),smoothstep(.40,.48,q.y))); } if(PEB>.5){ vec2 g=p.xz*5.; float pb=1.; vec2 bi=vec2(0.); for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){ vec2 pi=floor(g)+vec2(i,j); float d2=length(g-pi-.5-.6*(vec2(h21(pi),h21(pi+7.))-.5)); if(d2<pb){ pb=d2; bi=pi; } } c=mix(c,vec3(.24,.24,.23)*(.5+.9*h21(bi))*(1.3-1.2*smoothstep(.2,.7,pb)),smoothstep(26.,5.,t)*.85); } c=mix(vec3(.05,.04,.022)*(.6+f1),c,smoothstep(.1,.9,-sd+.5*(f1-.5)+SLAB));
     c*=vec3(.62,.66,.70)*SKYL+SUNC*.55+SUNC*.9*pow(max(dot(d,SUN),0.),4.); c=mix(c,hazeAt(d),1.-exp(-t*.011*HZ));
   } else {
     float wind=mix(.22,1.15,smoothstep(.36,.66,texture(noi,p.xz*vec2(.006,.013)+vec2(T*.0016,0.)).b));
@@ -2164,7 +2291,8 @@ void main(){
     // Onder water: absorptie en bodem
     vec3 q=refract(d,nn,.752); float depth=bed(p.xz,sd), path=depth/max(-q.y,.2); vec2 b=p.xz+q.xz*path;
     vec3 ab=exp(-path*CLEAR*(1.-.55*pola)); vec3 bot=vec3(0.); if(ab.g>.012){ float g1=fbm(b*3.,4), g2=vn(b*22.); bot=mix(vec3(.075,.058,.034),vec3(.21,.165,.10),g1*.8+g2*.3);
-    bot=mix(bot,vec3(.045,.07,.02),max(smoothstep(.52,.7,fbm(b*1.3+5.,4)),smoothstep(.1,.5,weed(b))));
+    bot=mix(bot,vec3(.045,.07,.02),max(smoothstep(.52,.7,fbm(b*1.3+5.,4))*(1.-PEB),smoothstep(.1,.5,weed(b))));
+    if(PEB>.5){ vec2 pg=b*5.5+.8*vn(b*2.); float pb=1.; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){ vec2 pi=floor(pg)+vec2(i,j); pb=min(pb,length(pg-pi-.5-.95*(vec2(h21(pi),h21(pi+7.))-.5))); } bot=mix(vec3(.20,.21,.19),vec3(.40,.41,.37),fbm(b*1.7,4)*.7+.4*vn(pg*.7))*(1.12-.5*smoothstep(.2,.8,pb))*(.7+.6*fbm(b*.5,3)); }
     float ca=pow(1.-abs(texture(noi,b*.35+T*.03).b-texture(noi,b*.31-T*.026+.5).b),7.); bot*=.62+.38*ca; }
     vec3 body=BODY+BODY*vec3(.6,.4,.25)*nn.x;
     vec3 un=bot*ab+body*(1.-ab);
@@ -2334,14 +2462,23 @@ void main(){ vec3 p=a,k=n; int pt=int(m.y+.5);
   var PROP_FS = `${HEAD}${COMMON}${UWFOG}${ENVMAP}
 in vec3 nn,w,col; in float mt; uniform vec3 E; uniform vec4 S; uniform sampler2D env; out vec4 o; // S.w = nevel
 vec3 sky(vec3 d,float l){ float s=d.y/max(length(d.xz),.05); vec3 q=textureLod(env,envUv(atan(d.x,abs(d.z)+.05),abs(s)),l).rgb; q*=q*4.; return d.y<0.?q*vec3(.24,.25,.2):q*(d.z<0.?.75:1.); }
-void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; vec3 r=reflect(-v,n);
+void main(){ vec3 n=normalize(nn),v=normalize(E-w); float nd=dot(n,v); if(nd<0.) n=nd<-.3&&mt<7.5?-n:normalize(n-v*nd*1.04); /* rand van een rond vlak: niet omklappen */ vec3 base=col; float shine=1.;
+  float hz=.0062; if(mt>7.5){ hz=.0012; float k=fbm(w.xz*.075+w.y*.05,5), k2=fbm(w.xz*.34+w.y*.28,4); n=normalize(n+vec3(k-.5,0.,k2-.5)*.7); float sn=smoothstep(.35,.62,col.b*1.6-.35+.55*(k2-.5)+1.5*(normalize(nn).y-.76)); vec3 rk=mix(vec3(.085,.088,.095),vec3(.25,.24,.225),k)*(.7+.6*k2), wd=vec3(.026,.042,.022)*(.55+1.*k2); base=mix(mix(wd,rk,smoothstep(.12,.34,col.g+.25*(k-.5))),vec3(.88,.93,1.),sn*step(.3,col.b)); shine=0.; }
+  else if(mt>2.5){ vec2 tn=vec2(-n.z,n.x); float tl=length(tn), u=tl>.3?dot(w.xz,tn/tl):w.x+w.z, y=tl>.3?w.y:w.z-w.x; float px=length(fwidth(w));
+    if(mt<3.5){ vec2 g=vec2(u/.23,y/.078); g.x+=.5*mod(floor(g.y),2.); vec2 id=floor(g), f=abs(fract(g)-.5); float d=smoothstep(.10,.03,px), jt=max(smoothstep(.43,.49,f.x),smoothstep(.34,.46,f.y)); base*=1.+(h21(id)-.5)*.55*d; base=mix(base,vec3(.30,.28,.25)*(.5+.5*L_sunc.w),jt*.55*d); base*=.72+.55*fbm(vec2(u*.45,y*.6),4); base*=.55+.45*smoothstep(-.1,1.5,w.y+.6*vn(vec2(u*2.,3.))); shine=.12; }
+    else if(mt<4.5){ shine=2.6; }
+    else if(mt<5.5){ vec2 g=vec2(u/.24,w.y/.17); float d=smoothstep(.12,.04,px); base*=1.+d*(.35*(abs(fract(g.x)-.5)*2.-.5)-.45*smoothstep(.75,1.,fract(g.y)))+.35*(h21(floor(g))-.5)*d; base*=.7+.6*fbm(vec2(u*.6,w.y*.9),4); shine=.25; }
+    else if(mt<6.5){ float k=fbm(w.xz*1.7+w.y*2.3,5), k2=vn(vec2(u,y)*9.); base*=.55+.9*k+.25*(k2-.5); n=normalize(n+.55*(vec3(vn(w.yz*5.),vn(w.zx*5.),vn(w.xy*5.))-.5)); base=mix(base,vec3(.055,.075,.025),smoothstep(.52,.75,fbm(w.xz*.9+4.,4))*smoothstep(.2,.8,n.y)*.8); base*=.45+.55*smoothstep(.02,.35,w.y); shine=.2; } }
+  vec3 r=reflect(-v,n); float night=smoothstep(.85,.30,SKYL.g);
   float dif=max(dot(n,SUN),0.), hs=max(dot(n,normalize(v+SUN)),0.), f=pow(1.-max(dot(n,v),0.),5.);
   vec3 amb=SKYL*vec3(.55,.60,.66)*(.42+.5*n.y+.25*max(-n.z,0.));
   vec3 c; if(mt>.75&&mt<1.5) c=col*(sky(r,3.2)*1.15+amb*.16)+SUNC*pow(hs,120.)*3.;
-  else { bool rub=mt>1.5; c=col*(amb+SUNC*dif*1.3+SKYL*.35*max(dot(n,normalize(vec3(-.4,.7,-.6))),0.)); c+=sky(r,rub?6.:3.5)*(rub?.05:.07+.6*f)+SUNC*pow(hs,rub?24.:140.)*(rub?.18:1.6); }
+  else { bool rub=mt>1.5&&mt<2.5; c=base*(amb+SUNC*dif*1.3+SKYL*.35*max(dot(n,normalize(vec3(-.4,.7,-.6))),0.)); c+=sky(r,rub?6.:3.5)*(rub?.05:.07+.6*f)*shine+SUNC*pow(hs,rub?24.:140.)*(rub?.18:1.6*min(shine,1.)); }
+  if(mt>3.5&&mt<4.5){ float hh=h21(floor(w.xz*.7)+floor(w.y*.45)), on=step(.42,hh)*(night+.55*smoothstep(.95,.7,SKYL.g)*(1.-night)); c+=vec3(1.25,.68,.26)*on*(.6+.6*fract(hh*17.))*(.8+.4*vn(w.xy*3.+w.z)); }
+  if(mt>6.5&&mt<7.5) c=mix(col*(.35+.4*SKYL),vec3(3.2,2.0,.95),max(night,.5*smoothstep(.95,.7,SKYL.g)));
   if(max(col.r,col.g)>1.2) c+=col*.55*clamp(1.-SKYL.g,0.,1.); // breeklichtje in de top van de dobber
   float al=1.; if(S.y>1.5&&S.y<2.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75)+col*.10,exp(-length(w-E)*.34)); c*=1.35; } else if(w.y<0.&&S.y>.5&&S.y<1.5){ float d=-w.y/.75; vec3 q=normalize(w-E); c=mix(vec3(.030,.040,.020)*FL,c*vec3(.8,.9,.6),exp(-d*.5)); al=exp(-d*(.42+S.z))*(1.-pow(1.-clamp(-q.y,0.,1.),5.)); }
-  if(S.w>.5) c=mix(c,hazeAt(-v),1.-exp(-length(w-E)*.0062*HZ));
+  if(S.w>.5) c=mix(c,hazeAt(-v),1.-exp(-length(w-E)*hz*HZ));
   if(S.y>2.5&&w.y<.004) discard; o=vec4(show_(c),al); }`;
   var FISH_VS = `${HEAD}${CAM}
 layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec3 m; layout(location=3) in vec3 s;
@@ -2808,10 +2945,10 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         this.tube(pts, (t) => 75e-5 * (t > 0.92 ? 1 - (t - 0.92) * 11 : 1), k, 6);
       }
     }
-    ring(c, r, w, k, flat = false) {
+    ring(c, r, w, k, flat2 = false) {
       this.tube(Array.from({ length: 17 }, (_, i) => {
         const a = i / 16 * TAU;
-        return flat ? [c[0], c[1] + r * Math.sin(a), c[2] + r * Math.cos(a)] : [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), c[2]];
+        return flat2 ? [c[0], c[1] + r * Math.sin(a), c[2] + r * Math.cos(a)] : [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), c[2]];
       }), w, k, 6);
     }
     done() {
@@ -3032,7 +3169,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       return [s * (beam(z) + 4e-3), rail(z) + 8e-3, z];
     }), 0.027, { c: wood }, 10);
     b.tube([[-beam(Z0), rail(Z0) + 8e-3, Z0], [beam(Z0), rail(Z0) + 8e-3, Z0]], 0.027, { c: wood }, 10);
-    const box = (c, h, k) => {
+    const box2 = (c, h, k) => {
       for (const [n, i, j] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [-1, 1]) b.grid(10, 10, (u, v) => {
         const p = [0, 0, 0];
         p[n] = c[n] + s * h[n];
@@ -3041,7 +3178,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         return p;
       }, (_u, _v, p) => k(p), s > 0);
     };
-    for (const [z, d] of [[-1.35, 0.2], [-0.35, 0.13], [0.72, 0.12]]) box([0, 0.27, z], [beam(z) - 0.03, 0.014, d], (p) => {
+    for (const [z, d] of [[-1.35, 0.2], [-0.35, 0.13], [0.72, 0.12]]) box2([0, 0.27, z], [beam(z) - 0.03, 0.014, d], (p) => {
       const g = 0.75 + 0.35 * Math.abs(Math.sin(p[2] * 95 + Math.sin(p[0] * 5) * 1.5)) * (Math.abs((p[2] - z + d) * 9 % 1) < 0.06 ? 0.4 : 1);
       return { c: [wood[0] * 1.25 * g, wood[1] * 1.25 * g, wood[2] * 1.2 * g] };
     });
@@ -3050,8 +3187,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       return [0, rail(Z1) + 0.03 - 0.36 * t, Z1 + 6e-3 - 0.1 * t * t];
     }), 0.026, { c: wood }, 10);
     b.ball([0, rail(Z1) + 0.012, Z1 - 0.03], [0.05, 0.02, 0.075], { c: wood });
-    box([-0.2, 0.135, 0.28], [0.17, 0.085, 0.1], () => ({ c: [0.03, 0.075, 0.045] }));
-    box([-0.2, 0.24, 0.28], [0.178, 0.022, 0.108], () => ({ c: [0.2, 0.21, 0.2] }));
+    box2([-0.2, 0.135, 0.28], [0.17, 0.085, 0.1], () => ({ c: [0.03, 0.075, 0.045] }));
+    box2([-0.2, 0.24, 0.28], [0.178, 0.022, 0.108], () => ({ c: [0.2, 0.21, 0.2] }));
     b.tube([[-0.28, 0.265, 0.28], [-0.27, 0.3, 0.28], [-0.13, 0.3, 0.28], [-0.12, 0.265, 0.28]], 8e-3, { c: [0.02, 0.02, 0.02] });
     b.tube(Array.from({ length: 90 }, (_, i) => {
       const a = i * 0.36, r = 0.13 - 0.012 * Math.floor(i / 18);
@@ -3582,6 +3719,361 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     return b.done();
   }
 
+  // src/view/buildings.ts
+  var TAU2 = Math.PI * 2;
+  var WHITE = { c: [0.62, 0.6, 0.54] };
+  var GLASS = { c: [0.022, 0.026, 0.03], m: 4 };
+  var IRON = { c: [0.025, 0.03, 0.028] };
+  var STONE = { c: [0.42, 0.39, 0.33], m: 6 };
+  var frame = (x, z, a) => {
+    const c = Math.cos(a), s = Math.sin(a);
+    return (u, y, d) => [x + u * c + d * s, y, z - u * s + d * c];
+  };
+  var flat = (b, p, m, nu = 1, nv = 1) => b.grid(nu, nv, p, () => m);
+  var pane = (b, at, u0, u1, y0, y1, d, m) => flat(b, (u, v) => at(u0 + (u1 - u0) * u, y0 + (y1 - y0) * v, d), m);
+  function box(b, at, u0, u1, y0, y1, d0, d1, m) {
+    pane(b, at, u0, u1, y0, y1, d1, m);
+    pane(b, at, u0, u1, y0, y1, d0, m);
+    flat(b, (u, v) => at(u0 + (u1 - u0) * u, y1, d0 + (d1 - d0) * v), m);
+    for (const q of [u0, u1]) flat(b, (u, v) => at(q, y0 + (y1 - y0) * u, d0 + (d1 - d0) * v), m);
+  }
+  function sash(b, at, u, y, w, h, d, bars = true) {
+    pane(b, at, u - w / 2 - 0.09, u + w / 2 + 0.09, y - 0.08, y + h + 0.1, d + 0.03, WHITE);
+    pane(b, at, u - w / 2, u + w / 2, y, y + h, d + 0.05, GLASS);
+    box(b, at, u - w / 2 - 0.14, u + w / 2 + 0.14, y - 0.17, y - 0.08, d, d + 0.13, STONE);
+    if (bars) {
+      pane(b, at, u - 0.025, u + 0.025, y, y + h, d + 0.07, WHITE);
+      for (const k of [0.33, 0.58]) pane(b, at, u - w / 2, u + w / 2, y + h * k - (k > 0.5 ? 0.045 : 0.02), y + h * k + (k > 0.5 ? 0.045 : 0.02), d + 0.07, WHITE);
+    }
+  }
+  function house(b, at, w, floors, r, y0) {
+    const tone = r.next(), wall = tone < 0.62 ? { c: [0.26 + 0.1 * r.next(), 0.095 + 0.04 * r.next(), 0.058], m: 3 } : tone < 0.8 ? { c: [0.13, 0.075, 0.06], m: 3 } : { c: tone < 0.9 ? [0.6, 0.57, 0.49] : [0.42, 0.47, 0.43], m: 2 }, fh = 3.05, H = y0 + 0.4 + floors * fh, deep2 = -9, kind = Math.floor(r.next() * 4), hw = w / 2 - 0.03, tile = { c: r.next() < 0.6 ? [0.3, 0.1, 0.055] : [0.07, 0.075, 0.085], m: 5 };
+    pane(b, at, -hw, hw, y0, H, 0, wall);
+    for (const s of [-1, 1]) flat(b, (u, v) => at(s * hw, y0 + (H - y0) * u, deep2 * v), wall);
+    pane(b, at, -hw, hw, y0, y0 + 0.55, 0.035, { c: [0.16, 0.16, 0.155], m: 6 });
+    const cols = w > 6.4 ? 4 : w > 5 ? 3 : 2, gap = (w - 0.7) / cols, door = Math.floor(r.next() * cols), paint = [[0.02, 0.07, 0.045], [0.13, 0.018, 0.018], [0.02, 0.035, 0.08], [0.03, 0.03, 0.032]][Math.floor(r.next() * 4)];
+    for (let f2 = 0; f2 < floors; f2++) for (let c = 0; c < cols; c++) {
+      const u = -w / 2 + 0.35 + gap * (c + 0.5), h = f2 === 0 ? 2.05 : f2 === floors - 1 ? 1.35 : 1.8, y = y0 + 0.4 + f2 * fh + 0.62;
+      if (f2 === 0 && c === door) {
+        pane(b, at, u - 0.62, u + 0.62, y0 + 0.25, y0 + 3.05, 0.03, WHITE);
+        pane(b, at, u - 0.5, u + 0.5, y0 + 0.25, y0 + 2.45, 0.05, { c: paint });
+        pane(b, at, u - 0.5, u + 0.5, y0 + 2.52, y0 + 2.95, 0.05, GLASS);
+        box(b, at, u - 0.8, u + 0.8, y0, y0 + 0.24, 0, 0.75, STONE);
+        continue;
+      }
+      sash(b, at, u, y, Math.min(1.12, gap * 0.7), h, 0);
+      if (tone > 0.8 && f2 > 0 && f2 < floors - 1) for (const s of [-1, 1]) pane(b, at, u + s * 0.93 - 0.2, u + s * 0.93 + 0.2, y - 0.05, y + h, 0.04, { c: paint });
+    }
+    const rise = kind === 3 ? 2.2 : w * 0.62, top2 = (y, q) => pane(b, at, -q, q, y, y + 0.02, 0, wall);
+    void top2;
+    if (kind === 3) {
+      box(b, at, -hw - 0.12, hw + 0.12, H, H + 0.42, -0.15, 0.34, WHITE);
+      flat(b, (u, v) => at(-hw + 2 * hw * u, H + 0.4 + rise * v, -0.2 - 3.4 * v), tile);
+    } else {
+      const n = 5;
+      if (kind === 0) for (let i = 0; i < n; i++) {
+        const q = hw * (1 - i / n), y = H + rise * i / n;
+        box(b, at, -q, q, y, y + rise / n + 0.02, -0.3, 0, wall);
+        for (const s of [-1, 1]) box(b, at, s * q - 0.24, s * q + 0.24, y + rise / n, y + rise / n + 0.11, -0.34, 0.06, WHITE);
+      }
+      else {
+        const prof = (t) => kind === 1 ? hw * (0.36 + 0.64 * Math.pow(1 - t, 2.6)) : hw * Math.max(0.12, 1 - t);
+        b.grid(16, 1, (u, v) => at((v * 2 - 1) * prof(u), H + rise * u, 0), () => wall);
+        for (const s of [-1, 1]) b.tube(Array.from({ length: 17 }, (_, i) => at(s * prof(i / 16), H + rise * i / 16, 0.03)), 0.1, WHITE, 6);
+        if (kind === 1) b.tube(Array.from({ length: 9 }, (_, i) => {
+          const a = i / 8 * Math.PI;
+          return at(-Math.cos(a) * hw * 0.38, H + rise + Math.sin(a) * 0.5, 0.03);
+        }), 0.12, WHITE, 6);
+      }
+      for (const s of [-1, 1]) flat(b, (u, v) => at(s * hw * (1 - u), H + rise * 0.94 * u, -0.05 + (deep2 + 0.05) * v), tile);
+      sash(b, at, 0, H + 0.45, 0.8, 1.05, 0.02, false);
+      b.tube([at(0, H + rise * 0.72, 0), at(0, H + rise * 0.74, 0.75)], 0.07, { c: [0.08, 0.05, 0.03] }, 6);
+    }
+    if (r.next() < 0.6) box(b, at, hw * 0.4, hw * 0.4 + 0.6, H + rise * 0.5, H + rise + 0.9, -3.4, -2.8, { c: [0.2, 0.08, 0.05], m: 3 });
+  }
+  function lamp(b, p, h = 3.6) {
+    b.tube([p, [p[0], p[1] + 0.6, p[2]], [p[0], p[1] + 0.62, p[2]], [p[0], p[1] + h, p[2]]], (t) => t < 0.5 ? 0.09 : 0.045, IRON, 8);
+    const y = p[1] + h;
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4 * TAU2 + 0.785, c = (i + 1) / 4 * TAU2 + 0.785;
+      flat(b, (u, v) => {
+        const q = 0.12 + 0.1 * v, g = a + (c - a) * u;
+        return [p[0] + Math.cos(g) * q * 1.3, y + 0.42 * v, p[2] + Math.sin(g) * q * 1.3];
+      }, { c: [0.75, 0.66, 0.45], m: 7 }, 1, 1);
+    }
+    b.grid(6, 10, (u, v) => {
+      const g = v * TAU2, q = 0.32 * (1 - u);
+      return [p[0] + Math.cos(g) * q, y + 0.42 + 0.26 * u, p[2] + Math.sin(g) * q];
+    }, () => IRON);
+    b.ball([p[0], y + 0.72, p[2]], [0.045, 0.06, 0.045], IRON, 6);
+  }
+  function archBridge(b, x, z, half, deck) {
+    const brick = { c: [0.29, 0.125, 0.085], m: 3 }, R = 5.6, rise = deck - 0.85, arc = (u) => Math.abs(u) < R ? rise * Math.sqrt(1 - (u / R) ** 2) : -0.4, top2 = (u) => deck + 0.55 * (1 - (u / half) ** 2);
+    for (const s of [-1, 1]) {
+      b.grid(72, 6, (u, v) => {
+        const q = -half + 2 * half * u, lo = arc(q);
+        return [x + q, lo + (top2(q) + 0.95 - lo) * v, z + s * 2.6];
+      }, () => brick);
+      b.tube(Array.from({ length: 41 }, (_, i) => {
+        const a = Math.PI * (i / 40);
+        return [x - Math.cos(a) * (R + 0.18), rise * Math.sin(a) + 0.12, z + s * 2.66];
+      }), 0.2, STONE, 6);
+      b.tube(Array.from({ length: 31 }, (_, i) => {
+        const q = -half + 2 * half * i / 30;
+        return [x + q, top2(q) + 1, z + s * 2.6];
+      }), 0.17, STONE, 6);
+      lamp(b, [x - 3.6, top2(-3.6) + 1, z + s * 2.6], 2.1);
+      lamp(b, [x + 3.6, top2(3.6) + 1, z + s * 2.6], 2.1);
+    }
+    b.grid(40, 4, (u, v) => {
+      const a = Math.PI * u;
+      return [x - Math.cos(a) * R, rise * Math.sin(a) - 0.05, z - 2.6 + 5.2 * v];
+    }, () => ({ c: [0.15, 0.075, 0.055], m: 3 }));
+  }
+  var STREET = 2.7;
+  function canal() {
+    const b = new Builder(), r = new Rng(77), mid = (z) => 16 * ((z + 48) / 98) ** 2, quay = { c: [0.2, 0.09, 0.065], m: 3 }, slab = { c: [0.2, 0.19, 0.175], m: 6 };
+    for (const s of [-1, 1]) {
+      const edge = (z2) => mid(z2) + s * 7.25, N = 48, Z = (u) => -49 + 100 * u;
+      b.grid(N, 1, (u, v) => {
+        const z2 = Z(u);
+        return [edge(z2), -0.5 + 0.56 * v, z2];
+      }, () => quay);
+      b.grid(N, 1, (u, v) => {
+        const z2 = Z(u);
+        return [edge(z2) + s * 0.35 * v, 0.07, z2];
+      }, () => STONE);
+      b.grid(N, 2, (u, v) => {
+        const z2 = Z(u);
+        return [edge(z2) + s * (0.35 + 2.7 * v), 0.065, z2];
+      }, () => slab);
+      b.grid(N, 2, (u, v) => {
+        const z2 = Z(u);
+        return [edge(z2) + s * 3, 0.06 + (STREET - 0.06) * v, z2];
+      }, () => quay);
+      b.grid(N, 1, (u, v) => {
+        const z2 = Z(u);
+        return [edge(z2) + s * (2.88 + 0.4 * v), STREET + 0.03, z2];
+      }, () => STONE);
+      b.grid(N, 2, (u, v) => {
+        const z2 = Z(u);
+        return [edge(z2) + s * (3.28 + 5 * v), STREET, z2];
+      }, () => slab);
+      for (let z2 = -46; z2 < 50; z2 += 5.4) {
+        const a = (s > 0 ? -1 : 1) * Math.PI / 2, at = frame(edge(z2) + s * 2.97, z2, a), kind = Math.floor(r.next() * 3);
+        b.grid(18, 1, (u, v) => {
+          const g = Math.PI * u;
+          return at(-Math.cos(g) * 1.14 * v, 0.56 + (0.62 + 0.82 * Math.sin(g)) * v, 0.03);
+        }, () => STONE);
+        pane(b, at, -0.95, 0.95, 0.06, 1.2, 0.05, { c: [0.02, 0.05, 0.035] });
+        b.grid(16, 1, (u, v) => {
+          const g = Math.PI * u;
+          return at(-Math.cos(g) * 0.95 * v, 1.15 + 0.72 * Math.sin(g) * v, 0.06);
+        }, () => kind ? GLASS : { c: [0.02, 0.05, 0.035] });
+        if (kind === 1) {
+          pane(b, at, -0.8, -0.1, 0.35, 1.12, 0.07, GLASS);
+          pane(b, at, 0.1, 0.8, 0.35, 1.12, 0.07, GLASS);
+        }
+      }
+      for (const h of [0.55, 1]) b.tube(Array.from({ length: 41 }, (_, i) => {
+        const z2 = -49 + 2.5 * i;
+        return [edge(z2) + s * 3.08, STREET + h, z2];
+      }), 0.028, IRON, 5);
+      for (let z2 = -49; z2 < 51; z2 += 2.5) b.tube([[edge(z2) + s * 3.08, STREET, z2], [edge(z2) + s * 3.08, STREET + 1.06, z2]], 0.038, IRON, 5);
+      for (let z2 = -43.5; z2 < 50; z2 += 13) lamp(b, [edge(z2) + s * 3.6, STREET, z2 + (s > 0 ? 4 : 0)]);
+      for (let z2 = -38; z2 < 50; z2 += 6.2) b.tube([[edge(z2) + s * 0.55, 0, z2], [edge(z2) + s * 0.55, 0.42, z2]], 0.075, IRON, 8);
+      let z = -50;
+      while (z < 54) {
+        const w = r.range(4.7, 7.4);
+        house(b, frame(mid(z + w / 2) + s * (15.6 + r.range(-0.12, 0.12)), z + w / 2, (s > 0 ? -1 : 1) * Math.PI / 2), w, 3 + Math.floor(r.next() * 2), r, STREET);
+        z += w;
+      }
+    }
+    const back = quay;
+    b.grid(1, 1, (u, v) => [-14 + 28 * u, 0.06 + (STREET - 0.06) * v, -53.5], () => back);
+    b.grid(1, 1, (u, v) => [-22 + 44 * u, STREET, -53.5 - 7 * v], () => slab);
+    for (const [zz, a, x0] of [[-60, 0, -22], [58, Math.PI, -8]]) {
+      let x = x0;
+      while (x < x0 + 48) {
+        const w = r.range(5, 7.2);
+        house(b, frame(x + w / 2, zz, a), w, 3 + Math.floor(r.next() * 2), r, STREET);
+        x += w;
+      }
+    }
+    b.grid(1, 1, (u, v) => [-6 + 44 * u, -0.5 + (STREET + 0.5) * v, 50.5], () => quay);
+    for (const zb of [4]) archBridge(b, mid(zb), zb, 10.4, STREET + 0.75);
+    return b.done();
+  }
+  function castle() {
+    const b = new Builder(), brick = { c: [0.42, 0.18, 0.115], m: 3 }, band = { c: [0.6, 0.56, 0.46], m: 2 }, slate = { c: [0.075, 0.085, 0.105], m: 5 }, base = { c: [0.34, 0.32, 0.28], m: 6 };
+    const tower = (x, z, R, H, cone) => {
+      const ring = (y0, y1, r0, r1, m) => b.grid(2, 40, (u, v) => {
+        const a = v * TAU2, q = r0 + (r1 - r0) * u;
+        return [x + q * Math.cos(a), y0 + (y1 - y0) * u, z + q * Math.sin(a)];
+      }, () => m, true);
+      ring(-0.5, 1.5, R * 1.1, R * 1.03, base);
+      ring(1.5, H, R * 1.01, R, brick);
+      for (const h of [0.36, 0.68]) ring(H * h, H * h + 0.22, R * 1.02, R * 1.02, band);
+      ring(H - 0.5, H, R * 1.01, R * 1.13, band);
+      ring(H, H + 0.25, R * 1.2, R * 1.2, WHITE);
+      b.grid(10, 40, (u, v) => {
+        const a = v * TAU2, q = R * 1.24 * Math.pow(1 - u, 1.12);
+        return [x + q * Math.cos(a), H + 0.2 + cone * u, z + q * Math.sin(a)];
+      }, () => slate, true);
+      b.tube([[x, H + cone, z], [x, H + cone + 1.5, z]], 0.05, { c: [0.75, 0.55, 0.2], m: 1 }, 6);
+      flat(b, (u, v) => [x + 0.95 * u, H + cone + 1.02 + 0.32 * v, z], { c: [0.6, 0.45, 0.16], m: 1 });
+      for (const a of [-Math.PI / 2, -Math.PI / 2 - 0.95, -Math.PI / 2 + 0.95]) for (const y of [H * 0.2, H * 0.48, H * 0.8]) {
+        const f2 = Math.PI + (Math.PI / 2 - a) - 0 * a, at = frame(x + Math.cos(a) * R, z + Math.sin(a) * R, Math.atan2(Math.cos(a), Math.sin(a)));
+        void f2;
+        sash(b, at, 0, y, 0.62, 1.35, 0.06, false);
+      }
+    };
+    const block = (x0, x1, z0, z1, H, rise, cols, floors) => {
+      const front = frame((x0 + x1) / 2, z0, Math.PI), hw = (x1 - x0) / 2, D = z1 - z0;
+      box(b, front, -hw - 0.18, hw + 0.18, -0.5, 1.4, -D, 0.18, base);
+      box(b, front, -hw, hw, 1.4, H, -D, 0, brick);
+      for (let f2 = 1; f2 <= floors; f2++) box(b, front, -hw - 0.05, hw + 0.05, 1.4 + (H - 1.4) * f2 / floors - 0.22, 1.4 + (H - 1.4) * f2 / floors, -D, 0.07, band);
+      for (let f2 = 0; f2 < floors; f2++) for (let c = 0; c < cols; c++) sash(b, front, -hw + 2 * hw * (c + 0.5) / cols, 1.4 + (H - 1.4) * f2 / floors + 0.75, 1.1, (H - 1.4) / floors - 1.55, 0);
+      for (const s of [0, 1]) flat(b, (u, v) => front(-hw - 0.2 + (2 * hw + 0.4) * u, H + rise * v, s ? -D - 0.3 + (D / 2 + 0.3) * v : 0.35 - (D / 2 + 0.35) * v), slate);
+      for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
+        const q = D / 2 * (1 - i / 6);
+        box(b, front, s * hw - 0.22, s * hw + 0.22, H + rise * i / 6, H + rise * (i + 1) / 6 + 0.25, -D / 2 - q, -D / 2 + q, brick);
+      }
+      for (let i = 1; i < cols; i += 2) {
+        const u = -hw + 2 * hw * i / cols;
+        box(b, front, u - 0.62, u + 0.62, H + 0.5, H + 2.3, -1.9, -0.2, band);
+        pane(b, front, u - 0.42, u + 0.42, H + 0.75, H + 2, -0.17, GLASS);
+        for (const s of [-1, 1]) flat(b, (p, v) => front(u + s * 0.8 * (1 - p), H + 2.25 + 0.75 * p, -0.05 - 2.4 * v), slate);
+      }
+      box(b, front, hw * 0.5, hw * 0.5 + 1, H + rise * 0.6, H + rise + 1.6, -D / 2 - 0.5, -D / 2 + 0.5, brick);
+    };
+    block(-10, 10, 1.5, 11, 10.2, 5, 6, 3);
+    block(-4.2, 4.2, 0, 6, 13.2, 4.4, 3, 4);
+    block(-17, -9, 4, 12, 7.2, 4, 3, 2);
+    block(9, 17, 4, 12, 7.2, 4, 3, 2);
+    tower(-10.6, 1.2, 2.5, 13.4, 6.8);
+    tower(10.6, 1.2, 2.5, 13.4, 6.8);
+    tower(-17.6, 3.6, 1.7, 9.2, 4.6);
+    tower(17.6, 3.6, 1.7, 9.2, 4.6);
+    tower(6.5, 9.5, 2.1, 18.5, 7.6);
+    const gate = frame(0, 0, Math.PI);
+    b.grid(14, 1, (u, v) => {
+      const g = Math.PI * u;
+      return gate(-Math.cos(g) * 1.25 * v, 1.5 + (1.1 + 1.25 * Math.sin(g)) * v, 0.09);
+    }, () => ({ c: [0.09, 0.05, 0.028] }));
+    for (let i = 0; i < 6; i++) box(b, gate, -2.2 - i * 0.18, 2.2 + i * 0.18, -0.4, 1.35 - i * 0.24, 0, 0.5 + i * 0.4, STONE);
+    return b.done();
+  }
+  function steelBridge() {
+    const b = new Builder(), steel = { c: [0.2, 0.27, 0.29] }, con = { c: [0.4, 0.39, 0.36], m: 6 }, L = 34, Y = 9.5, arch = (u) => Y + 15 * (1 - (u / L) ** 2);
+    for (const z of [-4.2, 4.2]) {
+      for (const k of [0, 1]) b.tube(Array.from({ length: 33 }, (_, i) => {
+        const u = -L + 2 * L * i / 32;
+        return [u, k ? Y + 0.2 + (arch(u) - Y) * 0.86 : arch(u), z];
+      }), 0.42, steel, 6);
+      b.tube([[-L - 60, Y, z], [L + 60, Y, z]], 0.75, steel, 6);
+      for (let i = 1; i < 16; i++) {
+        const u = -L + 2 * L * i / 16, v = u + L / 8;
+        b.tube([[u, Y, z], [u, arch(u), z]], 0.13, steel, 5);
+        if (i < 15) b.tube([[u, Y + (arch(u) - Y) * 0.86, z], [v, arch(v), z]], 0.13, steel, 5);
+      }
+    }
+    for (let i = 3; i < 14; i++) {
+      const u = -L + 2 * L * i / 16;
+      b.tube([[u, arch(u), -4.2], [u, arch(u), 4.2]], 0.16, steel, 5);
+    }
+    box(b, (u, y, d) => [u, y, d], -L - 60, L + 60, Y - 0.35, Y + 0.25, -4.4, 4.4, con);
+    for (const u of [-L, L, -L - 30, L + 30]) box(b, (q, y, d) => [q, y, d], u - 1.6, u + 1.6, -1, Y - 0.5, -5.2, 5.2, con);
+    return b.done();
+  }
+  function barge() {
+    const b = new Builder(), hull = { c: [0.02, 0.035, 0.075] }, L = 19, w = (t) => 3.1 * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.86) / 0.14), 2)), 0.5) * (t < 0.05 ? 0.75 + 5 * t : 1);
+    for (const s of [-1, 1]) {
+      b.grid(60, 3, (u, v) => [s * w(u) * (0.94 + 0.06 * v), -0.4 + (1.5 + 0.9 * Math.pow(Math.max(0, u - 0.8) / 0.2, 2)) * v, -L + 2 * L * u], (_u, v) => v > 0.8 ? { c: [0.6, 0.58, 0.52] } : hull);
+    }
+    b.grid(50, 1, (u, v) => [(v * 2 - 1) * w(u), 1.02, -L + 2 * L * u], () => ({ c: [0.16, 0.055, 0.035] }));
+    const at = (u, y, d) => [u, y, d];
+    box(b, at, -2.3, 2.3, 1, 1.95, -10, 14, { c: [0.27, 0.29, 0.28] });
+    for (let i = 0; i < 12; i++) box(b, at, -2.4, 2.4, 1.95, 2.02, -9.9 + 2 * i, -9.7 + 2 * i, { c: [0.13, 0.14, 0.14] });
+    box(b, at, -2.4, 2.4, 1, 2.9, -17.6, -11.2, WHITE);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const a = frame(s * 2.4, -16.8 + 1.5 * i, s * Math.PI / 2);
+      pane(b, a, -0.35, 0.35, 1.75, 2.5, 0.03, GLASS);
+    }
+    box(b, at, -1.7, 1.7, 2.9, 5, -14.4, -11.8, WHITE);
+    for (const [d, a] of [[-11.8, 0], [-14.4, Math.PI]]) pane(b, frame(0, d, a), -1.5, 1.5, 3.8, 4.75, 0.03, GLASS);
+    for (const s of [-1, 1]) pane(b, frame(s * 1.7, -13.1, s * Math.PI / 2), -1.1, 1.1, 3.8, 4.75, 0.03, GLASS);
+    box(b, at, -1.95, 1.95, 5, 5.12, -14.7, -11.4, { c: [0.13, 0.14, 0.14] });
+    b.tube([[0, 5.1, -13.4], [0, 7.2, -13.4]], 0.05, WHITE, 6);
+    b.tube([[0, 1, 17], [0, 4, 17]], 0.05, WHITE, 6);
+    b.tube([[-0, 1.1, -18.2], [0, 3.6, -18.9]], 0.04, WHITE, 5);
+    for (const [q, c] of [[0, [0.5, 0.03, 0.03]], [1, [0.7, 0.68, 0.64]], [2, [0.03, 0.06, 0.25]]]) flat(b, (u, v) => [0.06 * Math.sin(u * 6), 3.3 - 0.27 * (q + v), -18.85 - 1.3 * u], { c }, 5, 1);
+    return b.done();
+  }
+  function boulders() {
+    const b = new Builder(), r = new Rng(5);
+    const rock = (x, y, z, R, sd) => b.grid(18, 26, (u, v) => {
+      const p = u * Math.PI, q = v * TAU2, k = 1 + 0.2 * Math.sin(q * 2 + sd) * Math.sin(p * 2 + sd * 2) + 0.13 * Math.sin(q * 3 + sd * 3) * Math.sin(p) + 0.06 * Math.sin(q * 7 + sd) * Math.sin(p * 5);
+      return [x + R * 1.15 * k * Math.sin(p) * Math.cos(q), y + R * 0.68 * k * Math.cos(p), z + R * k * Math.sin(p) * Math.sin(q)];
+    }, () => ({ c: [0.27, 0.27, 0.255], m: 6 }));
+    for (let i = 0; i < 15; i++) {
+      const a = i * 2.4, d = 1.7 * Math.sqrt(i / 15), R = r.range(0.22, 0.6) * (i < 3 ? 1.9 : 1);
+      rock(Math.cos(a) * d * 1.5, R * 0.12, Math.sin(a) * d, R, i * 1.7);
+    }
+    return b.done();
+  }
+  function boathouse() {
+    const b = new Builder(), wood = { c: [0.16, 0.085, 0.045], m: 2 }, at = frame(0, 0, Math.PI);
+    for (const x of [-2.6, 2.6]) for (const z of [0.2, 3, 5.8]) b.tube([[x, -1.5, z], [x, 0.7, z]], 0.13, wood, 8);
+    box(b, at, -3, 3, 0.55, 0.72, -6.2, 1.2, wood);
+    box(b, at, -2.7, 2.7, 0.7, 3.1, -6, 0, wood);
+    for (let i = 0; i < 9; i++) pane(b, at, -2.7, 2.7, 0.92 + i * 0.26, 0.95 + i * 0.26, 0.02, { c: [0.05, 0.028, 0.016] });
+    flat(b, (u, v) => at((u * 2 - 1) * 2.7 * (1 - v * 0.999), 3.1 + 1.9 * v, 0), wood);
+    for (const s of [-1, 1]) flat(b, (u, v) => at(s * 3.2 * (1 - u), 2.85 + 2.3 * u, 0.55 - 7 * v), { c: [0.13, 0.12, 0.11], m: 5 });
+    sash(b, at, -1.4, 1.4, 0.9, 1, 0.01);
+    sash(b, at, 1.4, 1.4, 0.9, 1, 0.01);
+    pane(b, at, -0.5, 0.5, 0.72, 2.6, 0.03, { c: [0.13, 0.02, 0.018] });
+    return b.done();
+  }
+  function mountains() {
+    const N = 560, M = 60, h2 = (x, y) => {
+      const q = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return q - Math.floor(q);
+    };
+    const vn = (x, y) => {
+      const i = Math.floor(x), j = Math.floor(y);
+      let u = x - i, v2 = y - j;
+      u = u * u * (3 - 2 * u);
+      v2 = v2 * v2 * (3 - 2 * v2);
+      return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v2) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v2;
+    };
+    const ridge = (x, y) => {
+      let s = 0, a = 0.6, w = 1;
+      for (let k = 0; k < 5; k++) {
+        const q = Math.pow(1 - Math.abs(2 * vn(x, y) - 1), 1.7) * w;
+        s += a * q;
+        w = Math.min(1, 0.35 + q * 1.1);
+        a *= 0.42;
+        [x, y] = [1.62 * x + 1.18 * y + 3.7, -1.18 * x + 1.62 * y + 1.9];
+      }
+      return s;
+    };
+    const height = (x, z) => {
+      const R = Math.hypot(x, z), t = Math.max(0, (R - 135) / 430), a = Math.atan2(x, z), env = Math.pow(Math.min(1, t / 0.68), 1.25) * (t > 0.8 ? Math.max(0.2, 1 - (t - 0.8) * 2.5) : 1), wide = 0.62 + 0.38 * Math.sin(a * 3 + 0.7) * Math.sin(a * 2 - 0.5) + 0.16 * Math.cos(a - 0.1);
+      return -9 + 15 * Math.min(1, Math.max(0, t - 0.12) * 5) + 122 * env * wide * (0.16 + 0.95 * ridge(x * 85e-4 + 11.3, z * 85e-4 + 4.1));
+    };
+    const v = [], ix = [];
+    for (let i = 0; i <= M; i++) for (let j = 0; j <= N; j++) {
+      const R = 135 + 430 * Math.pow(i / M, 0.92), a = j / N * TAU2, x = Math.sin(a) * R, z = Math.cos(a) * R, y = height(x, z), e = 3.2, nx = height(x - e, z) - height(x + e, z), nz = height(x, z - e) - height(x, z + e), l = Math.hypot(nx, 2 * e, nz);
+      v.push(x, y, z, nx / l, 2 * e / l, nz / l, 0, Math.max(0, Math.min(1, (y - 10) / 64)), Math.max(0, Math.min(1, (y - 4) / 74)), 8, 0);
+      if (i && j) {
+        const q = i * (N + 1) + j;
+        ix.push(q, q - 1, q - N - 2, q, q - N - 2, q - N - 1);
+      }
+    }
+    return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 3, 3, 2] };
+  }
+
   // src/view/trees.ts
   var add2 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
   var unit3 = (a) => {
@@ -3889,6 +4381,10 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     }
   };
   var STANDS = {
+    gracht: [],
+    kasteel: [{ kind: "knotwilg", at: [-7.2, 0, -0.6], size: 1.1, turn: 0.4 }, { kind: "eik", at: [9.6, 0, -4.4], size: 1.05, turn: 2.2 }, { kind: "struik", at: [-11, 0, -3], size: 0.8, turn: 1 }, { kind: "eik", at: [-9, 0, -12], size: 1.2, turn: 3 }],
+    rivier: [{ kind: "knotwilg2", at: [8.5, 0, 3.4], size: 1.05, turn: 2.2 }, { kind: "knotwilg", at: [12, 0, 14], size: 1.1, turn: 1 }, { kind: "struik", at: [6.4, 0, -4], size: 0.7, turn: 2 }],
+    berg: [{ kind: "spar", at: [-8.6, 0, -2.4], size: 1.05, turn: 0.4 }, { kind: "spar", at: [8.2, 0, -3.2], size: 0.95, turn: 2.2 }, { kind: "den", at: [11.6, 0, -5.4], size: 1.05, turn: 1 }, { kind: "spar", at: [-12.5, 0, -5], size: 1.1, turn: 3 }],
     plas: [
       { kind: "knotwilg", at: [-6.4, 0, 0.2], size: 1.05, turn: 0.4 },
       { kind: "knotwilg2", at: [6.9, 0, -1.4], size: 1.1, turn: 2.2 },
@@ -4099,6 +4595,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     }
     newEnv;
     shine(d, buf = this.light) {
+      d[39] = place.id === "gracht" ? 1 : 0;
       const gl = this.gl;
       gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buf);
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d);
@@ -4268,6 +4765,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     scenery(cam, time) {
       const id = place.id;
       if (id === "plas") return;
+      if (id !== "ven" && id !== "vaart" && id !== "meer") return this.landmarks(cam, time);
       const gl = this.gl, p = this.p.prop;
       cam(p);
       p.sampler("env", 0);
@@ -4293,6 +4791,46 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         let z = BANK.z - 3;
         while (shore(x, z) < 0 && z < BANK.z + 6) z += 0.1;
         draw(this.good("fallen", fallen), [x, 0, z], 0.42, 1, 3, 0);
+      }
+    }
+    /** Gebouwen en rotsen van de nieuwe stekken. */
+    landmarks(cam, time) {
+      const id = place.id, gl = this.gl, p = this.p.prop;
+      cam(p);
+      p.sampler("env", 0);
+      p.set("Q", 0, 0, 0);
+      p.set("G", 0, 0, 0, 0);
+      const draw = (m, at, a, k = 1, haze = 1) => {
+        p.set("P", ...at);
+        p.set("X", Math.cos(a), 0, -Math.sin(a));
+        p.set("Y", 0, 1, 0);
+        p.set("Z", Math.sin(a), 0, Math.cos(a));
+        p.set("S", k, 3, 0, haze);
+        gl.bindVertexArray(m.vao);
+        gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+      };
+      if (id === "gracht") {
+        draw(this.good("canal", canal), [0, 0, 0], 0);
+        for (const [x, z, a] of [[-5.6, -36, 0.03], [6.2, -28, 3.2], [-3.3, -9, 0.2], [8, -6, 3.3]]) draw(this.hull, [x, 0.02 + 0.012 * Math.sin(time * 0.9 + z), z], a, 1, 0);
+      }
+      if (id === "kasteel") draw(this.good("castle", castle), [0, 0, 30.6], 0);
+      if (id === "rivier") {
+        draw(this.good("steelBridge", steelBridge), [26, 0, 65], 0.384);
+        const u = (time * 2.1 + 95) % 330 - 165;
+        draw(this.good("barge", barge), [0.375 * u - 0.927 * 9, 0.03 * Math.sin(time * 0.7), 0.927 * u + 0.375 * 9], 0.384);
+      }
+      if (id === "berg") {
+        draw(this.good("mountains", mountains), [0, -1, 0], 0.62, 0.575);
+        const m = this.good("boulders", boulders);
+        draw(m, [BANK.x - 5.4, -0.1, BANK.z + 2.6], 0.4, 1.15, 0);
+        draw(m, [BANK.x + 6.4, -0.1, BANK.z + 3.4], 2.1, 1, 0);
+        draw(m, [BANK.x + 12.5, -0.15, BANK.z + 1.2], 4, 1.7, 0);
+        for (let i = 0; i < 9; i++) {
+          const a = -2.6 + i * 0.63, R2 = shoreR(a) - 0.4;
+          draw(m, [Math.cos(a) * R2, -0.2, Math.sin(a) * R2], i * 1.3, 1.5 + i % 3 * 0.7);
+        }
+        const h = 1.86, R = shoreR(h);
+        draw(this.good("boathouse", boathouse), [Math.cos(h) * R, 0, Math.sin(h) * R - 3.2], -0.2, 1.25);
       }
     }
     /** Oeverlijn met punten om de `gap` meter: plek en richting het land in. */
@@ -4390,6 +4928,29 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         if (r.next() > wood * 0.95 + 0.12) continue;
         put(x, z, q < 0.28 ? "els" : q < 0.5 ? "struik" : q < 0.68 ? "eik" : q < 0.82 ? "berk" : q < 0.92 ? "populier" : "den", r.range(0.8, 1.35));
       }
+      if (id === "gracht") for (const s of [-1, 1]) for (let z = -47; z < 52; z += 9.7) {
+        const k = r.range(0.62, 0.78);
+        quad(16 * ((z + 48) / 98) ** 2 + s * 12.1, z + s * 2, 12 * k, 12 * k, 0, KINDS.indexOf(r.next() < 0.6 ? "els" : "eik2"), STREET - 0.05);
+      }
+      if (id === "kasteel") for (let i = 0; i < 420; i++) {
+        const [x, z] = off(2.2 + 34 * Math.pow(r.next(), 1.25)), q = r.next();
+        if (z > 26 && Math.abs(x) < 25) continue;
+        put(x, z, q < 0.34 ? "eik" : q < 0.6 ? "eik2" : q < 0.75 ? "els" : q < 0.9 ? "struik" : "berk", r.range(0.8, 1.3));
+      }
+      if (id === "kasteel") for (const s of [-1, 1]) for (let i = 0; i < 7; i++) quad(s * (25 + 0.2 * i), 31 + i * 6, 14, 14, 0, KINDS.indexOf("populier"), -0.1);
+      if (id === "rivier") {
+        for (let i = 0; i < 90; i++) {
+          const [x, z] = off(2 + 26 * Math.pow(r.next(), 1.3)), q = r.next();
+          if (r.next() < 0.45) continue;
+          put(x, z, q < 0.35 ? "knotwilg" : q < 0.6 ? "knotwilg2" : q < 0.85 ? "struik" : "els", r.range(0.6, 1.05));
+        }
+        for (let i = 0; i < 15; i++) put(-62 + i * 1.4, 10 + i * 6.4, "populier", r.range(1.4, 1.65));
+      }
+      if (id === "berg") for (let i = 0; i < 640; i++) {
+        const [x, z] = off(3 + 40 * Math.pow(r.next(), 1.15)), q = r.next();
+        put(x, z, q < 0.66 ? "spar" : q < 0.94 ? "den" : "berk", r.range(0.8, 1.4));
+      }
+      if (!place.reed) return done();
       const step2 = 0.42;
       let n = 0;
       for (const q of this.outline(step2)) {
@@ -4398,6 +4959,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         if (c > place.reed + 0.12) continue;
         const o = -0.55 + n % 2 * 0.9 + r.range(-0.25, 0.25), x = q.x + q.nx * o, z = q.z + q.nz * o;
         if (Math.hypot(x - BANK.x, z - BANK.z) < (place.pier ? 4.4 : 5.2) || Math.abs(x - BANK.x) < (place.pier ? 2.4 : 0) && z < BANK.z) continue;
+        if (id === "kasteel" && z > 27) continue;
         const k = r.range(0.75, 1.15) * (id === "ven" ? 0.6 : 1);
         quad(x, z, 3 * k, 3 * k, 1, r.next() < 0.6 ? 0 : 1, -0.15 * k);
       }
@@ -6437,12 +6999,13 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     told = t;
     toldFor = s;
   };
+  var stuckIn = () => place.junk ?? (game.snag === "riet" ? "het riet" : "de planten");
   var earlySeen = 0;
   var earlyAt = 0;
   function say() {
     const g = game;
     if (toldFor > 0) return told;
-    if (g.stuck > 0) return `Je aas zit vast in ${g.snag === "riet" ? "het riet" : "de planten"}: ${g.pole ? "wip het los met je hengel" : "wip het los, trek niet te hard"}`;
+    if (g.stuck > 0) return `Je aas zit vast in ${stuckIn()}: ${g.pole ? "wip het los met je hengel" : "wip het los, trek niet te hard"}`;
     if (sail) return boat.anchor ? "Het anker ligt uit: haal het eerst op" : boat.speed < 0.15 && !held.ahead ? aimed ? "Roei naar een stek en laat je het laatste stuk drijven" : "Sleep om rond te kijken" : "";
     if (g.phase === "klaar") return view?.throwing ? "" : charging ? career.total < 3 ? game.pole ? "Langer vasthouden is verder" : "Loslaten om te werpen" : "" : !overWater() ? "Draai naar het water" : tray ? `${ROD[rod]}, ${bait.name.toLowerCase()}` : hint > 0 && career.total > 2 ? game.pole ? poleTip(game.sky, place.fish) : FEED[game.sky].cast : aimed || career.total > 2 ? "" : "Sleep om te richten";
     if (g instanceof Pole) {
@@ -6457,6 +7020,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         }
         if (g.flat && g.phaseTime > 4) return "De dobber ligt plat: je aas hangt te diep";
         if (g.bare && g.phaseTime > 7) return "Al een tijd stil. Zit je aas er nog aan?";
+        if (g.drag > 0.5) return "De stroom trekt je lijn strak: leg opnieuw in";
         if (g.phaseTime > 13 && g.why) return levelOf(career) > 3 ? "Geen beet. Wat kun je veranderen?" : { plek: "Hier zit weinig. Zoek kringen of belletjes", diepte: "Er zit vis, maar niet op deze diepte", aas: `Er zit vis, maar niet voor ${bait.name.toLowerCase()}`, schuw: "De vis is hier schuw geworden: zoek een andere plek" }[g.why];
         return learn2 ? f2.dip > 0.012 && g.phaseTime > 3 ? "Kleine tikjes: nog even wachten" : g.phaseTime > 2 && g.phaseTime < 7 ? "Kijk naar je dobber" : "" : "";
       }
@@ -6488,7 +7052,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     if (!r) return;
     const won = r.cause === "geland", cm = Math.round(r.length);
     const L = LEGENDS.find((l) => l.id === r.legend);
-    text("head", won ? L?.name ?? NAMES[r.species] : r.cause === "kwijt" ? `Kwijt in ${game.snag === "riet" ? "het riet" : "de planten"}` : HEAD2[r.cause]);
+    text("head", won ? L?.name ?? NAMES[r.species] : r.cause === "kwijt" ? `Kwijt in ${stuckIn()}` : HEAD2[r.cause]);
     text("tip", won ? "" : r.tip);
     show("tip", !won);
     show("size", won);
@@ -6923,8 +7487,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     const e = $(id);
     if (e.textContent !== t) e.textContent = t;
   };
-  function frame(ms) {
-    requestAnimationFrame(frame);
+  function frame2(ms) {
+    requestAnimationFrame(frame2);
     const dt = Math.min((ms - last) / 1e3, 0.05);
     last = ms;
     clock += dt;
@@ -7152,7 +7716,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     showPlace();
     startCards();
     last = t;
-    frame(t);
+    frame2(t);
   }
   try {
     view = new View(cv, opening());

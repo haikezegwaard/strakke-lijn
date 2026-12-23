@@ -1,14 +1,14 @@
 /** Kunstaas en molen, in echte maten (meter). Lokale assen: z naar het lijnoog of langs de hengel, y omhoog. */
 import type { Mesh } from './mesh.ts';
 type V3 = [number, number, number];
-/** Materiaal: 0 lak, 1 metaal, 2 rubber. Deel: 0 vast, 1 draait om z, 2 kwispelt, 3 slinger, 4 spoel. */
-interface Mat { c: V3; m?: number; part?: number }
+/** Materiaal: 0 lak, 1 metaal, 2 rubber, 3 baksteen, 4 raam (brandt 's avonds), 5 dakpan, 6 natuursteen, 7 lamp. Deel: 0 vast, 1 draait om z, 2 kwispelt, 3 slinger, 4 spoel. */
+export interface Mat { c: V3; m?: number; part?: number }
 const TAU = Math.PI * 2;
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-class Builder {
+export class Builder {
   v: number[] = []; ix: number[] = [];
   /** Raster van punten; normalen uit de buren. `out` wijst naar buiten. */
   grid(U: number, V: number, f: (u: number, v: number) => V3, mat: (u: number, v: number, p: V3) => Mat, flip = false) {

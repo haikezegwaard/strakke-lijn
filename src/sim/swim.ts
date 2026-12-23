@@ -19,7 +19,7 @@ export type Style = 'traag' | 'stop' | 'snel';
 export interface Sign { type: 'bel' | 'kring' | 'vlucht' | 'jacht'; x: number; z: number }
 /** Wat er aan je aanpak schort, als het stil blijft. */
 export type Why = '' | 'plek' | 'diepte' | 'aas' | 'schuw';
-interface Water { shore(x: number, z: number): number; bank: { x: number; z: number }; fish: Record<WhiteId, number>; weeds: [number, number, number][] }
+interface Water { shore(x: number, z: number): number; bank: { x: number; z: number }; fish: Record<WhiteId, number>; weeds: [number, number, number][]; hug?: boolean; shy?: number }
 
 const SIGN: Record<WhiteId, Sign['type']> = { brasem: 'bel', blankvoorn: 'kring', rietvoorn: 'kring', baars: 'vlucht' };
 export const REACH = 1.75;
@@ -40,7 +40,7 @@ export class Swim {
       let x: number, z: number;
       if (s.bank) { const a = easy ? r.range(-0.25, 0.25) : r.range(-1.1, 1.1), d = easy ? 6.3 : r.range(4.9, i % 3 ? 8.4 : 11.5); x = this.w.bank.x + Math.sin(a) * d; z = this.w.bank.z + Math.cos(a) * d; }
       else { const [bx, bz, w] = this.w.weeds[Math.floor(r.next() * this.w.weeds.length)], a = r.range(0, 6.283); x = bx + Math.cos(a) * w; z = bz + Math.sin(a) * w; }
-      if (this.w.shore(x, z) < 0.9 || (!easy && Math.hypot(x - ox, z - oz) < 3.2) || this.schools.some(o => o !== s && Math.hypot(o.tx - x, o.tz - z) < 2.8)) continue;
+      const edge = this.w.shore(x, z); if (edge < 0.9 || (this.w.hug && s.bank && edge > 2.6 && i < 60) || (!easy && Math.hypot(x - ox, z - oz) < 3.2) || this.schools.some(o => o !== s && Math.hypot(o.tx - x, o.tz - z) < 2.8)) continue;
       s.tx = x; s.tz = z; break;
     }
     s.level = clamp(whiteOf(s.kind)!.level + r.range(-0.24, 0.24), 0.18, 1); s.nerve = 0; s.left = r.range(140, 280);
@@ -76,7 +76,7 @@ export class Swim {
   /** Een vis eruit maakt de rest wijzer; een verspeelde vis slaat alarm. */
   took(kind: SpeciesId, bait: string, landed: boolean, s: School | null, calm = 1) {
     const k = `${kind}/${bait}`; this.known.set(k, Math.min(1, (this.known.get(k) ?? 0) + (landed ? 0.27 : 0.12)));
-    if (s) { s.nerve += (landed ? 0.27 : 0.45) * calm; if (s.nerve > 0.8) this.settle(s); }
+    if (s) { s.nerve += (landed ? 0.27 : 0.45) * calm * (this.w.shy ?? 1); if (s.nerve > 0.8) this.settle(s); }
   }
   scare(s: School | null) { if (s && (s.nerve += 0.08) > 0.8) this.settle(s); }
   /** Lokvoer haalt de dichtstbijzijnde school naar je toe en houdt hem daar. */

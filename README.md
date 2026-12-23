@@ -22,10 +22,11 @@ npm run build   # maakt docs/index.html, los te openen in de browser
 - `src/view/index.html`, `art.ts`: de bediening en de winkel. Productfoto's worden bij het laden gemaakt van dezelfde 3D-modellen als in het spel.
 - `src/view/fish.ts`: de vissen, opgebouwd naar hun anatomie (profiel, kop in reliëf, vinstralen, schubben). Na een vangst ligt de vis op een onthaakmat met meetlat op ware grootte.
 - `src/sim/swim.ts`: levend water. Scholen trekken rond, worden schuw en leren je aas kennen; snoek wil telkens een ander tempo. Kringen, belletjes en opspattende visjes verraden waar vis zit.
-- `src/sim/rewards.ts`: moeilijkheid en beloningen: medailles, aantallen, dagopdrachten, vondsten en acht legendarische vissen. De moeilijkheid volgt hoe goed je het doet, en geluk heeft een vangnet: na elke misser groeit de kans.
+- `src/sim/rewards.ts`: moeilijkheid en beloningen: medailles, aantallen, dagopdrachten, vondsten en twaalf legendarische vissen. De moeilijkheid volgt hoe goed je het doet, en geluk heeft een vangnet: na elke misser groeit de kans.
 - `src/view/board.ts`, `server/scorebord.sql`: het scorebord (zie onder).
+- `src/view/buildings.ts`: gracht, kasteel, rivierbrug, vrachtschip en bergen, als 3D-model in code.
 - `src/sim/sky.ts`: invloed van het weer op wat er bijt.
-- `src/sim/places.ts`: vier visstekken (Polderplas, Poldervaart, Bosven, Groot meer) met eigen vorm, diepte, planten en vis. Nieuwe stekken ontdek je door te levelen. De vorm staat er dubbel: voor de simulatie en als GLSL.
+- `src/sim/places.ts`: acht visstekken (Polderplas, Poldervaart, Bosven, Groot meer, Stadsgracht, Kasteelvijver, De Rivier, Bergmeer) met eigen vorm, diepte, planten en vis. Nieuwe stekken ontdek je door te levelen. De vorm staat er dubbel: voor de simulatie en als GLSL.
 - `src/view/weather.ts`: acht sfeerbeelden (licht, lucht, nevel, wind, regen) die in elkaar overvloeien. `nature.ts` maakt daar het geluid bij, zonder geluidsbestanden.
 - `test`: gesimuleerde vissers die goed drillen, forceren of niets doen.
 

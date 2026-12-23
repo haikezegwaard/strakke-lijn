@@ -228,11 +228,12 @@ $('money').addEventListener('click', () => shop('winkel')); $('spend').addEventL
 
 /** Kort bericht boven de knoppen. */
 let told = '', toldFor = 0; const note = (t: string, s = 4) => { told = t; toldFor = s; };
+const stuckIn = () => place.junk ?? (game.snag === 'riet' ? 'het riet' : 'de planten');
 let earlySeen = 0, earlyAt = 0;
 function say(): string {
   const g = game;
   if (toldFor > 0) return told;
-  if (g.stuck > 0) return `Je aas zit vast in ${g.snag === 'riet' ? 'het riet' : 'de planten'}: ${g.pole ? 'wip het los met je hengel' : 'wip het los, trek niet te hard'}`;
+  if (g.stuck > 0) return `Je aas zit vast in ${stuckIn()}: ${g.pole ? 'wip het los met je hengel' : 'wip het los, trek niet te hard'}`;
   if (sail) return boat.anchor ? 'Het anker ligt uit: haal het eerst op' : boat.speed < 0.15 && !held.ahead ? aimed ? 'Roei naar een stek en laat je het laatste stuk drijven' : 'Sleep om rond te kijken' : '';
   if (g.phase === 'klaar') return view?.throwing ? '' : charging ? (career.total < 3 ? game.pole ? 'Langer vasthouden is verder' : 'Loslaten om te werpen' : '') : !overWater() ? 'Draai naar het water' : tray ? `${ROD[rod]}, ${bait.name.toLowerCase()}` : hint > 0 && career.total > 2 ? game.pole ? poleTip(game.sky, place.fish) : FEED[game.sky].cast : aimed || career.total > 2 ? '' : 'Sleep om te richten';
   if (g instanceof Pole) {
@@ -241,6 +242,7 @@ function say(): string {
       if (g.early !== earlySeen) { if (g.phaseTime > 2 && (earlyAt ||= clock) && clock - earlyAt > 2.5) { earlySeen = g.early; earlyAt = 0; } return 'Te vroeg: wacht tot hij echt onder gaat'; }
       if (g.flat && g.phaseTime > 4) return 'De dobber ligt plat: je aas hangt te diep';
       if (g.bare && g.phaseTime > 7) return 'Al een tijd stil. Zit je aas er nog aan?';
+      if (g.drag > 0.5) return 'De stroom trekt je lijn strak: leg opnieuw in';
       if (g.phaseTime > 13 && g.why) return levelOf(career) > 3 ? 'Geen beet. Wat kun je veranderen?' : { plek: 'Hier zit weinig. Zoek kringen of belletjes', diepte: 'Er zit vis, maar niet op deze diepte', aas: `Er zit vis, maar niet voor ${bait.name.toLowerCase()}`, schuw: 'De vis is hier schuw geworden: zoek een andere plek' }[g.why];
       return learn ? (f.dip > 0.012 && g.phaseTime > 3 ? 'Kleine tikjes: nog even wachten' : g.phaseTime > 2 && g.phaseTime < 7 ? 'Kijk naar je dobber' : '') : '';
     }
@@ -270,7 +272,7 @@ function say(): string {
 
 function ended() {
   const r = game.result; if (!r) return; const won = r.cause === 'geland', cm = Math.round(r.length);
-  const L = LEGENDS.find(l => l.id === r.legend); text('head', won ? L?.name ?? NAMES[r.species] : r.cause === 'kwijt' ? `Kwijt in ${game.snag === 'riet' ? 'het riet' : 'de planten'}` : HEAD[r.cause]); text('tip', won ? '' : r.tip); show('tip', !won); show('size', won);
+  const L = LEGENDS.find(l => l.id === r.legend); text('head', won ? L?.name ?? NAMES[r.species] : r.cause === 'kwijt' ? `Kwijt in ${stuckIn()}` : HEAD[r.cause]); text('tip', won ? '' : r.tip); show('tip', !won); show('size', won);
   const near = rare(), { career: next, news } = settle(career, { result: r, rod, lure: bait.id, boat: stand.boat, day: today(), place: place.id });
   if (near) next.dry = { ...next.dry, legend: r.legend && r.time ? 0 : next.dry.legend + 1 }; keep(next); showLures();
   if (won) $('size').replaceChildren(`${cm} cm`, el('small', weight(r.mass)));

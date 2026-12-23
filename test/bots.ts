@@ -7,7 +7,7 @@ import { DT, Game, type Input, type Stand } from '../src/sim/game.ts';
 import type { Pole } from '../src/sim/pole.ts';
 /** Let op de spanning en tilt geen vis van meer dan ruim een kilo op. Vist met de vaste stok tot er een vis geland of verspeeld is; geeft de tijd in seconden. */
 export function whip(g: Pole, react = 0.45, careful = true): number {
-  let t = 0; while (g.phase !== 'einde' && t < 400) { t += DT; if (g.phase === 'klaar') g.cast(0.7, 0); const up = g.phase === 'aanbeet' ? g.phaseTime > react + (g.species === 'brasem' ? 0.6 : 0) : g.phase === 'dril' ? !careful || (g.tension < g.tackle.breakN * 0.48 && !(g.pos.y < -0.15 && g.fish.mass > 1.2)) : g.phase === 'binnenvissen' && g.bare; g.step({ reel: false, rodUp: up, drag: 0 }, DT); } return t;
+  let t = 0; while (g.phase !== 'einde' && t < 400) { t += DT; if (g.phase === 'klaar') g.cast(0.7, 0); const up = g.phase === 'aanbeet' ? g.phaseTime > react + (g.species === 'brasem' ? 0.6 : 0) : g.phase === 'dril' ? !careful || (g.tension < g.tackle.breakN * 0.48 && !(g.pos.y < -0.15 && g.fish.mass > 1.2)) : g.phase === 'binnenvissen' && (g.bare || g.drag > 0.9); g.step({ reel: false, rodUp: up, drag: 0 }, DT); } return t;
 }
 export type Bot = (g: Game) => Input;
 /** Werpt voorbij de planten en vist stop-and-go. */

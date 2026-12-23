@@ -4,7 +4,7 @@ import { DT, Game, type Input, type Stand, type Result, type Cause } from './gam
 import type { Lure } from './lures.ts';
 import { tensionFor, type Tackle } from './tackle.ts';
 import { burstForce } from './pike.ts';
-import { Pond, depth, keepIn, shore } from './pond.ts';
+import { Pond, depth, keepIn, place, shore } from './pond.ts';
 import { FEED } from './sky.ts';
 import type { School, Why } from './swim.ts';
 import { WHITES, appetite, spawnWhite, whiteOf, type BaitId, type White } from './white.ts';
@@ -26,6 +26,8 @@ export class Pole extends Game {
   deep = 0.8;
   /** Dobber: plek op het water, hoe diep hij onder is (m) en hoe scheef hij ligt (0..1). */
   float = { x: 0, z: 0, dip: 0, lean: 1 };
+  /** Lijn strak in de stroming (0..1): je aas tilt op en niemand bijt. */
+  drag = 0;
   /** Aas opgegeten; van boven zie je dat niet. */
   bare = false;
   /** Er is een portie aas op: opgegeten, vis gehaakt of verspeeld. */
@@ -53,7 +55,7 @@ export class Pole extends Game {
     this.aim = aim; const near = this.len - 1; let d = near + (this.far - near) * clamp(power, 0, 1); const s = Math.sin(aim), c = Math.cos(aim);
     while (d > 2.6 && shore(this.stand.x + s * d, this.stand.z + c * d) < 0.8) d -= 0.2;
     this.from = { x: this.stand.x + s * 2, z: this.stand.z + c * 2 }; this.to = { x: this.stand.x + s * d, z: this.stand.z + c * d };
-    this.bare = false; this.stage = 'geen'; this.mood = 'rust'; this.quiet = this.rng.range(1.5, 4); this.swings++; this.tension = 0; this.rod = 0; this.up = 0; this.was = false;
+    this.drag = 0; this.bare = false; this.stage = 'geen'; this.mood = 'rust'; this.quiet = this.rng.range(1.5, 4); this.swings++; this.tension = 0; this.rod = 0; this.up = 0; this.was = false;
     this.lure = { x: this.from.x, y: -1.3, z: this.from.z, vx: 0, vy: 0, vz: 0, u: 0 }; this.setPhase('vlucht');
   }
 
@@ -82,8 +84,10 @@ export class Pole extends Game {
     const l = this.lure, f = this.float, bed = depth(f.x, f.z), p = this.pos, b = this.bait.id as BaitId;
     const want = Math.min(this.deep, bed - 0.02), down = l.y >= want - 0.01;
     if (!down) l.y = Math.min(want, l.y + 0.33 * dt); l.vy = down ? 0 : 0.33; l.x = f.x; l.z = f.z;
+    // Stroming neemt de dobber mee tot de lijn strak staat
+    if (place.flow && this.phase === 'binnenvissen') { const nx = f.x + place.flow[0] * dt, nz = f.z + place.flow[1] * dt; if (Math.hypot(nx - this.stand.x, nz - this.stand.z) < this.far && shore(nx, nz) > 0.7) { f.x = nx; f.z = nz; this.drag = Math.max(0, this.drag - dt); } else this.drag = Math.min(1, this.drag + 2 * dt); l.x = f.x; l.z = f.z; }
     // Dobber: gaat rechtop staan zodra het lood hangt, valt om als het lood op de bodem ligt
-    let to = 0, lean = this.flat && down ? 0.93 : clamp(1 - l.y / Math.min(0.3, want), 0, 1);
+    let to = 0, lean = this.flat && down ? 0.93 : Math.max(0.6 * this.drag, clamp(1 - l.y / Math.min(0.3, want), 0, 1));
     this.pulse = Math.max(0, this.pulse - dt);
 
     if (this.phase === 'aanbeet') {
@@ -105,7 +109,7 @@ export class Pole extends Game {
       this.mood = 'volgt'; if (this.follow(l, 0.16, dt) < 0.22) { this.stage = 'proeft'; this.nibbles = Math.round(this.rng.range(0.6, 3.4)); this.left = this.rng.range(0.2, 0.8); }
     } else {
       this.quiet -= dt * (this.chum > 0 ? 2.5 : 1); if (p.vx || p.vz) { p.x += p.vx * dt; p.z += p.vz * dt; if (Math.hypot(p.x - l.x, p.z - l.z) > 4) this.mood = 'rust'; }
-      if (down && !this.bare && this.quiet <= 0 && this.rod < 0.15) this.visit(b, bed, dt);
+      if (down && !this.bare && this.quiet <= 0 && this.rod < 0.15 && this.drag < 0.5) this.visit(b, bed, dt);
     }
     // Veer van de dobber in het water
     this.dipV += ((to - f.dip) * 190 - 9 * this.dipV) * dt; f.dip += this.dipV * dt; f.lean += (lean - f.lean) * Math.min(1, 6 * dt);

@@ -140,7 +140,7 @@ export class Game {
     l.vx = ((t.x - l.x) / th) * l.u; l.vz = ((t.z - l.z) / th) * l.u;
     const sink = b.sink - b.lift * l.u + b.dive * l.u * (1 - l.y / b.maxDepth) - lift;
     l.vy += (sink - l.vy) * Math.min(1, 6 * dt);
-    l.x += l.vx * dt; l.z += l.vz * dt;
+    l.x += l.vx * dt; l.z += l.vz * dt; if (place.flow && shore(l.x, l.z) > 1) { l.x += place.flow[0] * 0.8 * dt; l.z += place.flow[1] * 0.8 * dt; }
     const deep = depth(l.x, l.z); l.y = clamp(l.y + l.vy * dt, 0.05, Math.max(deep - 0.08, 0.05));
     this.lineOut = this.span(l); this.tension = 0.6 + 1.6 * l.u;
 

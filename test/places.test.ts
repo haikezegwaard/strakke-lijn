@@ -20,7 +20,7 @@ for (const p of PLACES) test(`stek ${p.name}: water voor je voeten, vis in het w
 });
 
 test('stekken ontdek je door te levelen, en betere stekken geven grotere vis', () => {
-  assert.deepEqual(openPlaces(start()), ['plas', 'vaart']); assert.deepEqual(openPlaces({ ...start(), xp: 60 }), ['plas', 'ven', 'vaart']); assert.equal(openPlaces({ ...start(), xp: 200 }).length, 4);
+  assert.deepEqual(openPlaces(start()), ['plas', 'vaart']); assert.deepEqual(openPlaces({ ...start(), xp: 60 }), ['plas', 'ven', 'vaart', 'gracht']); assert.equal(openPlaces({ ...start(), xp: 200 }).length, 6); assert.equal(openPlaces({ ...start(), xp: 800 }).length, 8);
   const n = settle({ ...start(), xp: 58, total: 3 }, { result: { cause: 'geland', species: 'blankvoorn', length: 15, mass: 0.05, time: 3, peakN: 1, dragN: 0, runs: 1, jumps: 0, maxDrag: 0, tip: '' }, lure: 'maden', boat: false, day: '' }).news; assert.ok(n.some(q => q.kind === 'place' && /Bosven/.test(q.text)));
   const mean = (id: 'plas' | 'meer') => { setPlace(id); let l = 0, k = 0; for (let s = 1; s < 40; s++) for (const f of new Pond(s).fish) { l += f.pike.length; k++; } setPlace('plas'); return l / k; }; assert.ok(mean('meer') > mean('plas') + 5, `${mean('plas')} ${mean('meer')}`);
 });
