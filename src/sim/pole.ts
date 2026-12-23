@@ -105,11 +105,11 @@ export class Pole extends Game {
     this.up = up ? this.up + dt : 0; if (this.up > 0.5) { this.mood = 'rust'; this.stage = 'geen'; this.tension = 0; this.setPhase('klaar'); }
   }
   private visit(b: BaitId, bed: number, dt: number) {
-    const reed = clamp(1.6 - shore(this.float.x, this.float.z) / 2.6, 0, 1), w = WHITES.map(s => appetite(s, b, this.level, reed)), sum = w.reduce((a, c) => a + c, 0);
+    const reed = clamp(1.6 - shore(this.float.x, this.float.z) / 2.6, 0, 1), w = WHITES.map(s => appetite(s, b, this.level, reed, this.sky)), sum = w.reduce((a, c) => a + c, 0);
     if (this.rng.next() > sum * (this.flat ? 0.45 : 1) * 0.2 * dt) return;
     let r = this.rng.next() * sum; this.kind = WHITES[w.findIndex(x => (r -= x) <= 0)] ?? WHITES[0];
     const a = this.rng.range(0, 6.283), l = this.lure; this.species = this.kind.id;
-    this.who = { pike: spawnWhite(this.rng, this.kind, b, bed), x: l.x, z: l.z, spooked: 0 };
+    this.who = { pike: spawnWhite(this.rng, this.kind, b, bed, this.sky), x: l.x, z: l.z, spooked: 0 };
     this.pos = { x: l.x + Math.cos(a) * 2.6, y: l.y, z: l.z + Math.sin(a) * 2.6, vx: 0, vy: 0, vz: 0 }; this.stage = 'komt';
   }
   private follow(l: { x: number; y: number; z: number }, gap: number, dt: number) {

@@ -1,6 +1,7 @@
 /** Sfeerbeelden: licht, lucht, nevel, wind en regen. Kleuren zijn lineair licht. */
+import type { SkyId } from '../sim/sky.ts';
 type C = [number, number, number];
-export type SceneId = 'goud' | 'mist' | 'zon' | 'wolken' | 'grijs' | 'regen' | 'avond' | 'schemer';
+export type SceneId = SkyId;
 export interface Scene {
   id: SceneId; name: string;
   /** Richting en kleur van zon of maan; `disc` is hoe scherp je hem ziet. */

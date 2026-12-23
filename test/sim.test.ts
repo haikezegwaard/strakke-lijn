@@ -87,3 +87,8 @@ test('baitcaster: duim remt de worp, te laat geeft een pruik', () => {
   const late = cast(() => false), good = cast(g => g.phase === 'vlucht' ? g.lure.y > -0.6 && g.lure.vy > 0 : true), early = cast(g => g.phaseTime > 0.6);
   assert.ok(late.tangle > 2); assert.equal(good.tangle, 0); assert.equal(early.tangle, 0); assert.ok(early.d < good.d - 4, `${early.d} ${good.d}`); assert.ok(good.d > late.d * 0.85);
 });
+
+test('snoek is actiever bij bewolking dan in de felle zon', () => {
+  const bites = (sky: 'zon' | 'goud' | 'grijs') => { let n = 0; for (const s of SEEDS) { const g = new Game(s); g.sky = sky; g.cast(0.92, 0); while (g.phase !== 'einde' && g.phase !== 'aanbeet' && g.time < 120) g.step({ reel: g.time % 2.6 < 1.7, rodUp: false, drag: 11 }); if (g.phase === 'aanbeet') n++; } return n / SEEDS.length; };
+  const [z, m, b] = [bites('zon'), bites('goud'), bites('grijs')]; console.log('aanbeten zon/goud/grijs:', z.toFixed(2), m.toFixed(2), b.toFixed(2)); assert.ok(b > m && m > z); assert.ok(z > 0.12, 'zon moet leuk blijven');
+});

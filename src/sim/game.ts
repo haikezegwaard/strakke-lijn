@@ -5,6 +5,7 @@ import { SPINNING, dragForce, rodBend, tensionFor, type Tackle } from './tackle.
 import { burstForce, chooseMove, waterDrag, type Move, type Pike } from './pike.ts';
 import type { SpeciesId } from './white.ts';
 import { BANK, Pond, WEEDS, WEED_HEIGHT, depth, keepIn, shore, weedAt, type Resident } from './pond.ts';
+import { FEED, type SkyId } from './sky.ts';
 
 export const DT = 1 / 240;
 export type Phase = 'klaar' | 'vlucht' | 'binnenvissen' | 'aanbeet' | 'dril' | 'einde';
@@ -22,6 +23,8 @@ export class Game {
   /** Vaste stok (zie `pole.ts`) of werphengel. */
   readonly pole: boolean = false;
   species: SpeciesId = 'snoek';
+  /** Het weer van dit moment. */
+  sky: SkyId = 'goud';
   /** De snoek waar het om gaat: de dichtstbijzijnde bij het aas. */
   who: Resident;
   phase: Phase = 'klaar'; mood: Mood = 'rust'; move: Move = 'rust';
@@ -127,7 +130,7 @@ export class Game {
     const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz);
     const seen = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
     if (this.mood !== 'weigert') {
-      const gain = seen * alive * height * f.hunger * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f.length) * (0.2 + 1.1 * change);
+      const gain = seen * alive * height * f.hunger * FEED[this.sky].bite.snoek * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f.length) * (0.2 + 1.1 * change);
       this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f.wariness * (seen > 0 ? 1 : 0)) * dt, -0.5, 1.2);
     }
     if (seen > 0.3 && this.mood === 'rust' && this.interest > 0.02) this.mood = 'merkt';

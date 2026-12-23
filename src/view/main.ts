@@ -12,6 +12,7 @@ import { Gaze } from './gaze.ts';
 import { View, type Product } from './view.ts';
 import { drawing } from './art.ts';
 import { ambience, click, coin, lineSounds, mute, splash, swish, wake } from './sound.ts';
+import { FEED, poleTip } from '../sim/sky.ts';
 import { SCENES, after, type SceneId } from './weather.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -56,13 +57,13 @@ function rig(): Game { if (rod === 'werphengel' || rod === 'baitcaster') return 
 const saveMood = () => { try { localStorage.setItem(MOOD, JSON.stringify(mood)); } catch { /* alleen deze sessie */ } };
 const opening = (): SceneId => { if (mood.pick) return mood.pick; const o = (['goud', 'mist', 'zon', 'wolken', 'avond'] as SceneId[]).filter(s => s !== mood.last); return mood.last ? o[Math.floor(Math.random() * o.length)] : 'goud'; };
 /** Seconden tot het volgende weer, en hoelang het beeld al stilstaat. */
-let turnIn = 240, still = 0;
+let turnIn = 240, still = 0, hint = 0;
 mute(!!mood.quiet);
 const veil = $<HTMLCanvasElement>('veil');
 /** Laat het oude beeld langzaam wegvloeien over het nieuwe weer. */
 function dissolve() {
   veil.width = cv.width; veil.height = cv.height; const x = veil.getContext('2d'); if (x) x.drawImage(cv, 0, 0);
-  view!.turn(); mood.last = view!.scene.id; saveMood(); turnIn = 200 + Math.random() * 130; veil.style.transition = 'none'; veil.style.opacity = '1'; void veil.offsetWidth; veil.style.transition = 'opacity 7s ease-in-out'; veil.style.opacity = '0';
+  view!.turn(); hint = 6; mood.last = view!.scene.id; saveMood(); turnIn = 200 + Math.random() * 130; veil.style.transition = 'none'; veil.style.opacity = '1'; void veil.offsetWidth; veil.style.transition = 'opacity 7s ease-in-out'; veil.style.opacity = '0';
 }
 /** Reist naar een andere stek; het oude beeld blijft staan tot het nieuwe landschap klaar is. */
 function travel(id: PlaceId) {
@@ -74,6 +75,7 @@ function showPlace() {
 }
 for (const [b, d] of [['pprev', -1], ['pnext', 1]] as const) $(b).addEventListener('click', () => { if (moving) return; click(); seen = (seen + d + PLACES.length) % PLACES.length; showPlace(); });
 $('home').addEventListener('click', () => { click(); playing = false; tray = false; stand.boat = false; sail = false; look = 0; seat(); gaze.reset(); fresh(); if (view) view.yaw = 0; seen = PLACES.findIndex(p => p.id === place.id); $('start').hidden = false; showPlace(); });
+const calmNowFor = (g: Game) => playing && g.phase === 'klaar' && !sail && !charging;
 /** Beweegt het beeld, dan mag het oude niet als schim blijven hangen. */
 const hurry = () => { if (veil.style.opacity === '0' && veil.style.transition.includes('7s')) veil.style.transition = 'opacity .5s'; };
 let game = rig();
@@ -97,7 +99,7 @@ function go(toBoat: boolean) {
   if (toBoat && !has(career, 'boot')) { shop('winkel', 'boot'); return; }
   stand.boat = toBoat; sail = toBoat; aimed = false; look = toBoat ? boat.yaw : 0;
   if (toBoat) boat.anchor = null;
-  seat(); gaze.reset(); fresh(); if (view) view.yaw = look; playing = true; $('start').hidden = true; $('end').hidden = true;
+  seat(); gaze.reset(); fresh(); if (view) view.yaw = look; playing = true; hint = 5; $('start').hidden = true; $('end').hidden = true;
 }
 
 function press(k: Hold, down: boolean, el: HTMLElement) {
@@ -199,7 +201,7 @@ let earlySeen = 0, earlyAt = 0;
 function say(): string {
   const g = game;
   if (sail) return boat.anchor ? 'Het anker ligt uit: haal het eerst op' : boat.speed < 0.15 && !held.ahead ? aimed ? 'Roei naar een stek en laat je het laatste stuk drijven' : 'Sleep om rond te kijken' : '';
-  if (g.phase === 'klaar') return view?.throwing ? '' : charging ? (career.total < 3 ? game.pole ? 'Langer vasthouden is verder' : 'Loslaten om te werpen' : '') : !overWater() ? 'Draai naar het water' : tray ? `${ROD[rod]}, ${bait.name.toLowerCase()}` : aimed || career.total > 2 ? '' : 'Sleep om te richten';
+  if (g.phase === 'klaar') return view?.throwing ? '' : charging ? (career.total < 3 ? game.pole ? 'Langer vasthouden is verder' : 'Loslaten om te werpen' : '') : !overWater() ? 'Draai naar het water' : tray ? `${ROD[rod]}, ${bait.name.toLowerCase()}` : hint > 0 && career.total > 2 ? game.pole ? poleTip(game.sky, place.fish) : FEED[game.sky].cast : aimed || career.total > 2 ? '' : 'Sleep om te richten';
   if (g instanceof Pole) {
     const learn = career.total < 3, f = g.float;
     if (g.phase === 'binnenvissen') {
@@ -387,6 +389,7 @@ function frame(ms: number) {
   text('dist', ready || game.pole || game.phase === 'einde' ? '' : `${Math.round(game.reach(game.phase === 'dril' || game.phase === 'aanbeet' ? game.pos : game.lure))} m`);
   text('state', game.phase === 'dril' && !game.pole ? `${kg(game.tension)} kg` : stand.boat && ready && playing && has(career, 'diepte') ? `${depth(boat.x, boat.z).toFixed(1).replace('.', ',')} m diep` : '');
   text('say', playing ? say() : '');
+  game.sky = view!.scene.id; if (calmNowFor(game)) hint -= dt;
   // Weer: op de achtergrond voorbereiden, en wisselen op een rustig moment
   const calmNow = game.phase === 'klaar' && !charging && !view!.throwing && !finger && !sail; still = calmNow || game.phase === 'einde' ? still + dt : 0; if (!calmNow && game.phase !== 'einde') hurry();
   if (!mood.pick && (turnIn -= dt) < 0) { turnIn = 1e9; view!.plan(after(view!.scene.id, Math.random())); }
