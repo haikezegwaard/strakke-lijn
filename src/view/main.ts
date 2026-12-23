@@ -137,7 +137,7 @@ function ended() {
   $('head').textContent = HEAD[r.cause]; $('tip').textContent = r.tip;
   $('facts').textContent = r.time ? `Snoek van ${Math.round(r.length)} cm, ongeveer ${r.mass.toFixed(1).replace('.', ',')} kg. Dril ${Math.round(r.time)} s, ${r.runs} ${r.runs === 1 ? 'sprint' : 'sprints'}, piek ${kg(r.peakN)} kg.` : '';
   const { career: next, news } = settle(career, { result: r, lure: bait.id, boat: stand.boat, day: today() }); keep(next); showLures();
-  $('log').replaceChildren(...news.map(n => el('li', n))); $('log').hidden = !news.length; text('spend', `€${career.money} · Winkel`); onEnd = false; $('end').hidden = false;
+  $('log').replaceChildren(...news.map(n => el('li', n))); $('log').hidden = !news.length; text('spend', `€${career.money} · Winkel`); onEnd = false; $('end').hidden = false; $('told').scrollTop = 0;
 }
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
