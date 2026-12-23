@@ -51,6 +51,7 @@ export class Game {
 
   private moveLeft = 0;
   private slack = 0;
+  private leapt = false;
   private speedAvg = 0;
   private boredom = 0;
   private home: number;
@@ -177,6 +178,7 @@ export class Game {
       if (c.move !== this.move && (c.move === 'vlucht' || c.move === 'plant')) this.runs++;
       if (c.move === 'sprong') this.jumps++;
       this.move = c.move; this.moveLeft = c.time;
+      this.leapt = false;
     }
     const power = burstForce(f) * (0.22 + 0.78 * this.energy);
     let fx = 0, fy = 0, effort = 0;
@@ -188,11 +190,13 @@ export class Game {
     }
     if (this.move === 'duik') { fx = 0.3 * power; fy = 0.8 * power; effort = 0.8; }
     if (this.move === 'kopschudden') { fx = 0.35 * power + 0.75 * power * Math.sin(phase * 3.2); fy = 0.2 * power * Math.cos(phase * 3.2); effort = 0.55; }
-    if (this.move === 'sprong') { fx = 0.25 * power; fy = -0.95 * power; effort = 1; }
+    if (this.move === 'sprong') { fx = 0.2 * power; fy = -1.5 * power; effort = 1; }
     if (this.move === 'rust') { fx = 0.14 * power; fy = 0.1 * power; effort = 0.08; }
 
     // 2. Lijn: slip geeft lijn, molen haalt lijn in.
     const airborne = p.y < 0;
+    if (airborne) this.leapt = true;
+    else if (this.leapt && this.move === 'sprong') this.moveLeft = 0; // één keer springen, dan iets anders
     const setting = dragForce(input.drag, this.lineOut);
     const T = tensionFor(t, this.rod, this.distance(p) - this.lineOut, this.lineOut);
     const threshold = this.slip > 0.02 ? setting : setting * 1.15;
@@ -215,7 +219,7 @@ export class Game {
     else {
       const speed = Math.hypot(p.vx, p.vy) || 1;
       fx -= waterDrag(f, p.vx, false) + (p.vx / speed) * grip + 2.2 * f.mass * p.vx;
-      fy -= waterDrag(f, p.vy, true) + (p.vy / speed) * grip + 1.2 * f.mass * p.vy;
+      fy -= waterDrag(f, p.vy, this.move !== 'sprong') + (p.vy / speed) * grip + 1.2 * f.mass * p.vy;
     }
     const m = f.mass * (airborne ? 1 : 1.1);
     p.vx += (fx / m) * dt; p.vy += (fy / m) * dt;
