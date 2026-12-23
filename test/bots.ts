@@ -1,5 +1,6 @@
 import { LURES } from '../src/sim/lures.ts';
-import { DT, Game, type Input } from '../src/sim/game.ts';
+import type { Pond } from '../src/sim/pond.ts';
+import { DT, Game, type Input, type Stand } from '../src/sim/game.ts';
 
 export type Bot = (g: Game) => Input;
 /** Werpt voorbij de planten en vist stop-and-go. */
@@ -11,9 +12,10 @@ export const brute: Bot = () => ({ reel: true, rodUp: false, drag: 55 });
 /** Doet na het aanslaan niets meer, met een open slip. */
 export const lazy: Bot = () => ({ reel: false, rodUp: false, drag: 1.5 });
 
-export function play(seed: number, bot: Bot, max = 400, power = 0.92, bait = LURES[0]) {
-  const g = new Game(seed, bait);
-  g.cast(power);
+export function play(seed: number, bot: Bot, max = 400, power = 0.92, bait = LURES[0]) { return run(new Game(seed, bait), bot, max, power, 0); }
+export function playFrom(seed: number, bot: Bot, pond: Pond, stand: Stand, aim: number, power: number) { return run(new Game(seed, LURES[0], pond, stand), bot, 400, power, aim); }
+function run(g: Game, bot: Bot, max: number, power: number, aim: number) {
+  g.cast(power, aim);
   while (g.phase !== 'einde' && g.time < max) {
     let i: Input;
     if (g.phase === 'dril') i = bot(g);

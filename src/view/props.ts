@@ -121,3 +121,38 @@ export function reel(): Mesh {
   b.ball([-0.06, AXIS - 0.052, CRANK], [0.0125, 0.0105, 0.0105], { c: [0.44, 0.29, 0.16], m: 2, part: 3 });
   return b.done();
 }
+
+/** Romp op halve breedte en hoogte per plek langs de lengte (z van spiegel naar boeg). */
+const Z0 = -1.75, Z1 = 1.95;
+const beam = (z: number) => { const u = (z - Z0) / (Z1 - Z0); return u < 0.42 ? 0.72 - 0.17 * Math.pow((0.42 - u) / 0.42, 2) : 0.72 * Math.pow(Math.max(0, 1 - Math.pow((u - 0.42) / 0.58, 2.5)), 0.62); };
+const rail = (z: number) => { const u = (z - Z0) / (Z1 - Z0); return 0.40 + 0.2 * Math.pow(Math.max(0, u - 0.3), 1.7) + 0.03 * Math.pow(Math.max(0, 0.3 - u), 1.5); };
+const keel = (z: number) => { const u = (z - Z0) / (Z1 - Z0); return -0.14 + 0.44 * Math.pow(Math.max(0, (u - 0.72) / 0.28), 2.4); };
+/** Polyester roeiboot van 3,7 meter; y = 0 is de waterlijn. */
+export function rowboat(): Mesh {
+  const b = new Builder(), white: V3 = [0.62, 0.6, 0.54], inner: V3 = [0.4, 0.42, 0.4], wood: V3 = [0.3, 0.155, 0.06], dark: V3 = [0.035, 0.07, 0.06];
+  const at = (z: number, v: number, inset: number): V3 => { const p = (v - 0.5) * Math.PI, w = Math.max(0, beam(z) - inset), top = rail(z), k = keel(z) + inset; return [w * Math.sign(Math.sin(p)) * Math.pow(Math.abs(Math.sin(p)), 0.85), top - (top - k) * Math.pow(Math.max(0, Math.cos(p)), 0.5), z]; };
+  const strakes = (y: number) => 1 - 0.18 * Math.pow(Math.abs(Math.sin(y * 30)), 14);
+  b.grid(44, 36, (u, v) => at(Z0 + (Z1 - Z0) * u, v, 0), (_u, _v, p) => { const k = strakes(p[1]), green = p[1] < 0.1; const c = green ? dark : white; return { c: [c[0] * k, c[1] * k, c[2] * k] }; });
+  b.grid(44, 36, (u, v) => { const p = at(Z0 + 0.03 + (Z1 - Z0 - 0.09) * u, v, 0.035); return [p[0], Math.max(p[1], 0.045), p[2]]; }, (_u, _v, p) => { const g = p[1] < 0.05 ? 0.6 : 0.75 + 0.6 * p[1]; const st = 0.96 + 0.04 * Math.sin(p[2] * 2.3 + p[0] * 2); return { c: [inner[0] * g * st, inner[1] * g * st, inner[2] * g * st] }; }, true);
+  for (const f of [0, 0.045]) b.grid(2, 24, (u, v) => { const p = at(Z0 + f, v, f ? 0.035 : 0); const c = (rail(Z0) + keel(Z0)) / 2 + 0.1; return [p[0] * u, c + (Math.max(p[1], f ? 0.045 : -1) - c) * u, Z0 + f]; }, () => ({ c: f ? inner : white }), !!f);
+  for (const s of [-1, 1]) b.tube(Array.from({ length: 41 }, (_, i) => { const z = Z0 + ((Z1 - Z0) * i) / 40; return [s * (beam(z) + 0.004), rail(z) + 0.008, z] as V3; }), 0.027, { c: wood }, 10);
+  b.tube([[-beam(Z0), rail(Z0) + 0.008, Z0], [beam(Z0), rail(Z0) + 0.008, Z0]], 0.027, { c: wood }, 10);
+  const box = (c: V3, h: V3, k: (p: V3) => Mat) => { for (const [n, i, j] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [-1, 1]) b.grid(10, 10, (u, v) => { const p: V3 = [0, 0, 0]; p[n] = c[n] + s * h[n]; p[i] = c[i] + (u * 2 - 1) * h[i]; p[j] = c[j] + (v * 2 - 1) * h[j]; return p; }, (_u, _v, p) => k(p), s > 0); };
+  for (const [z, d] of [[-1.35, 0.2], [-0.35, 0.13], [0.72, 0.12]]) box([0, 0.27, z], [beam(z) - 0.03, 0.014, d], p => { const g = 0.75 + 0.35 * Math.abs(Math.sin(p[2] * 95 + Math.sin(p[0] * 5) * 1.5)) * (Math.abs(((p[2] - z + d) * 9) % 1) < 0.06 ? 0.4 : 1); return { c: [wood[0] * 1.25 * g, wood[1] * 1.25 * g, wood[2] * 1.2 * g] }; });
+  b.tube(Array.from({ length: 12 }, (_, i) => { const t = i / 11; return [0, rail(Z1) + 0.03 - 0.36 * t, Z1 + 0.006 - 0.10 * t * t] as V3; }), 0.026, { c: wood }, 10);
+  b.ball([0, rail(Z1) + 0.012, Z1 - 0.03], [0.05, 0.02, 0.075], { c: wood });
+  // Viskoffer en opgeschoten ankerlijn
+  box([-0.2, 0.135, 0.28], [0.17, 0.085, 0.1], () => ({ c: [0.03, 0.075, 0.045] })); box([-0.2, 0.24, 0.28], [0.178, 0.022, 0.108], () => ({ c: [0.2, 0.21, 0.2] })); b.tube([[-0.28, 0.265, 0.28], [-0.27, 0.3, 0.28], [-0.13, 0.3, 0.28], [-0.12, 0.265, 0.28]], 0.008, { c: [0.02, 0.02, 0.02] });
+  b.tube(Array.from({ length: 90 }, (_, i) => { const a = i * 0.36, r = 0.13 - 0.012 * Math.floor(i / 18); return [0.05 + r * Math.cos(a), 0.06 + 0.012 * Math.floor(i / 18) + 0.004 * Math.sin(i), 1.15 + r * Math.sin(a)] as V3; }), 0.0085, { c: [0.36, 0.29, 0.18], m: 2 }, 6);
+  for (const s of [-1, 1]) { b.tube([[s * 0.735, 0.42, 0.06], [s * 0.735, 0.5, 0.06]], 0.012, { c: STEEL, m: 1 }); b.tube(Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 + i / 12); return [s * 0.735, 0.54 + 0.042 * Math.sin(a), 0.06 + 0.042 * Math.cos(a)] as V3; }), 0.008, { c: STEEL, m: 1 }); }
+  return b.done();
+}
+/** Riem: z wijst van de dol naar buiten; handvat naar binnen. */
+export function oar(): Mesh {
+  const b = new Builder(), wood: V3 = [0.42, 0.25, 0.1];
+  b.tube([[0, 0, -0.62], [0, 0, -0.5], [0, 0, -0.48], [0, 0, 0.4], [0, 0, 1.25]], t => (t < 0.3 ? 0.017 : 0.022 - 0.004 * t), { c: wood }, 12);
+  b.ball([0, 0, -0.62], [0.0172, 0.0172, 0.012], { c: wood }, 10);
+  b.tube([[0, 0, -0.06], [0, 0, 0.06]], 0.027, { c: [0.02, 0.02, 0.02], m: 2 }, 12);
+  b.grid(16, 14, (u, v) => { const a = v * TAU, w = 0.02 + 0.055 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.8)), 0.6); return [0.008 * Math.sin(a), w * Math.cos(a), 1.12 + 0.62 * u]; }, u => ({ c: u > 0.8 ? [0.55, 0.06, 0.03] : wood }), true);
+  return b.done();
+}

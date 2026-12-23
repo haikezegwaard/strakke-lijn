@@ -2,8 +2,8 @@ import { Rng } from '../sim/rng.ts';
 
 export interface Mesh { data: Float32Array; index: Uint32Array; stride: number[] }
 
-/** Rietkraag links en rechts van de visser: stengels, bladeren en pluimen. */
-export function reeds(seed = 5): Mesh {
+/** Riet: naast de visser, of als pol van 2,4 meter breed voor de rietkraag rondom (`clump`). */
+export function reeds(seed = 5, clump = false): Mesh {
   const r = new Rng(seed), v: number[] = [], ix: number[] = [];
   const strip = (pts: number[][], width: (t: number) => number, dir: number[], kind: number, id: number) => {
     const s = v.length / 7;
@@ -13,17 +13,17 @@ export function reeds(seed = 5): Mesh {
       if (i) ix.push(s + 2 * i - 2, s + 2 * i - 1, s + 2 * i, s + 2 * i - 1, s + 2 * i + 1, s + 2 * i);
     });
   };
-  for (let n = 0; n < 190; n++) {
+  for (let n = 0; n < (clump ? 78 : 190); n++) {
     const left = n % 5 < 3, z = r.range(1.7, 4.6), edge = 0.36 * z + 0.02;
-    const x = (left ? -1 : 1) * (edge + Math.pow(r.next(), 1.4) * 1.5), H = r.range(1.15, 2.35) * (left ? 1 : 0.82), id = r.next();
+    const x = clump ? r.range(-1.2, 1.2) : (left ? -1 : 1) * (edge + Math.pow(r.next(), 1.4) * 1.5), H = r.range(clump ? 1.5 : 1.15, clump ? 2.5 : 2.35) * (left || clump ? 1 : 0.82), id = r.next();
     const lx = r.range(-0.16, 0.16), lz = r.range(-0.1, 0.1);
     const at = (t: number) => [x + lx * t * t * H, -0.15 + t * (H + 0.15), z + lz * t * t * H];
-    strip(Array.from({ length: 7 }, (_, i) => at(i / 6)), t => 0.0046 * (1 - 0.55 * t), [1, 0, 0], 0, id);
+    strip(Array.from({ length: 7 }, (_, i) => at(i / 6)), t => (clump ? 0.0085 : 0.0046) * (1 - 0.55 * t), [1, 0, 0], 0, id);
     const leaves = 5 + Math.floor(r.next() * 4);
     for (let l = 0; l < leaves; l++) {
       const b = at(0.22 + (0.7 * l) / leaves + r.range(0, 0.05)), a = r.range(0, 6.28), len = r.range(0.28, 0.6), up = r.range(0.5, 1.15), droop = r.range(0.5, 1.5);
       const pts = Array.from({ length: 8 }, (_, i) => { const t = i / 7; return [b[0] + Math.cos(a) * len * t * 0.85, b[1] + len * (up * t - droop * t * t), b[2] + Math.sin(a) * len * t * 0.6]; });
-      strip(pts, t => 0.0125 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)), 0.7) + 0.0006, [-Math.sin(a) * 0.75, 0.55, Math.cos(a) * 0.5], 1, r.next());
+      strip(pts, t => (clump ? 0.016 : 0.0125) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)), 0.7) + 0.0006, [-Math.sin(a) * 0.75, 0.55, Math.cos(a) * 0.5], 1, r.next());
     }
     if (r.next() < 0.62) {
       const top = at(1);

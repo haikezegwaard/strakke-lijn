@@ -1,94 +1,72 @@
-/** Eén oever, één spinhengel, één snoek. Zijaanzicht: x = afstand tot de oever, y = diepte. */
+/** Eén worp: vlucht, binnenvissen, aanbeet en dril. x en z zijn plek op de plas, y is diepte. */
 import { Rng, clamp } from './rng.ts';
 import { LURES, sizeFit, type Lure } from './lures.ts';
 import { SPINNING, dragForce, rodBend, tensionFor, type Tackle } from './tackle.ts';
-import { burstForce, chooseMove, spawnPike, waterDrag, type Move, type Pike } from './pike.ts';
+import { burstForce, chooseMove, waterDrag, type Move, type Pike } from './pike.ts';
+import { BANK, Pond, WEEDS, WEED_HEIGHT, depth, shore, weedAt, type Resident } from './pond.ts';
 
 export const DT = 1 / 240;
-export const POND = 44;
-export const WEEDS = { from: 19, to: 25, height: 1.3 };
-export const TIP_HEIGHT = 1.6;
-
-/** Bodemdiepte: talud vanaf de oever tot 3,2 meter. */
-export const bottom = (x: number) => 0.35 + 2.85 * clamp(x / 14, 0, 1) - 0.5 * clamp((x - 36) / 8, 0, 1);
-
 export type Phase = 'klaar' | 'vlucht' | 'binnenvissen' | 'aanbeet' | 'dril' | 'einde';
 export type Mood = 'rust' | 'merkt' | 'volgt' | 'weigert';
-export type Cause =
-  | 'geland' | 'lijnbreuk' | 'slap' | 'uitgescheurd' | 'plant' | 'te-laat' | 'geen-interesse' | 'geweigerd';
+export type Cause = 'geland' | 'lijnbreuk' | 'slap' | 'uitgescheurd' | 'plant' | 'te-laat' | 'geen-interesse' | 'geweigerd';
 
 export interface Input { reel: boolean; rodUp: boolean; drag: number }
-export interface Result {
-  cause: Cause; length: number; mass: number; time: number;
-  peakN: number; dragN: number; runs: number; jumps: number; tip: string;
-}
+/** Waar de visser staat; bij de boot beweegt dit mee. */
+export interface Stand { x: number; z: number; boat: boolean }
+export interface Result { cause: Cause; length: number; mass: number; time: number; peakN: number; dragN: number; runs: number; jumps: number; tip: string }
 
 export class Game {
-  readonly tackle: Tackle;
-  readonly rng: Rng;
-  readonly fish: Pike;
-  phase: Phase = 'klaar';
-  mood: Mood = 'rust';
-  move: Move = 'rust';
-  time = 0;
-  phaseTime = 0;
-
-  /** Gekozen kunstaas; te wisselen zolang je nog niet geworpen hebt. */
+  readonly tackle: Tackle; readonly rng: Rng; readonly pond: Pond; readonly stand: Stand;
   bait: Lure;
+  /** De snoek waar het om gaat: de dichtstbijzijnde bij het aas. */
+  who: Resident;
+  phase: Phase = 'klaar'; mood: Mood = 'rust'; move: Move = 'rust';
+  time = 0; phaseTime = 0;
+  /** Kijkrichting van de hengel (0 = noord). */
+  aim = 0;
   /** Hoe snel de molen nu lijn opspoelt (m/s). */
   winding = 0;
-  lure = { x: 0, y: 0, vx: 0, vy: 0 };
-  pos = { x: 0, y: 0, vx: 0, vy: 0 };
-  facing = -1;
-  rod = 0.3;
-  lineOut = 0;
-  tension = 0;
-  slip = 0;
-  energy = 1;
+  /** `u` is de snelheid naar de visser toe. */
+  lure = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, u: 0 };
+  pos = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+  rod = 0.3; lineOut = 0; tension = 0; slip = 0; energy = 1;
   /** 1 = haak zit muurvast, 0 = haak valt eruit. */
   hold = 1;
-  /** Slijtage van de lijn door planten. */
-  wear = 0;
-  inWeeds = 0;
-  interest = 0;
-  peakN = 0; peakDrag = 0; runs = 0; jumps = 0;
+  wear = 0; inWeeds = 0; interest = 0; peakN = 0; peakDrag = 0; runs = 0; jumps = 0;
   result: Result | null = null;
+  private moveLeft = 0; private slack = 0; private leapt = false; private turn = 0; private speedAvg = 0; private boredom = 0; private nearest = 99;
 
-  private moveLeft = 0;
-  private slack = 0;
-  private leapt = false;
-  private speedAvg = 0;
-  private boredom = 0;
-  private home: number;
-
-  constructor(seed: number, bait: Lure = LURES[0], tackle: Tackle = SPINNING) {
-    this.bait = bait;
-    this.tackle = tackle;
-    this.rng = new Rng(seed);
-    this.fish = spawnPike(this.rng);
-    this.home = this.rng.range(WEEDS.from + 1, WEEDS.to + 3);
-    this.pos.x = this.home;
-    this.pos.y = bottom(this.home) - 0.7;
+  constructor(seed: number, bait: Lure = LURES[0], pond: Pond = new Pond(seed), stand: Stand = { ...BANK, boat: false }, tackle: Tackle = SPINNING) {
+    this.rng = new Rng(seed ^ 0x5f3759df); this.bait = bait; this.pond = pond; this.stand = stand; this.tackle = tackle;
+    this.who = pond.fish[0]; this.take(this.who);
   }
+  get fish(): Pike { return this.who.pike; }
+  private take(r: Resident) { this.who = r; this.pos = { x: r.x, y: Math.max(depth(r.x, r.z) - 0.7, 0.2), z: r.z, vx: 0, vy: 0, vz: 0 }; }
 
-  /** Positie van de hengeltop; hengel omhoog haalt lijn binnen (pompen). */
-  tip() { return { x: 2.1 - 2.0 * this.rod, y: -(0.9 + 1.9 * this.rod) }; }
+  tip() { const f = 2.1 - 2 * this.rod; return { x: this.stand.x + Math.sin(this.aim) * f, y: -(0.9 + 1.9 * this.rod), z: this.stand.z + Math.cos(this.aim) * f }; }
+  /** Horizontale afstand tot de visser. */
+  reach(p: { x: number; z: number }) { return Math.hypot(p.x - this.stand.x, p.z - this.stand.z); }
   get strength() { return this.tackle.breakN * (1 - this.wear); }
+  private span(p: { x: number; y: number; z: number }) { const t = this.tip(); return Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z); }
 
-  cast(power: number) {
+  cast(power: number, aim = this.aim) {
     if (this.phase !== 'klaar') return;
-    const v = (7 + 13.5 * clamp(power, 0, 1)) * this.bait.cast;
-    this.lure = { x: 1, y: -2.4, vx: v * 0.8, vy: -v * 0.6 };
+    this.aim = aim;
+    const v = (7 + 13.5 * clamp(power, 0, 1)) * this.bait.cast, s = Math.sin(aim), c = Math.cos(aim);
+    this.lure = { x: this.stand.x + s, y: -2.4, z: this.stand.z + c, vx: v * 0.8 * s, vy: -v * 0.6, vz: v * 0.8 * c, u: 0 };
     this.setPhase('vlucht');
   }
-
   private setPhase(p: Phase) { this.phase = p; this.phaseTime = 0; }
 
   step(input: Input, dt = DT) {
-    if (this.phase === 'einde' || this.phase === 'klaar') { this.winding = 0; return; }
-    this.time += dt; this.phaseTime += dt; this.winding = 0;
-    const target = input.rodUp ? 1 : 0.25;
-    this.rod += clamp(target - this.rod, -3 * dt, (this.phase === 'dril' ? 1.6 : 4.5) * dt);
+    this.winding = 0;
+    if (this.phase === 'einde' || this.phase === 'klaar') return;
+    this.time += dt; this.phaseTime += dt;
+    this.rod += clamp((input.rodUp ? 1 : 0.25) - this.rod, -3 * dt, (this.phase === 'dril' ? 1.6 : 4.5) * dt);
+    if (this.phase !== 'vlucht') {
+      const o = this.phase === 'dril' ? this.pos : this.lure, want = Math.atan2(o.x - this.stand.x, o.z - this.stand.z), d = want - this.aim;
+      this.aim += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, 3 * dt);
+    }
     if (this.phase === 'vlucht') this.fly(dt);
     else if (this.phase === 'binnenvissen') this.retrieve(input, dt);
     else if (this.phase === 'aanbeet') this.bite(input);
@@ -96,49 +74,49 @@ export class Game {
   }
 
   private fly(dt: number) {
-    const l = this.lure;
-    l.vy += 9.81 * dt; l.vx -= l.vx * 0.12 * dt;
-    l.x = Math.min(l.x + l.vx * dt, POND - 1); l.y += l.vy * dt;
-    if (l.y >= 0) {
-      l.y = 0; l.vx = 0; l.vy = 0;
-      this.lineOut = this.distance(l);
-      // Een plons vlak boven zijn kop maakt een schuwe snoek nog schuwer.
-      const d = Math.abs(l.x - this.pos.x);
-      if (d < 1.5) this.interest -= this.fish.wariness;
-      this.setPhase('binnenvissen');
-    }
+    const l = this.lure, k = 1 - 0.12 * dt;
+    l.vy += 9.81 * dt; l.vx *= k; l.vz *= k;
+    const nx = l.x + l.vx * dt, nz = l.z + l.vz * dt;
+    // Boven de rietkraag aan de overkant valt het aas recht omlaag, net in het water
+    if (this.reach(l) > 4 && shore(nx, nz) < 0.7) { l.vx = 0; l.vz = 0; } else { l.x = nx; l.z = nz; }
+    l.y += l.vy * dt;
+    if (l.y < 0) return;
+    if (shore(l.x, l.z) < 0.5) { const t = 2.6; l.x = this.stand.x + Math.sin(this.aim) * t; l.z = this.stand.z + Math.cos(this.aim) * t; }
+    Object.assign(l, { y: 0, vx: 0, vy: 0, vz: 0, u: 0 }); this.lineOut = this.span(l);
+    this.seek();
+    if (Math.hypot(l.x - this.pos.x, l.z - this.pos.z) < 1.5) this.interest -= this.fish.wariness;
+    this.setPhase('binnenvissen');
   }
 
-  private distance(p: { x: number; y: number }) {
-    const t = this.tip();
-    return Math.hypot(p.x - t.x, p.y - t.y);
+  /** Zolang er niets volgt telt steeds de dichtstbijzijnde snoek. */
+  private seek() {
+    const l = this.lure; let best = this.who, bd = Infinity;
+    for (const f of this.pond.fish) { const d = Math.hypot(f.x - l.x, f.z - l.z); if (d < bd) { bd = d; best = f; } }
+    this.nearest = Math.min(this.nearest, bd);
+    if (best !== this.who) { this.take(best); this.interest = Math.min(this.interest, 0); }
   }
 
   private retrieve(input: Input, dt: number) {
-    const l = this.lure, f = this.fish, b = this.bait;
-    const v = input.reel ? this.tackle.lureSpeed : 0;
-    const lift = input.rodUp ? 0.35 : 0;
-    l.vx += (-v - l.vx) * Math.min(1, 7 * dt);
-    const u = Math.abs(l.vx), sink = b.sink - b.lift * u + b.dive * u * (1 - l.y / b.maxDepth) - lift;
+    if (this.mood === 'rust') this.seek();
+    const l = this.lure, f = this.fish, b = this.bait, p = this.pos;
+    const v = input.reel ? this.tackle.lureSpeed : 0, lift = input.rodUp ? 0.35 : 0;
+    this.winding = v; l.u += (v - l.u) * Math.min(1, 7 * dt);
+    const t = this.tip(), th = Math.hypot(t.x - l.x, t.z - l.z) || 1;
+    l.vx = ((t.x - l.x) / th) * l.u; l.vz = ((t.z - l.z) / th) * l.u;
+    const sink = b.sink - b.lift * l.u + b.dive * l.u * (1 - l.y / b.maxDepth) - lift;
     l.vy += (sink - l.vy) * Math.min(1, 6 * dt);
-    this.winding = v;
-    l.x += l.vx * dt;
-    l.y = clamp(l.y + l.vy * dt, 0.05, bottom(Math.max(l.x, 0)) - 0.08);
-    this.lineOut = this.distance(l);
-    this.tension = 0.6 + 1.6 * Math.abs(l.vx);
+    l.x += l.vx * dt; l.z += l.vz * dt;
+    const deep = depth(l.x, l.z); l.y = clamp(l.y + l.vy * dt, 0.05, Math.max(deep - 0.08, 0.05));
+    this.lineOut = this.span(l); this.tension = 0.6 + 1.6 * l.u;
 
     // Afwisseling in tempo (stop-and-go) valt op; steeds hetzelfde tempo veel minder.
-    const speed = Math.abs(l.vx);
-    this.speedAvg += (speed - this.speedAvg) * Math.min(1, dt / 1.4);
-    const falling = speed < 0.4 && l.vy > 0.2 && l.y < bottom(l.x) - 0.12;
-    const change = clamp(Math.abs(speed - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
-    const dx = l.x - this.pos.x, dy = l.y - this.pos.y, d = Math.hypot(dx, dy);
-    const seen = clamp((6.5 - d) / 4, 0, 1);
-    const alive = speed > 0.15 || l.y < bottom(l.x) - 0.3 ? 1 : 0;
-    const height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
-
+    this.speedAvg += (l.u - this.speedAvg) * Math.min(1, dt / 1.4);
+    const falling = l.u < 0.4 && l.vy > 0.2 && l.y < deep - 0.12;
+    const change = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
+    const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz);
+    const seen = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
     if (this.mood !== 'weigert') {
-      const gain = seen * alive * height * f.hunger * sizeFit(b.cm, f.length) * (0.2 + 1.1 * change);
+      const gain = seen * alive * height * f.hunger * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f.length) * (0.2 + 1.1 * change);
       this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f.wariness * (seen > 0 ? 1 : 0)) * dt, -0.5, 1.2);
     }
     if (seen > 0.3 && this.mood === 'rust' && this.interest > 0.02) this.mood = 'merkt';
@@ -146,22 +124,17 @@ export class Game {
     if (this.mood === 'volgt') {
       this.boredom += dt * (0.55 + f.wariness) * (change > 0.35 ? 0.35 : 1);
       const lunge = this.interest > 0.42 || (this.interest > 0.28 && change > 0.55);
-      const want = lunge ? 3.4 : clamp((d - 0.9) * 1.6, 0, 1.6);
-      this.pos.vx += ((dx / (d || 1)) * want - this.pos.vx) * Math.min(1, 5 * dt);
-      this.pos.vy += ((dy / (d || 1)) * want - this.pos.vy) * Math.min(1, 5 * dt);
-      if (d < 0.3) {
-        this.pos.x = l.x; this.pos.y = l.y;
-        this.setPhase('aanbeet');
-        return;
-      }
-      if (this.boredom > 6 || l.x < 2.2) this.mood = 'weigert';
+      const want = lunge ? 3.4 : clamp((d - 0.9) * 1.6, 0, 1.6), k = Math.min(1, 5 * dt), q = want / (d || 1);
+      p.vx += (dx * q - p.vx) * k; p.vy += (dy * q - p.vy) * k; p.vz += (dz * q - p.vz) * k;
+      if (d < 0.3) { p.x = l.x; p.y = l.y; p.z = l.z; this.setPhase('aanbeet'); return; }
+      if (this.boredom > 6 || this.reach(l) < 2.4) this.mood = 'weigert';
     } else {
-      const back = this.mood === 'weigert' ? 1 : 0;
-      this.pos.vx += (clamp((this.home - this.pos.x) * 0.8, -1, 1) * back - this.pos.vx) * Math.min(1, 3 * dt);
-      this.pos.vy += (clamp(bottom(this.pos.x) - 0.7 - this.pos.y, -0.4, 0.4) - this.pos.vy) * Math.min(1, 3 * dt);
+      const back = this.mood === 'weigert' ? 1 : 0, k = Math.min(1, 3 * dt);
+      p.vx += (clamp((this.who.x - p.x) * 0.8, -1, 1) * back - p.vx) * k; p.vz += (clamp((this.who.z - p.z) * 0.8, -1, 1) * back - p.vz) * k;
+      p.vy += (clamp(depth(p.x, p.z) - 0.7 - p.y, -0.4, 0.4) - p.vy) * k;
     }
-    this.move_(dt);
-    if (l.x < 1.4) this.finish(this.mood === 'weigert' ? 'geweigerd' : 'geen-interesse');
+    this.drift(dt);
+    if (this.reach(l) < 1.7) this.finish(this.mood === 'weigert' || this.mood === 'volgt' ? 'geweigerd' : 'geen-interesse');
   }
 
   private bite(input: Input) {
@@ -169,76 +142,69 @@ export class Game {
     if (input.rodUp) {
       const t = this.phaseTime;
       // Meteen slaan trekt het aas uit de bek; te lang wachten en hij spuugt het uit.
-      const q = t < 0.12 ? 0.35 + 3 * t : t < 0.75 ? 1 : 1 - (t - 0.75) * 0.8;
-      this.hold = clamp(q, 0.35, 1);
-      this.lineOut = this.distance(this.pos);
-      this.setPhase('dril');
-      this.move = 'vlucht'; this.moveLeft = 2.2; this.runs = 1;
+      this.hold = clamp(t < 0.12 ? 0.35 + 3 * t : t < 0.75 ? 1 : 1 - (t - 0.75) * 0.8, 0.35, 1);
+      this.lineOut = this.span(this.pos); this.setPhase('dril');
+      this.move = 'vlucht'; this.moveLeft = 2.2; this.runs = 1; this.turn = this.rng.range(-0.7, 0.7);
       return;
     }
     if (this.phaseTime > 1.4) this.finish('te-laat');
   }
 
   private fight(input: Input, dt: number) {
-    const f = this.fish, p = this.pos, t = this.tackle;
+    const f = this.fish, p = this.pos, t = this.tackle, R = this.reach(p), deep = Math.max(depth(p.x, p.z), 0.25);
     // 1. Wat wil de snoek?
     if ((this.moveLeft -= dt) <= 0) {
-      const c = chooseMove(this.rng, f, this.energy, p.x, p.y / bottom(p.x));
+      const c = chooseMove(this.rng, f, this.energy, R, p.y / deep);
       if (c.move !== this.move && (c.move === 'vlucht' || c.move === 'plant')) this.runs++;
       if (c.move === 'sprong') this.jumps++;
-      this.move = c.move; this.moveLeft = c.time;
-      this.leapt = false;
+      this.move = c.move; this.moveLeft = c.time; this.leapt = false; this.turn = this.rng.range(-1.15, 1.15);
     }
-    const power = burstForce(f) * (0.22 + 0.78 * this.energy);
-    let fx = 0, fy = 0, effort = 0;
-    const phase = this.time * 2 * Math.PI;
-    if (this.move === 'vlucht') { fx = power; fy = 0.12 * power; effort = 1; }
+    const power = burstForce(f) * (0.22 + 0.78 * this.energy), ax = (p.x - this.stand.x) / (R || 1), az = (p.z - this.stand.z) / (R || 1);
+    const ct = Math.cos(this.turn), st = Math.sin(this.turn), rx = ax * ct + az * st, rz = az * ct - ax * st;
+    let ahead = 0, fy = 0, effort = 0, dirX = rx, dirZ = rz; const ph = this.time * 2 * Math.PI;
+    if (this.move === 'vlucht') { ahead = power; fy = 0.12 * power; effort = 1; }
     if (this.move === 'plant') {
-      const wx = (WEEDS.from + WEEDS.to) / 2 - p.x;
-      fx = power * clamp(wx, -1, 1); fy = 0.4 * power; effort = 0.9;
+      let bd = 16; for (const [x, z, r] of WEEDS) { const d = Math.hypot(x - p.x, z - p.z); if (d < bd + r) { bd = d; dirX = (x - p.x) / Math.max(d, 1); dirZ = (z - p.z) / Math.max(d, 1); } }
+      ahead = power; fy = 0.4 * power; effort = 0.9;
     }
-    if (this.move === 'duik') { fx = 0.3 * power; fy = 0.8 * power; effort = 0.8; }
-    if (this.move === 'kopschudden') { fx = 0.35 * power + 0.75 * power * Math.sin(phase * 3.2); fy = 0.2 * power * Math.cos(phase * 3.2); effort = 0.55; }
-    if (this.move === 'sprong') { fx = 0.2 * power; fy = -1.5 * power; effort = 1; }
-    if (this.move === 'rust') { fx = 0.14 * power; fy = 0.1 * power; effort = 0.08; }
+    if (this.move === 'duik') { ahead = 0.3 * power; fy = 0.8 * power; effort = 0.8; }
+    if (this.move === 'kopschudden') { ahead = 0.35 * power + 0.75 * power * Math.sin(ph * 3.2); dirX = ax; dirZ = az; fy = 0.2 * power * Math.cos(ph * 3.2); effort = 0.55; }
+    if (this.move === 'sprong') { ahead = 0.2 * power; fy = -1.5 * power; effort = 1; }
+    if (this.move === 'rust') { ahead = 0.14 * power; fy = 0.1 * power; effort = 0.08; }
+    let fx = ahead * dirX, fz = ahead * dirZ;
 
     // 2. Lijn: slip geeft lijn, molen haalt lijn in.
     const airborne = p.y < 0;
     if (airborne) this.leapt = true;
     else if (this.leapt && this.move === 'sprong') this.moveLeft = 0; // één keer springen, dan iets anders
-    const setting = dragForce(input.drag, this.lineOut);
-    const T = tensionFor(t, this.rod, this.distance(p) - this.lineOut, this.lineOut);
-    const threshold = this.slip > 0.02 ? setting : setting * 1.15;
+    const setting = dragForce(input.drag, this.lineOut), d = Math.max(this.span(p), 0.1);
+    const T = tensionFor(t, this.rod, d - this.lineOut, this.lineOut), threshold = this.slip > 0.02 ? setting : setting * 1.15;
     if (T > threshold || this.slip > 0) this.slip = clamp(this.slip + ((T - setting) / 0.25) * dt, 0, 12);
     this.lineOut += this.slip * dt;
     if (input.reel) this.winding = t.reelSpeed * clamp(1 - T / t.reelStallN, 0, 1);
-    this.lineOut -= this.winding * dt;
-    this.lineOut = Math.max(this.lineOut, 0.5);
+    this.lineOut = Math.max(this.lineOut - this.winding * dt, 0.5);
 
     // 3. Waterplanten: remmen, dempen de trekkracht en slijten de lijn.
-    const weedy = p.x > WEEDS.from && p.x < WEEDS.to && p.y > bottom(p.x) - WEEDS.height;
-    this.inWeeds = clamp(this.inWeeds + (weedy ? 0.45 : -1.4) * dt, 0, 1);
+    const weedy = p.y > deep - WEED_HEIGHT ? weedAt(p.x, p.z) : 0;
+    this.inWeeds = clamp(this.inWeeds + (weedy > 0.3 ? 0.45 : -1.4) * dt, 0, 1);
     this.wear = clamp(this.wear + this.inWeeds * 0.009 * dt, 0, 0.6);
-    const grip = this.inWeeds * 13 * Math.min(1, Math.hypot(p.vx, p.vy) * 4);
+    const vh = Math.hypot(p.vx, p.vz), sp = Math.hypot(vh, p.vy), grip = this.inWeeds * 13 * Math.min(1, sp * 4);
 
     // 4. Krachten op de vis.
-    const tip = this.tip(), d = Math.max(this.distance(p), 0.1);
-    const pull = T * (1 - 0.3 * this.inWeeds) + (T > 0.2 ? 0.05 * this.lineOut * Math.max(p.vx, 0) : 0);
-    fx += ((tip.x - p.x) / d) * pull; fy += ((tip.y - p.y) / d) * pull;
-    if (airborne) { fy = f.mass * 9.81; fx *= 0.2; }
+    const tip = this.tip(), pull = (T * (1 - 0.3 * this.inWeeds) + (T > 0.2 ? 0.05 * this.lineOut * Math.max(p.vx * ax + p.vz * az, 0) : 0)) / d;
+    fx += (tip.x - p.x) * pull; fy += (tip.y - p.y) * pull; fz += (tip.z - p.z) * pull;
+    if (airborne) { fy = f.mass * 9.81; fx *= 0.2; fz *= 0.2; }
     else {
-      const speed = Math.hypot(p.vx, p.vy) || 1;
-      fx -= waterDrag(f, p.vx, false) + (p.vx / speed) * grip + 2.2 * f.mass * p.vx;
-      fy -= waterDrag(f, p.vy, this.move !== 'sprong') + (p.vy / speed) * grip + 1.2 * f.mass * p.vy;
+      const k = waterDrag(f, vh, false) / (vh || 1) + grip / (sp || 1) + 2.2 * f.mass;
+      fx -= p.vx * k; fz -= p.vz * k; fy -= waterDrag(f, p.vy, this.move !== 'sprong') + (p.vy / (sp || 1)) * grip + 1.2 * f.mass * p.vy;
     }
     const m = f.mass * (airborne ? 1 : 1.1);
-    p.vx += (fx / m) * dt; p.vy += (fy / m) * dt;
-    this.move_(dt);
+    p.vx += (fx / m) * dt; p.vy += (fy / m) * dt; p.vz += (fz / m) * dt;
+    this.drift(dt);
 
     // 5. Vermoeidheid: sprinten kost kracht, zwemmen tegen druk nog meer.
     const load = 0.35 + 1.5 * clamp(T / (burstForce(f) + 4), 0, 1);
-    const cost = effort * load * 0.047;
-    this.energy = clamp(this.energy - (cost - (T < 3 ? 0.03 : 0.004)) * dt, 0, 1);
+    this.energy = clamp(this.energy - (effort * load * 0.047 - (T < 3 ? 0.03 : 0.004)) * dt, 0, 1);
 
     // 6. Houvast van de haak.
     this.tension = T;
@@ -252,23 +218,22 @@ export class Game {
     // 7. Afloop.
     if (T > this.strength) return this.finish(this.wear > 0.2 ? 'plant' : 'lijnbreuk');
     if (this.hold <= 0) return this.finish(this.slack > 0.6 ? 'slap' : 'uitgescheurd');
-    if (p.x < 2.6 && this.energy < 0.3 && this.move !== 'vlucht') this.finish('geland');
+    if (this.reach(p) < 2.7 && this.energy < 0.3 && this.move !== 'vlucht') this.finish('geland');
   }
 
-  private move_(dt: number) {
-    const p = this.pos;
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    if (p.x < 1.2) { p.x = 1.2; p.vx = Math.max(p.vx, 0); }
-    if (p.x > POND) { p.x = POND; p.vx = Math.min(p.vx, 0); }
-    const deep = bottom(p.x) - 0.12;
+  private drift(dt: number) {
+    const p = this.pos; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    // Niet onder de voeten van de visser door, en niet het riet in
+    const R = this.reach(p); if (R < 1.3) { const k = 1.3 / (R || 1); p.x = this.stand.x + (p.x - this.stand.x) * k; p.z = this.stand.z + (p.z - this.stand.z) * k; }
+    const s = shore(p.x, p.z);
+    if (s < 0.7) { const l = Math.hypot(p.x, p.z) || 1, k = 1 - (0.7 - s) / l; p.x *= k; p.z *= k; }
+    const deep = Math.max(depth(p.x, p.z) - 0.12, 0.14);
     if (p.y > deep) { p.y = deep; p.vy = Math.min(p.vy, 0); }
     if (p.y < 0.12 && this.move !== 'sprong' && p.vy < 0) { p.y = 0.12; p.vy = 0; }
-    if (Math.abs(p.vx) > 0.15) this.facing = Math.sign(p.vx);
   }
 
   private finish(cause: Cause) {
-    const share = Math.round((this.peakDrag / this.tackle.breakN) * 100);
-    const aas = this.bait.name.toLowerCase();
+    const share = Math.round((this.peakDrag / this.tackle.breakN) * 100), aas = this.bait.name.toLowerCase();
     const tips: Record<Cause, string> = {
       'geland': 'Goed gedaan: druk houden als hij rust, lijn geven als hij sprint.',
       'lijnbreuk': `De lijn brak op ${kg(this.peakN)} kg. Je slip stond op ${share}% van de breeksterkte. ${share > 45 ? 'Zet hem lichter, dan geeft de molen lijn vóór de knoop breekt.' : 'Houd de hengel omhoog: die vangt de klappen op.'}`,
@@ -276,19 +241,19 @@ export class Game {
       'uitgescheurd': this.jumps > 0 ? 'De haak scheurde uit. Zet minder druk en laat de hengel zakken als hij springt.' : 'De haak scheurde uit door te veel druk. Zet de slip iets lichter.',
       'plant': 'Hij trok je lijn door de waterplanten en die sleet door. Keer hem met iets meer slip vóór hij de planten haalt.',
       'te-laat': `Hij had je ${aas} en spuugde hem weer uit. Haal de hengel op zodra je de tik ziet.`,
-      'geen-interesse': `Hij heeft je ${aas} niet goed gezien. Werp voorbij de waterplanten en vis er dichter langs, of kies ander kunstaas.`,
-      'geweigerd': `Hij volgde je ${aas}, maar vertrouwde het niet. Wissel meer van tempo of kies een ander formaat.`,
+      'geen-interesse': this.nearest > 6.5 ? 'Hier lag geen snoek in de buurt. Zoek waterplanten, de rietkant of een diepteverschil op.' : `Er lag een snoek, maar je ${aas} kwam niet goed langs. Vis er dichter en op zijn diepte langs, of kies ander kunstaas.`,
+      'geweigerd': this.who.spooked > 0.35 ? 'Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven.' : `Hij volgde je ${aas}, maar vertrouwde het niet. Wissel meer van tempo of kies een ander formaat.`,
     };
-    this.result = {
-      cause, length: this.fish.length, mass: this.fish.mass,
-      time: this.phase === 'dril' ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag,
-      runs: this.runs, jumps: this.jumps, tip: tips[cause],
-    };
+    const fought = this.phase === 'dril';
+    this.result = { cause, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, tip: tips[cause] };
+    if (fought) this.who.spooked = 1;
     this.setPhase('einde');
   }
-
-  /** Voor het beeld: hoe ver de hengeltop doorbuigt in meters. */
+  /** Kracht waarmee de lijn aan de visser trekt; de boot voelt dit ook. */
+  pullOnStand(): [number, number] {
+    if (this.phase !== 'dril' && this.phase !== 'aanbeet') return [0, 0];
+    const d = this.span(this.pos) || 1; return [((this.pos.x - this.stand.x) / d) * this.tension, ((this.pos.z - this.stand.z) / d) * this.tension];
+  }
   bend() { return rodBend(this.tackle, this.rod, this.tension); }
 }
-
 export const kg = (n: number) => (n / 9.81).toFixed(1).replace('.', ',');

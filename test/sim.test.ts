@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brute, good, lazy, play, type Bot } from './bots.ts';
+import { Boat } from '../src/sim/boat.ts';
+import { Pond, shore } from '../src/sim/pond.ts';
+import { brute, good, lazy, play, playFrom, type Bot } from './bots.ts';
 import { dragForce, tensionFor, SPINNING } from '../src/sim/tackle.ts';
-import { Game } from '../src/sim/game.ts';
+import { DT, Game } from '../src/sim/game.ts';
 import { LURES } from '../src/sim/lures.ts';
 import { pikeMass } from '../src/sim/pike.ts';
 
@@ -47,8 +49,8 @@ test('elk kunstaas vangt vis en vist op zijn eigen diepte', () => {
   for (const b of LURES) {
     const n = SEEDS.filter(s => play(s, good, 400, 0.92, b).result?.cause === 'geland').length / SEEDS.length;
     assert.ok(n > 0.35, `${b.name} ${n}`);
-    const g = new Game(1, b); g.fish.hunger = 0; g.cast(0.92);
-    while (g.phase !== 'einde' && g.lure.x > 0 && !(g.phase === 'binnenvissen' && g.phaseTime > 9)) g.step({ reel: g.time % 2.6 < 1.7, rodUp: false, drag: 11 });
+    const g = new Game(1, b); for (const f of g.pond.fish) f.pike.hunger = 0; g.cast(0.92);
+    while (g.phase !== 'einde' && !(g.phase === 'binnenvissen' && g.phaseTime > 9)) g.step({ reel: g.time % 2.6 < 1.7, rodUp: false, drag: 11 });
     depth[b.id] = g.lure.y;
   }
   assert.ok(depth.plug < 1.7, `plug ${depth.plug}`);
@@ -59,4 +61,23 @@ test('de molen draait alleen als je inhaalt', () => {
   while (g.phase === 'vlucht') g.step({ reel: false, rodUp: false, drag: 11 });
   g.step({ reel: true, rodUp: false, drag: 11 }); assert.ok(g.winding > 0);
   g.step({ reel: false, rodUp: false, drag: 11 }); assert.equal(g.winding, 0);
+});
+
+test('boot: roeien gaat vooruit, sturen draait, anker houdt, oever stopt', () => {
+  const no = { left: false, right: false, ahead: false }, run = (b: Boat, h: typeof no, s: number) => { for (let i = 0; i < s * 240; i++) b.step(DT, h); return b; };
+  const a = run(new Boat(0, -10, 0), { ...no, ahead: true }, 10); assert.ok(a.z > -4 && a.speed < 2.5, `${a.z} ${a.speed}`);
+  assert.ok(run(new Boat(0, 0, 0), { ...no, left: true }, 5).yaw < -0.4); assert.ok(run(new Boat(0, 0, 0), { ...no, right: true }, 5).yaw > 0.4);
+  const free = run(new Boat(0, 0, 0), no, 60), held = new Boat(0, 0, 0); held.anchor = { x: 0, z: 0 }; run(held, no, 60);
+  assert.ok(Math.hypot(free.x, free.z) > 2, `drift ${Math.hypot(free.x, free.z)}`); assert.ok(Math.hypot(held.x, held.z) < 1.6);
+  const b = run(new Boat(0, 0, 0), { ...no, ahead: true }, 90); assert.ok(shore(b.x, b.z) > 0.8, `oever ${shore(b.x, b.z)}`);
+});
+test('vanuit de boot kun je naar alle kanten vangen, en verstoring kost beet', () => {
+  let hit = 0, spooked = 0, n = 0;
+  for (let s = 1; s <= 20; s++) for (const quiet of [true, false]) {
+    const pond = new Pond(s); const f = pond.fish[s % 8]; if (!quiet) f.spooked = 1;
+    const a = (s * 2.4) % 6.28, x = f.x - Math.sin(a) * 15, z = f.z - Math.cos(a) * 15; if (shore(x, z) < 3 || shore(x + Math.sin(a) * 22, z + Math.cos(a) * 22) < 1) continue;
+    const g = playFrom(s, good, pond, { x, z, boat: true }, a, 0.42); if (quiet) n++;
+    if (g.result?.time) quiet ? hit++ : spooked++;
+  }
+  assert.ok(n > 4 && hit / n > 0.6, `${hit}/${n}`); assert.ok(spooked < hit, `verstoord ${spooked}, rustig ${hit}`);
 });

@@ -1,3 +1,4 @@
+import { POND_GLSL } from '../sim/pond.ts';
 /** Alle GLSL. Assen: x rechts, y omhoog, z van de oever af. */
 const HEAD = `#version 300 es
 precision highp float;
@@ -11,6 +12,9 @@ vec3 finish(vec3 c){
   c = (c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14);
   return pow(clamp(c,0.,1.), vec3(1./2.2));
 }
+uniform float hdr;
+vec3 show_(vec3 c){ return hdr>.5?sqrt(clamp(c/4.,0.,1.)):finish(c); }
+vec3 hazeAt(vec3 v){ float g=pow(max(dot(normalize(vec3(v.x,0.,v.z)),normalize(vec3(SUN.x,0.,SUN.z))),0.),24.); return mix(vec3(.60,.60,.58),vec3(1.12,.76,.46),g)*.82; }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
@@ -20,9 +24,9 @@ float fbm(vec2 p,int n){ float a=.5,s=0.; for(int i=0;i<n;i++){ s+=a*vn(p); p=ma
 const UWFOG = `
 vec3 uwFog(float y){ return mix(vec3(.030,.052,.026),vec3(.20,.235,.10),smoothstep(-3.2,.1,y)); }
 `;
-/** Panorama: u = hoek ±52 graden, v = hoogte met extra resolutie bij de horizon. */
+/** Panorama rondom: u = hoek, v = hoogte met extra resolutie bij de horizon. */
 const ENVMAP = `
-const float AZ = 0.9;
+const float AZ = 3.14159265;
 const float S0 = -0.07, S1 = 1.5;
 vec2 envUv(float az,float s){ return vec2(az/(2.*AZ)+.5, pow(clamp((s-S0)/(S1-S0),0.,1.),1./1.8)); }
 `;
@@ -51,8 +55,8 @@ vec3 sky(float az,float s){
   return c;
 }
 // Boom: kroon van bollen met bladrand; geeft kleur en dekking
-vec4 tree(vec2 p,float id,float H,float W){
-  float a=0.; vec3 col=vec3(0.); float zb=-9.;
+vec4 tree(vec2 p,float id,float H,float W,out vec3 gb){
+  float a=0.; vec3 col=vec3(0.); float zb=-9.; gb=vec3(.5,.5,.1);
   float leaf=fbm(p*5.5+id*3.,5), fine=vn(p*34.+id)*.6+vn(p*71.)*.4;
   for(int i=0;i<15;i++){
     float r1=h21(vec2(id,float(i))),r2=h21(vec2(float(i),id+4.)),r3=h21(vec2(id+7.,float(i)*1.7));
@@ -67,48 +71,44 @@ vec4 tree(vec2 p,float id,float H,float W){
     float clump=smoothstep(.3,.75,leaf*.7+fine*.35);
     vec3 k=mix(vec3(.018,.026,.012),vec3(.16,.145,.045),dif*clump*(.45+.6*hh));
     k+=vec3(.5,.3,.1)*smoothstep(.78,.98,d)*smoothstep(-.3,.7,-q.x+.4*q.y)*.55;
-    col=mix(col,k,cv); a=max(a,cv); zb=max(zb,z);
+    gb=mix(gb,vec3(q.x*.5+.5,q.y*.5+.5,clump*(.35+.65*hh)),cv); col=mix(col,k,cv); a=max(a,cv); zb=max(zb,z);
   }
   float tr=smoothstep(.022*H,.014*H,abs(p.x+.02*H*sin(p.y*.7+id)))*step(0.,p.y)*step(p.y,H*.5);
-  if(a<.5&&tr>0.){ col=mix(vec3(.03,.024,.018),col,a); a=max(a,tr); }
+  if(a<.5&&tr>0.){ gb=mix(vec3(.5+p.x*2.,.5,.12),gb,a); col=mix(vec3(.03,.024,.018),col,a); a=max(a,tr); }
   return vec4(col,a);
 }
+vec4 tree(vec2 p,float id,float H,float W){ vec3 g; return tree(p,id,H,W,g); }
+uniform float bake;
 void main(){
+  if(bake>-.5){ vec2 p=vec2((uv.x-.5)*13.,uv.y*11.6-.1); float q=h21(vec2(bake,3.)); vec3 g; float w=mod(bake,4.)>2.5?3.4:5.2+3.*q; vec4 t=tree(p,bake*7.+91.,10.,w,g); o=vec4(g,t.a); return; }
   float az=(uv.x-.5)*2.*AZ, s=S0+(S1-S0)*pow(uv.y,1.8);
   vec3 c=sky(az,s);
   float glow=pow(max(dot(normalize(vec3(sin(az),0.,cos(az))),normalize(vec3(SUN.x,0.,SUN.z))),0.),24.);
   vec3 haze=mix(vec3(.60,.60,.58),vec3(1.12,.76,.46),glow);
-  for(int L=0;L<4;L++){
-    float fl=float(L); float D=L==0?420.:L==1?210.:L==2?112.:66.;
-    float x=az*D, y=s*D+1.75; float cell=L==0?16.:L==1?11.:L==2?9.5:12.;
-    float mist=L==0?.86:L==1?.66:L==2?.36:.13;
-    vec4 t=vec4(0.);
-    if(y<30.&&y>-.5) for(int k=-1;k<=1;k++){
-      float id=floor(x/cell)+float(k)+fl*57.; float r=h21(vec2(id,fl+2.)), r2=h21(vec2(id,fl+8.));
-      if(L==3&&(r<.62)) continue; if(L==2&&r<.2) continue;
-      float H=(L==3?5.5+4.*r2:L==2?8.+6.5*r2:10.+7.*r2), W=H*(.55+.3*r);
-      vec4 q=tree(vec2(x-(floor(x/cell)+float(k)+.5+(r-.5)*.7)*cell,y),id,H,W);
-      t=mix(t,vec4(q.rgb,1.),q.a);
+  for(int L=0;L<3;L++){
+    float fl=float(L), D=L==0?430.:L==1?250.:150., nc=L==0?150.:L==1?120.:78.; float per=6.2831853*D, cell=per/nc;
+    float x=(az+3.14159265)*D, y=s*D+1.75, mist=L==0?.88:L==1?.74:.52; vec4 t=vec4(0.);
+    vec2 ring=vec2(cos(az),sin(az))*D;
+    if(y<30.&&y>-3.) for(int k=-1;k<=1;k++){
+      float ci=mod(floor(x/cell)+float(k)+nc,nc), id=ci+fl*571.; float q1=h21(vec2(id,fl+2.)), q2=h21(vec2(id,fl+8.)); if(q1<(L==2?.45:.2)) continue;
+      float H=9.+8.*q2, W=H*(.55+.3*q1);
+      vec4 q=tree(vec2(x-(floor(x/cell)+float(k)+.5+(q1-.5)*.7)*cell,y),id,H,W); t=mix(t,vec4(q.rgb,1.),q.a);
     }
-    // Struweel en rietkraag onderaan elke laag
-    float bh=(L==3?1.5:L==2?2.6:4.)*(.6+.8*fbm(vec2(x*.23,fl*9.),4))+.55*vn(vec2(x*(L==3?9.:3.),fl))+.3*vn(vec2(x*23.,1.));
-    float b=smoothstep(.12,-.05,y-bh);
-    vec3 stalk=L==3?mix(vec3(.10,.085,.035),vec3(.52,.39,.17),pow(vn(vec2(x*16.+y*.8,y*.9)),1.6)*smoothstep(-.2,1.8,y)):mix(vec3(.03,.035,.018),vec3(.12,.11,.045),fbm(vec2(x,y)*1.8,4));
-    t=mix(t,vec4(stalk,1.),b);
-    float low=exp(-max(y,0.)*(L==3?.55:.2));
-    vec3 k=mix(t.rgb,haze*.82,clamp(mist*.86+low*(L==3?.10:.28),0.,.95));
-    c=mix(c,k,t.a);
+    float bh=4.*(.6+.8*fbm(ring*.05+fl*9.,4))+.6*vn(ring*1.1+fl)+.3*vn(ring*3.);
+    float b=smoothstep(.12,-.05,y-bh); t=mix(t,vec4(mix(vec3(.03,.035,.018),vec3(.12,.11,.045),fbm(vec2(x*.5,y)*1.8,4)),1.),b);
+    vec3 k=mix(t.rgb,haze*.82,clamp(mist+exp(-max(y,0.)*.2)*.25,0.,.97)); c=mix(c,k,t.a);
   }
   // Nevelsluier boven het water
-  float yb=s*66.+1.75; c=mix(c,haze*.8,.20*exp(-pow(max(yb-.3,0.)*.62,2.))*(.4+.9*fbm(vec2(az*9.,yb*.5),4)));
+  float yb=s*66.+1.75; c=mix(c,haze*.8,.20*exp(-pow(max(yb-.3,0.)*.62,2.))*(.4+.9*fbm(vec2(cos(az),sin(az))*8.+yb*.4,4)));
   o=vec4(sqrt(clamp(c/4.,0.,1.)),1.);
 }`;
 
-export const WATER_FS = `${HEAD}${COMMON}${ENVMAP}
+export const WATER_FS = `${HEAD}${COMMON}${ENVMAP}${POND_GLSL}
 in vec2 uv; out vec4 o;
-uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform sampler2D env,noi; uniform vec4 rings[8];
+uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform sampler2D env,noi,refl; uniform vec4 rings[8];
 vec3 envAt(float az,float s,float lod){ vec3 q=textureLod(env,envUv(az,s),lod).rgb; return q*q*4.; }
-float bed(float z){ return .35+2.85*clamp(z/14.,0.,1.); }
+/** Spiegelbeeld opzoeken langs een teruggekaatste straal. */
+vec3 mirror(vec3 p,vec3 r,float lod){ vec3 q=p+vec3(r.x,-r.y,r.z)*26.-E; float w=max(dot(q,F),.5); vec2 c=vec2(dot(q,R)*K.x,dot(q,U)*K.y)/w*.5+.5; vec3 t=textureLod(refl,clamp(c,.004,.996),lod).rgb; return t*t*4.; }
 vec2 slopes(vec2 p,float wind,out float fineAmp){
   vec2 s=vec2(0.); vec2 w=vec2(.35,-1.);
   s+=(texture(noi,p*.021+w*T*.006).rg-.5)*.055;
@@ -120,8 +120,7 @@ vec2 slopes(vec2 p,float wind,out float fineAmp){
 }
 // Waterlelies: rond blad met inkeping
 vec4 pads(vec2 p){
-  float reg=max(smoothstep(-1.0,-2.0,p.x+.35*sin(p.y*.9))*smoothstep(4.4,5.4,p.y)*smoothstep(11.5,9.,p.y),
-    smoothstep(18.4,19.6,p.y)*smoothstep(25.5,24.,p.y)*smoothstep(.40,.62,vn(p*vec2(.35,.5)+3.)));
+  float wd=weed(p); float reg=wd<=0.?0.:smoothstep(.12,.75,wd+.7*(vn(p*vec2(.45,.5)+3.)-.5));
   if(reg<=0.) return vec4(0.);
   vec4 r=vec4(0.); vec2 g=p/.34, i=floor(g);
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
@@ -139,25 +138,27 @@ vec4 pads(vec2 p){
 void main(){
   vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y);
   float s=d.y/length(d.xz), az=atan(d.x,d.z), t=d.y<-1e-4?-E.y/d.y:1e9; vec3 p=E+d*t; vec3 c;
-  if(p.z>47.||t>1e8){ c=envAt(az,s,0.); }
-  else {
+  float sd=t<4e2?shore(p.xz):-99.;
+  if(t>4e2){ c=envAt(az,s,0.); }
+  else if(sd<-.02){ // Weiland en natte oever
+    float g=fbm(p.xz*.35,4), f1=fbm(p.xz*vec2(5.,5.),4), f2=vn(p.xz*31.); float nr=exp(-t*.06);
+    c=mix(vec3(.055,.075,.022),vec3(.16,.155,.05),g*.7+(f1-.5)*nr+.2*(f2-.5)*nr); c=mix(vec3(.05,.04,.022)*(.6+f1),c,smoothstep(.1,.9,-sd+.5*(f1-.5)));
+    c*=vec3(.62,.66,.70)+SUNC*.55+SUNC*.9*pow(max(dot(d,SUN),0.),4.); c=mix(c,hazeAt(d),1.-exp(-t*.011));
+  } else {
     float wind=mix(.22,1.15,smoothstep(.36,.66,texture(noi,p.xz*vec2(.006,.013)+vec2(T*.0016,0.)).b));
-    wind*=smoothstep(.3,5.,p.z)*.75+.25; float fa; vec2 sl=slopes(p.xz,wind,fa);
+    wind*=smoothstep(.2,6.,sd)*.75+.25; float fa; vec2 sl=slopes(p.xz,wind,fa);
     for(int i=0;i<8;i++){ vec4 r=rings[i]; if(r.w<=0.) continue; vec2 q=p.xz-r.xy; float dd=length(q)+1e-3, w=dd-.55*r.z-.05;
       sl+=q/dd*sin(w*17./(.6+.4*r.w))*exp(-w*w*(9./(.5+r.w)))*.34*r.w*exp(-r.z*1.1)/(1.+dd*.35); }
     vec3 nn=normalize(vec3(-sl.x,1.,-sl.y)); float cs=max(dot(-d,nn),.02);
     float fr=.02+.98*pow(1.-cs,5.); fr=min(fr,.93);
     vec3 rd=reflect(d,nn); rd.y=abs(rd.y)+.002; float rl=length(rd.xz), rs=rd.y/rl;
-    // Parallax: de overkant staat op 66 m, de lucht oneindig ver
-    float dist=max(66.-p.z,4.); float hy=(rs*dist-E.y)/66.; vec2 hx=(p.xz+rd.xz/rl*dist-E.xz);
-    float far=smoothstep(.12,.5,rs); float es=mix(hy,rs,far), ea=mix(atan(hx.x,hx.y),atan(rd.x,rd.z),far);
-    float sg=(.010+.022*smoothstep(3.,40.,t))*(.35+wind); float lod=1.+2.*smoothstep(4.,36.,t)*wind;
-    vec3 rf=.40*envAt(ea,es,lod)+.24*envAt(ea,es+sg,lod+.4)+.2*envAt(ea,max(es-sg,-.03),lod+.4)+.16*envAt(ea,es+2.4*sg,lod+.8);
+    float sg=(.010+.022*smoothstep(3.,40.,t))*(.35+wind), lod=.2+1.8*smoothstep(4.,40.,t)*wind;
+    vec3 up=vec3(0.,sg,0.); vec3 rf=.42*mirror(p,rd,lod)+.24*mirror(p,rd+up,lod+.4)+.2*mirror(p,rd-up,lod+.4)+.14*mirror(p,rd+2.4*up,lod+.8);
     rf=min(rf,vec3(2.6));
     // Onder water: absorptie en bodem
-    vec3 q=refract(d,nn,.752); float depth=bed(p.z), path=depth/max(-q.y,.2); vec2 b=p.xz+q.xz*path;
+    vec3 q=refract(d,nn,.752); float depth=bed(p.xz,sd), path=depth/max(-q.y,.2); vec2 b=p.xz+q.xz*path;
     vec3 ab=exp(-path*vec3(1.05,.72,1.25)); vec3 bot=vec3(0.); if(ab.g>.012){ float g1=fbm(b*3.,4), g2=vn(b*22.); bot=mix(vec3(.075,.058,.034),vec3(.21,.165,.10),g1*.8+g2*.3);
-    bot=mix(bot,vec3(.05,.07,.022),smoothstep(.52,.7,fbm(b*1.3+5.,4)));
+    bot=mix(bot,vec3(.045,.07,.02),max(smoothstep(.52,.7,fbm(b*1.3+5.,4)),smoothstep(.1,.5,weed(b))));
     float ca=pow(1.-abs(texture(noi,b*.35+T*.03).b-texture(noi,b*.31-T*.026+.5).b),7.); bot*=.62+.38*ca; }
     vec3 body=vec3(.030,.040,.020)+vec3(.02,.016,.005)*nn.x;
     vec3 un=bot*ab+body*(1.-ab);
@@ -168,50 +169,70 @@ void main(){
     c+=SUNC*(pow(gl,700.)*5.+pow(gl,60.)*.13)*(.35+.65*fr);
     vec4 pd=pads(p.xz); if(pd.a>0.){ float hl=pow(max(dot(reflect(d,normalize(vec3(sl.x*.3,1.,sl.y*.3))),SUN),0.),18.);
       vec3 k=pd.rgb*(vec3(.75,.7,.62)+SUNC*.6)+vec3(.75,.55,.36)*(hl*.6+.10+.32*pow(1.-max(-d.y,0.),6.)); c=mix(c,k,pd.a*.96); }
-    // Eigen oever: modder en nat gras
-    float sh=p.z>1.4?1.:p.z-.9-.22*vn(vec2(p.x*2.2,1.))-.1*vn(vec2(p.x*9.,4.)); if(sh<0.12){ float gg=fbm(p.xz*vec2(14.,5.),5);
-      vec3 mud=mix(vec3(.035,.027,.016),vec3(.12,.10,.045),gg); c=mix(mud,c,smoothstep(-.02,.12,sh)); }
-    vec3 hz=envAt(az,.012,4.); c=mix(c,hz*.62,.30*smoothstep(12.,47.,p.z));
+    c=mix(vec3(.05,.042,.024),c,smoothstep(-.02,.10,sd+.05*(vn(p.xz*7.)-.5)));
+    c=mix(c,hazeAt(d)*.8,.34*smoothstep(12.,60.,t));
   }
-  c+=SUNC*pow(max(dot(d,SUN),0.),10.)*.07;
+  if(hdr<.5) c+=SUNC*pow(max(dot(d,SUN),0.),10.)*.07;
   vec2 v=uv-.5; c*=1.-.55*dot(v,v);
   o=vec4(finish(c)+(h21(gl_FragCoord.xy+fract(T)*91.)-.5)*.022,1.);
 }`;
 
 /** Onderwaterbeeld: camera opzij van het kunstaas. */
-export const UW_FS = `${HEAD}${COMMON}${UWFOG}
+export const UW_FS = `${HEAD}${COMMON}${UWFOG}${POND_GLSL}
 in vec2 uv; out vec4 o; uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform sampler2D noi;
-float bed(float z){ return .35+2.85*clamp(z/14.,0.,1.)-.5*clamp((z-36.)/8.,0.,1.); }
-void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); vec3 fog=uwFog(E.y+d.y*1.6); vec3 c=fog;
+void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); vec3 fog=uwFog(E.y+d.y*1.6); vec3 c=fog; float dep=bed(E.xz,max(shore(E.xz),.3)), run=dot(E.xz,R.xz);
   if(d.y>0.){ float t=-E.y/max(d.y,1e-4); vec3 p=E+d*t; float w=texture(noi,p.xz*.5+T*.03).b+texture(noi,p.xz*.83-T*.04).b; c=mix(fog,vec3(1.1,.95,.62)*(.35+.9*smoothstep(.75,1.25,w)),exp(-t*.75)); }
-  else { float t=(bed(E.z)+E.y)/max(-d.y,1e-4); vec3 p=E+d*t; float g=fbm(p.xz*5.,5); vec3 b=mix(vec3(.05,.042,.022),vec3(.20,.165,.09),g)*(.7+.6*vn(p.xz*40.)); float ca=pow(1.-abs(texture(noi,p.xz*.4+T*.03).b-texture(noi,p.xz*.35-T*.025).b),8.); c=mix(fog,b*(.6+ca),exp(-t*.6)); }
+  else { float t=(dep+E.y)/max(-d.y,1e-4); vec3 p=E+d*t; float g=fbm(p.xz*5.,5); vec3 b=mix(vec3(.05,.042,.022),vec3(.20,.165,.09),g)*(.7+.6*vn(p.xz*40.)); float ca=pow(1.-abs(texture(noi,p.xz*.4+T*.03).b-texture(noi,p.xz*.35-T*.025).b),8.); c=mix(fog,b*(.6+ca),exp(-t*.6)); }
   // Waterplanten op drie afstanden
-  for(int i=2;i>=0;i--){ float D=1.1+.75*float(i); float t=D/max(-d.x,.05); vec3 p=E+d*t; float h=p.y+bed(p.z); float zone=smoothstep(18.8,19.6,p.z)*smoothstep(25.4,24.6,p.z);
-    if(zone<=0.||h<0.) continue; for(int k=0;k<2;k++){ float q=p.z*7.+float(i)*3.7+float(k)*.47; q+=.35*sin(h*2.6+T*.8+float(i)*2.)*h; float id=floor(q); float H=(.55+.85*h21(vec2(id,float(i*2+k))))*zone; float wv=.5+.28*sin(h*17.+id*5.); 
+  for(int i=2;i>=0;i--){ float D=1.1+.75*float(i); float t=D/max(dot(d,F),.05); vec3 p=E+d*t; float h=p.y+dep; float zone=smoothstep(.1,.5,weed(p.xz)), al=dot(p.xz,R.xz);
+    if(zone<=0.||h<0.) continue; for(int k=0;k<2;k++){ float q=al*11.+float(i)*3.7+float(k)*.47; q+=.35*sin(h*2.6+T*.8+float(i)*2.)*h; float id=floor(q); float H=(.55+.85*h21(vec2(id,float(i*2+k))))*zone; float wv=.5+.28*sin(h*17.+id*5.); 
       float a=smoothstep(.20,.13,abs(fract(q)-wv))*smoothstep(H,H-.06,h); vec3 g=mix(vec3(.045,.085,.02),vec3(.20,.23,.06),h21(vec2(id,9.)))*(.45+.75*h/1.4); c=mix(c,mix(fog,g,exp(-t*.42)),a); } }
-  float sh=0.; for(int i=0;i<3;i++){ float a=uv.x*(2.4+float(i))+uv.y*.8+E.z*.25*float(i+1); sh+=vn(vec2(a*2.3+T*.12,float(i)*5.)); } c+=vec3(.30,.27,.13)*pow(sh/3.,3.)*smoothstep(.1,1.,uv.y);
-  vec2 s=vec2(uv.x*1.35+E.z*.9,uv.y+E.y*.5)*17.+vec2(T*.12,-T*.05); vec2 f=fract(s)-.5; float r=h21(floor(s)); c+=vec3(.5,.48,.3)*smoothstep(.02+.07*fract(r*31.),.0,length(f-.9*(vec2(fract(r*13.),fract(r*7.))-.5)))*step(.8,r)*.28;
+  float sh=0.; for(int i=0;i<3;i++){ float a=uv.x*(2.4+float(i))+uv.y*.8+run*.25*float(i+1); sh+=vn(vec2(a*2.3+T*.12,float(i)*5.)); } c+=vec3(.30,.27,.13)*pow(sh/3.,3.)*smoothstep(.1,1.,uv.y);
+  vec2 s=vec2(uv.x*1.35+run*.9,uv.y+E.y*.5)*17.+vec2(T*.12,-T*.05); vec2 f=fract(s)-.5; float r=h21(floor(s)); c+=vec3(.5,.48,.3)*smoothstep(.02+.07*fract(r*31.),.0,length(f-.9*(vec2(fract(r*13.),fract(r*7.))-.5)))*step(.8,r)*.28;
   vec2 v=uv-.5; c*=1.-.9*dot(v,v); o=vec4(finish(c*1.35),1.); }`;
 
-const CAM = `uniform vec3 E,R,U,F; uniform vec2 K; uniform float T;
-vec4 proj(vec3 p){ vec3 q=p-E; float w=dot(q,F); return vec4(dot(q,R)*K.x,dot(q,U)*K.y,(w*60.05-6.)/59.95,w); }
+export const SKY_FS = `${HEAD}${COMMON}${ENVMAP}
+in vec2 uv; out vec4 o; uniform vec3 R,U,F; uniform vec2 K; uniform sampler2D env;
+void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); o=vec4(textureLod(env,envUv(atan(d.x,d.z),abs(d.y)/length(d.xz)),1.).rgb,1.); }`;
+
+const CAM = `uniform vec3 E,R,U,F; uniform vec2 K; uniform float T,mir;
+vec4 proj(vec3 p){ if(mir>.5) p.y=-p.y; vec3 q=p-E; float w=dot(q,F); return vec4(dot(q,R)*K.x,dot(q,U)*K.y,(w*400.06-48.)/399.94,w); }
 `;
 
 /** Riet: één stilstaand net dat in de vertexshader meebeweegt. */
 export const REED_VS = `${HEAD}${CAM}
-layout(location=0) in vec3 a; layout(location=1) in vec4 b; out vec4 k; out vec3 w; out vec3 nn;
-void main(){ vec3 p=a; float h=max(p.y,0.); float ph=b.w*6.28;
+layout(location=0) in vec3 a; layout(location=1) in vec4 b; out vec4 k; out vec3 w; out vec3 nn; uniform vec4 at; uniform float bake;
+void main(){ vec3 p=a; if(bake>.5){ k=b; w=vec3(0.,a.y,0.); nn=vec3(0.,.5,.8); gl_Position=vec4(a.x/1.5,(a.y+.15)/3.*2.-1.,a.z*.1,1.); return; } float h=max(p.y,0.); float ph=b.w*6.28;
   float g=sin(T*.9+p.x*.6+ph*.3)*.6+sin(T*2.1+ph)*.25; p.x+=g*.022*h*h; p.z+=g*.012*h*h; p.x+=b.z*.012*sin(T*3.7+ph*3.)*h;
-  k=b; w=p; nn=normalize(vec3(cos(ph),.35,sin(ph))); gl_Position=proj(p); }`;
+  p.xz=mat2(at.w,-at.z,at.z,at.w)*p.xz+at.xy; k=b; w=p; nn=normalize(vec3(cos(ph),.35,sin(ph))); gl_Position=proj(p); }`;
 export const REED_FS = `${HEAD}${COMMON}
-in vec4 k; in vec3 w; in vec3 nn; uniform vec3 E; out vec4 o;
+in vec4 k; in vec3 w; in vec3 nn; uniform vec3 E; uniform float bake; out vec4 o;
 void main(){ vec3 v=normalize(w-E); float back=pow(max(dot(v,SUN),0.),6.), t=k.x, side=abs(k.y);
   vec3 leaf=mix(vec3(.040,.062,.020),vec3(.095,.115,.036),smoothstep(0.,1.6,w.y)); leaf=mix(leaf,vec3(.23,.17,.075),smoothstep(.72,1.,k.w)*.75);
   vec3 col=t<.5?mix(vec3(.13,.11,.045),vec3(.22,.18,.075),k.w):t<1.5?leaf:vec3(.23,.155,.095);
   float str=.82+.3*h21(vec2(floor(k.y*7.),k.w*90.)); col*=str*(1.-.35*smoothstep(.12,0.,side)*step(.5,t)*step(t,1.5));
   float dif=.32+.5*abs(dot(nn,SUN)); vec3 c=col*(vec3(.62,.66,.70)*(.35+.4*smoothstep(-.1,1.6,w.y))+SUNC*dif);
-  c+=col*SUNC*back*(t>1.5?2.6:t>.5?1.5:.7)*(.4+.6*(1.-side*.5)); c*=mix(.42,1.,smoothstep(-.1,.9,w.y));
-  o=vec4(finish(c),1.); }`;
+  c+=col*SUNC*back*(t>1.5?2.6:t>.5?1.5:.7)*(.4+.6*(1.-side*.5)); c*=mix(.42,1.,smoothstep(-.1,.9,w.y)); if(bake>.5) c=col*mix(.42,1.,smoothstep(-.1,.9,w.y))*2.;
+  o=vec4(bake>.5?sqrt(clamp(c,0.,1.)):show_(c),1.); }`;
+
+/** Bomen en rietkragen als platen die naar je toe draaien. */
+export const BILL_VS = `${HEAD}${CAM}
+layout(location=0) in vec3 a; layout(location=1) in vec2 c; layout(location=2) in vec4 m; out vec2 q; out vec3 w,rt; flat out float kind; out float hh;
+void main(){ vec3 f=vec3(a.x-E.x,0.,a.z-E.z); f/=max(length(f),.01); rt=vec3(f.z,0.,-f.x); float sw=m.z>.5?.05*c.y*c.y*sin(T*.9+a.x*.7+a.z):0.;
+  vec3 p=a+rt*(c.x*m.x+sw)+vec3(0.,c.y*m.y,0.); hh=c.y*m.y; w=p; kind=m.z;
+  float v=abs(m.w); vec2 t=vec2((m.w<0.?-c.x:c.x)+.5,c.y); q=m.z>.5?vec2((mod(v-1.,2.)+clamp(t.x,.004,.996))*.5,t.y):(vec2(mod(v-1.,4.),floor((v-1.)/4.))+clamp(t,.006,.994))*.25; if(m.w<0.) kind+=.25; gl_Position=proj(p); }`;
+export const BILL_FS = `${HEAD}${COMMON}
+in vec2 q; in vec3 w,rt; flat in float kind; in float hh; uniform vec3 E; uniform sampler2D trees,reed; out vec4 o;
+void main(){ vec3 v=w-E; float d=length(v); v/=d; bool rd=kind>.5; vec4 t=rd?texture(reed,q):texture(trees,q);
+  vec2 g=(rd?vec2(2048.,1024.):vec2(2048.))*q; float px=max(length(dFdx(g)),length(dFdy(g))), lod=log2(max(px,1.)), al=t.a*(1.+lod*.28);
+  al=clamp((al-.42)/max(fwidth(al),.05)+.5,0.,1.); if(al<.12||(hdr>.5&&al<.5)) discard;
+  float bk=pow(max(dot(v,SUN),0.),5.); vec3 c;
+  if(rd){ vec3 k=t.rgb*t.rgb*.5/max(t.a,.2); c=k*(vec3(.62,.66,.70)*(.55+.35*smoothstep(0.,1.8,hh))+SUNC*(.55+.5*max(dot(-v,SUN),0.))+SUNC*bk*2.2); }
+  else { float r1=h21(floor(w.xz*.02+kind)); vec2 n=(t.rg*2.-1.)/max(t.a,.3); if(fract(kind)>.1) n.x=-n.x; vec3 nn=normalize(rt*n.x+vec3(0.,n.y,0.)-vec3(v.x,0.,v.z)*sqrt(max(.05,1.-min(dot(n,n),1.))));
+    float sh=clamp(t.b/max(t.a,.3),0.,1.); vec3 k=mix(vec3(.050,.068,.022),vec3(.135,.125,.038),sh*.7+.3*r1);
+    c=k*(vec3(.60,.66,.74)*(.30+.45*nn.y+.5*sh)+SUNC*max(dot(nn,SUN)*.8+.2,0.)*(.35+1.5*sh)*1.25+SUNC*bk*sh*1.1); }
+  c=mix(c,hazeAt(v),clamp(1.-exp(-d*.0062)+.22*exp(-hh*.45)*smoothstep(12.,55.,d),0.,.95));
+  o=vec4(show_(c),hdr>.5?1.:al); }`;
 
 /** Buis met verlopende dikte langs een kromme: hengel, ogen, lijn. */
 export const TUBE_VS = `${HEAD}${CAM}
@@ -255,8 +276,8 @@ void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; vec3 r
   vec3 amb=vec3(.55,.60,.66)*(.42+.5*n.y+.25*max(-n.z,0.));
   vec3 c; if(mt>.75&&mt<1.5) c=col*(sky(r,3.2)*1.15+amb*.16)+SUNC*pow(hs,120.)*3.;
   else { bool rub=mt>1.5; c=col*(amb+SUNC*dif*1.3+vec3(.35)*max(dot(n,normalize(vec3(-.4,.7,-.6))),0.)); c+=sky(r,rub?6.:3.5)*(rub?.05:.07+.6*f)+SUNC*pow(hs,rub?24.:140.)*(rub?.18:1.6); }
-  float al=1.; if(S.y>1.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75)+col*.10,exp(-length(w-E)*.34)); c*=1.35; } else if(w.y<0.&&S.y>.5){ float d=-w.y/.75; vec3 q=normalize(w-E); c=mix(vec3(.030,.040,.020),c*vec3(.8,.9,.6),exp(-d*.5)); al=exp(-d*.42)*(1.-pow(1.-clamp(-q.y,0.,1.),5.)); }
-  o=vec4(finish(c),al); }`;
+  float al=1.; if(S.y>1.5&&S.y<2.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75)+col*.10,exp(-length(w-E)*.34)); c*=1.35; } else if(w.y<0.&&S.y>.5&&S.y<1.5){ float d=-w.y/.75; vec3 q=normalize(w-E); c=mix(vec3(.030,.040,.020),c*vec3(.8,.9,.6),exp(-d*.5)); al=exp(-d*.42)*(1.-pow(1.-clamp(-q.y,0.,1.),5.)); }
+  if(S.y>2.5&&w.y<.004) discard; o=vec4(show_(c),al); }`;
 
 /** Snoek: lijf langs z (kop naar +z), golft vanaf de kop naar de staart. */
 export const FISH_VS = `${HEAD}${CAM}

@@ -2,7 +2,7 @@
 
 Realistische visgame in de browser. Je leest het water, kiest je aanpak en drilt de vis met hengel, molen en slip.
 
-**Status: fase 0.** Eén oever, één spinhengel, één snoek. Het beeld vanaf de oever is geschreven in WebGL2, zonder bibliotheken: water, lucht, bomen, riet, hengel en snoek worden volledig in code gemaakt.
+**Status: prototype.** Eén plas met dertien snoeken, vissen vanaf de kant of vanuit een roeiboot, vier soorten kunstaas. Het beeld vanaf de oever is geschreven in WebGL2, zonder bibliotheken: water, lucht, bomen, riet, hengel en snoek worden volledig in code gemaakt.
 
 ## Draaien
 
@@ -17,8 +17,8 @@ npm run build   # maakt dist/index.html, los te openen in de browser
 
 ## Opbouw
 
-- `src/sim`: de simulatie, zonder beeld of browser. Vaste tijdstap van 1/240 s; dezelfde seed geeft dezelfde dril.
-- `src/view`: het 3D-beeld (WebGL2), geluid en bediening. Leest de simulatie, verandert er niets aan. De zijwaartse beweging van de vis bestaat alleen in het beeld.
+- `src/sim`: de simulatie, zonder beeld of browser: plas (`pond.ts`), boot (`boat.ts`), worp en dril (`game.ts`), materiaal en vis. Vaste tijdstap van 1/240 s; dezelfde seed geeft dezelfde dril.
+- `src/view`: het 3D-beeld (WebGL2), geluid en bediening. Leest de simulatie, verandert er niets aan. Vorm en diepte van de plas komen voor beeld en simulatie uit dezelfde getallen.
 - `test`: gesimuleerde vissers die goed drillen, forceren of niets doen.
 
 Materiaal- en gewichtswaarden zijn startwaarden en nog niet geijkt aan echt materiaal.
@@ -27,6 +27,8 @@ Materiaal- en gewichtswaarden zijn startwaarden en nog niet geijkt aan echt mate
 
 | Actie | Telefoon | Toetsenbord |
 | --- | --- | --- |
+| Richten | over het water slepen | pijl links en rechts |
+| Roeien en sturen | knoppen onder Varen | pijltjestoetsen |
 | Werpen, inhalen | rechterknop vasthouden | spatie |
 | Hengel op, aanslaan | linkerknop vasthouden | pijl omhoog |
 | Kunstaas kiezen | knoppen vóór de worp | tab en enter |
