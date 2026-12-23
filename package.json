@@ -1,0 +1,13 @@
+{
+  "name": "strakke-lijn",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "check": "tsc --noEmit",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0", "typescript": "^5.9.0" }
+}
