@@ -7,15 +7,15 @@ const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l,
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** Volgorde bepaalt het vakje op de bomenkaart en de bladkleur in de shader. */
-export const KINDS = ['eik', 'eik2', 'els', 'populier', 'knotwilg', 'knotwilg2', 'berk', 'struik'] as const;
+export const KINDS = ['eik', 'eik2', 'els', 'populier', 'knotwilg', 'knotwilg2', 'berk', 'struik', 'den', 'spar'] as const;
 export type Kind = (typeof KINDS)[number];
 /** Welk bladtakje: 0 breed, 1 smal (wilg), 2 klein, 3 gelobd (eik). */
-const SPRIG: Record<Kind, number> = { eik: 3, eik2: 3, els: 0, populier: 2, knotwilg: 1, knotwilg2: 1, berk: 2, struik: 0 };
+const SPRIG: Record<Kind, number> = { eik: 3, eik2: 3, els: 0, populier: 2, knotwilg: 1, knotwilg2: 1, berk: 2, struik: 0, den: 1, spar: 1 };
 interface Leafy { p: V3; d: V3; size: number }
 
 export function tree(kind: Kind): Mesh {
   const r = new Rng(KINDS.indexOf(kind) * 97 + 13), v: number[] = [], ix: number[] = [], leaves: Leafy[] = [];
-  const bark = kind === 'berk' ? 0.95 : kind === 'populier' ? 0.5 : kind.startsWith('knot') ? 0.36 : kind === 'els' ? 0.28 : 0.22;
+  const bark = kind === 'berk' ? 0.95 : kind === 'populier' ? 0.5 : kind.startsWith('knot') ? 0.36 : kind === 'els' ? 0.28 : kind === 'den' ? 0.42 : 0.22;
   const push = (p: V3, n: V3, s: number, t: number, a: number, b: number, c: number, d: number) => { v.push(...p, ...n, s, t, a, b, c, d); };
 
   const limb = (path: V3[], rad: (t: number) => number, sides: number) => {
@@ -56,6 +56,14 @@ export function tree(kind: Kind): Mesh {
       const m = berk ? 5 : 3; for (let j = 0; j < m; j++) { const w = on(b, 0.25 + 0.75 * ((j + 0.7) / m)), c = grow(w.p, fork(w.d, 0.6, r.range(0, 6.28)), berk ? 0.95 : 0.75, 5, berk ? -0.2 : 0.06, 0.08); limb(c, x => 0.008 * (1 - 0.6 * x), 4); tuft(c, berk ? 6 : 7, 0.05, berk ? 0.4 : 0.5); }
       tuft(b, berk ? 3 : 5, 0.35, berk ? 0.38 : 0.5);
     }
+  } else if (kind === 'den') {
+    // Grove den: lange kale stam, brede pluizige etages bovenin
+    const trunk = grow([0, -0.15, 0], unit([0.03, 1, 0.01]), 10.3, 16, 0.02, 0.045); limb(trunk, t => 0.17 * (1 - 0.72 * t) * (1 + 0.4 * Math.exp(-t * 34)), 12); let spin = 0;
+    for (let i = 0; i < 26; i++) { spin += 2.4; const t = 0.52 + 0.47 * (i / 25), q = on(trunk, t), len = 2.7 * Math.pow(Math.sin(Math.PI * (0.2 + 0.72 * (t - 0.52) / 0.48)), 0.8) * r.range(0.7, 1.15), b = grow(q.p, fork(q.d, 1.25 - 0.5 * (t - 0.5), spin), len, 6, 0.07, 0.12); limb(b, x => 0.045 * (1 - 0.8 * x), 6); for (let j = 0; j < 5; j++) { const w = on(b, 0.35 + 0.65 * ((j + 0.7) / 5)), c = grow(w.p, fork(w.d, 0.9, r.range(0, 6.28)), 0.75, 4, 0.14, 0.1); limb(c, x => 0.012 * (1 - 0.6 * x), 4); tuft(c, 9, 0.1, 0.42); } tuft(b, 7, 0.55, 0.44); }
+    for (let i = 0; i < 5; i++) { const q = on(trunk, 0.25 + 0.05 * i), b = grow(q.p, fork(q.d, 1.45, i * 2.4), r.range(0.3, 0.8), 4, -0.03, 0.1); limb(b, x => 0.022 * (1 - 0.85 * x), 5); }
+  } else if (kind === 'spar') {
+    const trunk = grow([0, -0.15, 0], [0, 1, 0], 11.2, 14, 0.02, 0.008); limb(trunk, t => 0.15 * (1 - 0.93 * t), 10); let spin = 0;
+    for (let i = 0; i < 84; i++) { spin += 2.4; const t = 0.07 + 0.92 * Math.pow(i / 83, 0.92), q = on(trunk, t), len = (2.75 * Math.pow(1 - t, 0.85) + 0.18) * r.range(0.8, 1.1), b = grow(q.p, fork(q.d, 1.62 - 0.55 * t, spin), len, 6, i % 3 ? 0.02 : 0.05, 0.035); limb(b, x => 0.026 * (1 - t * 0.6) * (1 - 0.8 * x), 5); tuft(b, Math.ceil(4 + 10 * len / 2.7), 0.12, 0.5); for (const g of [-1, 1]) { const w = on(b, 0.5), c = grow(w.p, fork(w.d, 0.75 * g, 0), len * 0.42, 4, -0.01, 0.05); tuft(c, Math.ceil(2 + 4 * len / 2.7), 0.1, 0.44); } }
   } else if (kind === 'struik') {
     for (let i = 0; i < 17; i++) { const a = i * 2.4, b = grow([0.3 * Math.cos(a), -0.1, 0.3 * Math.sin(a)], unit([Math.cos(a) * r.range(0.15, 0.75), 1, Math.sin(a) * r.range(0.15, 0.75)]), r.range(2.1, 3.7), 7, 0.01, 0.1); limb(b, x => 0.032 * (1 - 0.8 * x), 6); for (let j = 0; j < 6; j++) { const w = on(b, 0.15 + 0.14 * j), c = grow(w.p, fork(w.d, 0.8, r.range(0, 6.28)), 0.95, 4, 0.04, 0.13); limb(c, x => 0.01 * (1 - 0.7 * x), 4); tuft(c, 6, 0, 0.45); } }
   } else {

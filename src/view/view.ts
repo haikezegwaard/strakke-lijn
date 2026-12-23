@@ -7,8 +7,9 @@ import { grass, pike, reeds, whiteFish, type Mesh } from './mesh.ts';
 import { Pole, poleAngle } from '../sim/pole.ts';
 import type { RodId } from '../sim/tackle.ts';
 import type { SpeciesId } from '../sim/white.ts';
-import { AXIS, CAST_AXIS, CRANK, anchor, baitcastRod, bambooRod, carbonRod, castReel, castingRod, float, hookBait, leader, lineSpool, oar, plug, reel, rowboat, shad, shot, sounder, spinner, spoon, tin, tub } from './props.ts';
-import { BANK, shore, shoreR } from '../sim/pond.ts';
+import { AXIS, CAST_AXIS, CRANK, anchor, baitcastRod, bambooRod, carbonRod, castReel, castingRod, float, hookBait, leader, lineSpool, oar, plug, reel, rowboat, MILL_AXIS, fallen, pier, windmill, shad, shot, sounder, spinner, spoon, tin, tub } from './props.ts';
+import { BANK, place, shore, shoreR } from '../sim/pond.ts';
+import type { PlaceId } from '../sim/places.ts';
 import { Rng } from '../sim/rng.ts';
 import { KINDS, sprigs, tree, type Kind } from './trees.ts';
 import { SCENES, pack, sceneOf, type Scene, type SceneId } from './weather.ts';
@@ -66,14 +67,31 @@ class Prog {
   sampler(name: string, unit: number) { this.gl.uniform1i(this.gl.getUniformLocation(this.p, name), unit); }
 }
 
+interface Stood { at: V3; size: number; turn: number; kind: Kind }
+/** Echte bomen vlak bij de visplek, ten opzichte van waar je staat. */
+const STANDS: Record<PlaceId, Stood[]> = {
+  plas: [
+    { kind: 'knotwilg', at: [-6.4, 0, 0.2], size: 1.05, turn: 0.4 }, { kind: 'knotwilg2', at: [6.9, 0, -1.4], size: 1.1, turn: 2.2 }, { kind: 'knotwilg', at: [13.5, 0, -0.5], size: 0.95, turn: 4 },
+    { kind: 'berk', at: [-8.5, 0, -8.5], size: 1, turn: 1 }, { kind: 'berk', at: [-10.6, 0, -9.8], size: 0.82, turn: 3 }, { kind: 'eik', at: [6.5, 0, -14], size: 1.15, turn: 0.7 }, { kind: 'struik', at: [-3.6, 0, -7.5], size: 0.8, turn: 2 }, { kind: 'struik', at: [10.4, 0, -8.6], size: 0.95, turn: 5 }, { kind: 'els', at: [-15.5, 0, -3.5], size: 0.95, turn: 1.3 },
+  ],
+  ven: [
+    { kind: 'den', at: [-7.4, 0, 0.1], size: 1.05, turn: 0.4 }, { kind: 'berk', at: [6.6, 0, -0.9], size: 0.95, turn: 2.2 }, { kind: 'spar', at: [10.5, 0, -1.6], size: 0.95, turn: 1 }, { kind: 'den', at: [-11.5, 0, -2.2], size: 0.95, turn: 3 }, { kind: 'spar', at: [-15, 0, -1.5], size: 1.05, turn: 2 },
+    { kind: 'den', at: [-4.5, 0, -7], size: 1, turn: 5 }, { kind: 'spar', at: [3.6, 0, -8.5], size: 0.85, turn: 0 }, { kind: 'berk', at: [8, 0, -7], size: 0.9, turn: 1.4 }, { kind: 'den', at: [14.5, 0, -5], size: 1.05, turn: 4.1 },
+  ],
+  vaart: [
+    { kind: 'knotwilg', at: [-7.8, 0, -1.6], size: 1.1, turn: 0.4 }, { kind: 'knotwilg2', at: [8.6, 0, -1.7], size: 1.05, turn: 2.2 }, { kind: 'knotwilg', at: [17.4, 0, -1.8], size: 1, turn: 4 }, { kind: 'knotwilg2', at: [-16.5, 0, -1.8], size: 1.1, turn: 1 }, { kind: 'struik', at: [-3.4, 0, -9], size: 0.7, turn: 2 },
+  ],
+  meer: [
+    { kind: 'els', at: [-8.5, 0, -6.6], size: 0.95, turn: 1.3 }, { kind: 'els', at: [9.5, 0, -7], size: 1, turn: 3 }, { kind: 'berk', at: [-4.2, 0, -11], size: 0.95, turn: 1 }, { kind: 'struik', at: [4.2, 0, -8.6], size: 0.85, turn: 2 }, { kind: 'eik', at: [7, 0, -16], size: 1.1, turn: 0.7 }, { kind: 'struik', at: [-13, 0, -6.2], size: 0.9, turn: 5 },
+  ],
+};
+const NEARBY = new Set(Object.values(STANDS).flat().map(q => q.kind));
+
 export class View {
   private gl: WebGL2RenderingContext; private cv: HTMLCanvasElement;
   private env: WebGLTexture; private fbo: WebGLFramebuffer; private tile = 0; private treeTex: WebGLTexture; private reedTex: WebGLTexture; private sprigTex: WebGLTexture;
   /** Echte 3D-bomen rond de visplek; verder weg staan platen van dezelfde bomen. */
-  private stand3d: { at: V3; size: number; turn: number; kind: Kind }[] = [
-    { kind: 'knotwilg', at: [-6.4, 0, 0.2], size: 1.05, turn: 0.4 }, { kind: 'knotwilg2', at: [6.9, 0, -1.4], size: 1.1, turn: 2.2 }, { kind: 'knotwilg', at: [13.5, 0, -0.5], size: 0.95, turn: 4 },
-    { kind: 'berk', at: [-8.5, 0, -8.5], size: 1, turn: 1 }, { kind: 'berk', at: [-10.6, 0, -9.8], size: 0.82, turn: 3 }, { kind: 'eik', at: [6.5, 0, -14], size: 1.15, turn: 0.7 }, { kind: 'struik', at: [-3.6, 0, -7.5], size: 0.8, turn: 2 }, { kind: 'struik', at: [10.4, 0, -8.6], size: 0.95, turn: 5 }, { kind: 'els', at: [-15.5, 0, -3.5], size: 0.95, turn: 1.3 },
-  ];
+  private get stand3d() { return STANDS[place.id]; }
   private trees = new Map<Kind, Vao>();
   private refl: { tex: WebGLTexture; fbo: WebGLFramebuffer; depth: WebGLRenderbuffer; w: number; h: number };
   private p: Record<'env' | 'water' | 'sky' | 'reed' | 'bill' | 'tube' | 'line' | 'fish' | 'drop' | 'prop' | 'uw' | 'tree', Prog>;
@@ -107,8 +125,8 @@ export class View {
     if (!gl) throw new Error('Dit toestel heeft geen WebGL2');
     this.gl = gl; this.scaler = new Scaler(Math.min(devicePixelRatio || 1, 2));
     this.p = {
-      env: new Prog(gl, S.QUAD_VS, S.ENV_FS), water: new Prog(gl, S.QUAD_VS, S.WATER_FS), sky: new Prog(gl, S.QUAD_VS, S.SKY_FS), reed: new Prog(gl, S.REED_VS, S.REED_FS), bill: new Prog(gl, S.BILL_VS, S.BILL_FS),
-      tube: new Prog(gl, S.TUBE_VS, S.TUBE_FS), line: new Prog(gl, S.LINE_VS, S.LINE_FS), fish: new Prog(gl, S.FISH_VS, S.FISH_FS), drop: new Prog(gl, S.DROP_VS, S.DROP_FS), prop: new Prog(gl, S.PROP_VS, S.PROP_FS), uw: new Prog(gl, S.QUAD_VS, S.UW_FS), tree: new Prog(gl, S.TREE_VS, S.TREE_FS),
+      env: new Prog(gl, S.QUAD_VS, S.ENV_FS), water: new Prog(gl, S.QUAD_VS, S.waterFs()), sky: new Prog(gl, S.QUAD_VS, S.SKY_FS), reed: new Prog(gl, S.REED_VS, S.REED_FS), bill: new Prog(gl, S.BILL_VS, S.BILL_FS),
+      tube: new Prog(gl, S.TUBE_VS, S.TUBE_FS), line: new Prog(gl, S.LINE_VS, S.LINE_FS), fish: new Prog(gl, S.FISH_VS, S.FISH_FS), drop: new Prog(gl, S.DROP_VS, S.DROP_FS), prop: new Prog(gl, S.PROP_VS, S.PROP_FS), uw: new Prog(gl, S.QUAD_VS, S.underFs()), tree: new Prog(gl, S.TREE_VS, S.TREE_FS),
     };
     this.sprigProg = new Prog(gl, S.SPRIG_VS, S.SPRIG_FS); this.copy = new Prog(gl, S.QUAD_VS, S.COPY_FS); this.pBench = new Prog(gl, S.QUAD_VS, S.BENCH_FS); this.pRain = new Prog(gl, S.QUAD_VS, S.RAIN_FS); this.empty = gl.createVertexArray()!;
     [this.light, this.light2] = [0, 1].map(() => { const b = gl.createBuffer()!; gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferData(gl.UNIFORM_BUFFER, 160, gl.DYNAMIC_DRAW); return b; }); this.shine(pack(this.scene));
@@ -119,7 +137,7 @@ export class View {
       const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
     };
-    this.newEnv = () => tex(ENV_W, ENV_H, gl.REPEAT); this.env = this.newEnv(); this.treeTex = tex(4096, 2048, gl.CLAMP_TO_EDGE); this.sprigTex = tex(1024, 1024, gl.CLAMP_TO_EDGE); this.reedTex = tex(2048, 1024, gl.CLAMP_TO_EDGE);
+    this.newEnv = () => tex(ENV_W, ENV_H, gl.REPEAT); this.env = this.newEnv(); this.treeTex = tex(4096, 3072, gl.CLAMP_TO_EDGE); this.sprigTex = tex(1024, 1024, gl.CLAMP_TO_EDGE); this.reedTex = tex(2048, 1024, gl.CLAMP_TO_EDGE);
     this.fbo = gl.createFramebuffer()!;
     this.refl = { tex: gl.createTexture()!, fbo: gl.createFramebuffer()!, depth: gl.createRenderbuffer()!, w: 0, h: 0 };
     this.noise();
@@ -136,7 +154,7 @@ export class View {
     this.env2 ??= this.newEnv(); this.shine(pack(s), this.light2); gl.activeTexture(gl.TEXTURE0);
     if (this.step2 === N) { gl.bindTexture(gl.TEXTURE_2D, this.env2); gl.generateMipmap(gl.TEXTURE_2D); this.step2++; }
     else {
-      gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.env2, 0); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.viewport(0, 0, ENV_W, ENV_H); gl.enable(gl.SCISSOR_TEST); gl.useProgram(this.p.env.p); gl.bindVertexArray(this.empty);
+      gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.env2, 0); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.viewport(0, 0, ENV_W, ENV_H); gl.enable(gl.SCISSOR_TEST); gl.useProgram(this.p.env.p); this.p.env.set('land', ...place.far); gl.bindVertexArray(this.empty);
       n = Math.min(n, N - this.step2); gl.scissor((this.step2 * ENV_W) / N, 0, (n * ENV_W) / N, ENV_H); gl.drawArrays(gl.TRIANGLES, 0, 3); this.step2 += n; gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.light); return this.step2 > N;
@@ -148,12 +166,12 @@ export class View {
 
   /** Bouwt lucht, bomen en riet in stappen, zodat de telefoon niet vastloopt. Geeft voortgang 0..1. */
   prepare(): number {
-    const gl = this.gl, total = TILES + KINDS.length + 2, i = this.tile; if (i >= total) return 1;
+    const gl = this.gl, total = this.moving ? TILES : TILES + KINDS.length + 2, i = this.tile; if (i >= total) { this.moving = false; return 1; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     const target = (t: WebGLTexture) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0), mips = (t: WebGLTexture) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); };
     if (i < TILES) {
       target(this.env); gl.viewport(0, 0, ENV_W, ENV_H); gl.enable(gl.SCISSOR_TEST); gl.scissor((i * ENV_W) / TILES, 0, ENV_W / TILES, ENV_H);
-      gl.useProgram(this.p.env.p); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
+      gl.useProgram(this.p.env.p); this.p.env.set('land', ...place.far); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
       if (i === TILES - 1) mips(this.env);
     } else if (i <= TILES + KINDS.length) {
       // Dubbel zo groot tekenen en verkleinen geeft gladde bladranden
@@ -163,7 +181,7 @@ export class View {
       target(big); gl.viewport(0, 0, N, N); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       let m: Vao;
       if (k < 0) { m = this.upload(sprigs()); gl.useProgram(this.sprigProg.p); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); }
-      else { m = this.upload(tree(KINDS[k])); if (this.stand3d.some(q => q.kind === KINDS[k])) this.trees.set(KINDS[k], m); gl.enable(gl.DEPTH_TEST); const q = this.p.tree; gl.useProgram(q.p); q.set('bake', 1); q.sampler('sprig', 5); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); q.set('bake', 0); gl.disable(gl.DEPTH_TEST); }
+      else { m = this.upload(tree(KINDS[k])); if (NEARBY.has(KINDS[k])) this.trees.set(KINDS[k], m); gl.enable(gl.DEPTH_TEST); const q = this.p.tree; gl.useProgram(q.p); q.set('bake', 1); q.sampler('sprig', 5); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); q.set('bake', 0); gl.disable(gl.DEPTH_TEST); }
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); target(k < 0 ? this.sprigTex : this.treeTex); if (k < 0) gl.viewport(0, 0, 1024, 1024); else gl.viewport((k % 4) * 1024, Math.floor(k / 4) * 1024, 1024, 1024);
       gl.useProgram(this.copy.p); this.copy.sampler('src', 0); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.deleteTexture(big); gl.deleteRenderbuffer(dep);
       if (k < 0) mips(this.sprigTex); if (k === KINDS.length - 1) mips(this.treeTex);
@@ -175,11 +193,33 @@ export class View {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); return ++this.tile / total;
   }
 
+  private moving = false;
+  /** Verhuist naar de gekozen stek: ander water, andere oever, andere horizon. Daarna `prepare()` tot hij klaar is. */
+  relocate() {
+    const gl = this.gl; gl.deleteProgram(this.p.water.p); gl.deleteProgram(this.p.uw.p); this.p.water = new Prog(gl, S.QUAD_VS, S.waterFs()); this.p.uw = new Prog(gl, S.QUAD_VS, S.underFs());
+    gl.deleteVertexArray(this.bills.vao); this.bills = this.upload(this.plant()); this.coming = null; this.step2 = 0; this.shine(pack(this.scene)); this.tile = 0; this.moving = true; this.ringData.fill(0); this.reset(); this.yaw = 0; this.trophy = 0;
+  }
+  /** Losse blikvangers per stek: molen, steiger, omgevallen boom. */
+  private scenery(cam: (p: Prog) => void, time: number) {
+    const id = place.id; if (id === 'plas') return; const gl = this.gl, p = this.p.prop; cam(p); p.sampler('env', 0); p.set('Q', id === 'vaart' ? MILL_AXIS : 0, 0, 0); p.set('G', time * (0.18 + 0.5 * this.scene.wind), 0, 0, 0);
+    const draw = (m: Vao, at: V3, a: number, k: number, wet: number, haze: number) => { p.set('P', ...at); p.set('X', Math.cos(a), 0, -Math.sin(a)); p.set('Y', 0, 1, 0); p.set('Z', Math.sin(a), 0, Math.cos(a)); p.set('S', k, wet, 0, haze); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); };
+    if (id === 'vaart') { const m = this.good('windmill', windmill); draw(m, [9, 0, 53], Math.PI + 0.3, 1.08, 0, 1); draw(m, [-62, 0, 118], Math.PI - 0.5, 1.1, 0, 1); }
+    if (id === 'meer') draw(this.good('pier', pier), [BANK.x, 0, BANK.z], 0, 1, 3, 0);
+    if (id === 'ven') { const x = -5.6; let z = BANK.z - 3; while (shore(x, z) < 0 && z < BANK.z + 6) z += 0.1; draw(this.good('fallen', fallen), [x, 0, z], 0.42, 1, 3, 0); }
+  }
+
+  /** Oeverlijn met punten om de `gap` meter: plek en richting het land in. */
+  private outline(gap: number): { x: number; z: number; nx: number; nz: number }[] {
+    const pts: [number, number][] = Array.from({ length: 1440 }, (_, i) => { const a = -Math.PI + (i / 1440) * 6.28319, q = shoreR(a); return [Math.cos(a) * q, Math.sin(a) * q]; }), out: { x: number; z: number; nx: number; nz: number }[] = []; let left = 0;
+    for (let i = 0; i < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], d = Math.hypot(x1 - x0, z1 - z0); let t = left; for (; t < d; t += gap) { const x = x0 + ((x1 - x0) * t) / d, z = z0 + ((z1 - z0) * t) / d, s = shore(x, z), gx = s - shore(x + 0.3, z), gz = s - shore(x, z + 0.3), l = Math.hypot(gx, gz) || 1; out.push({ x, z, nx: gx / l, nz: gz / l }); } left = t - d; }
+    return out;
+  }
   /** Zet bomen en rietkragen rond de plas; bij de visplek op de kant blijft het open. */
   private plant(): Mesh {
     const r = new Rng(21), v: number[] = [], ix: number[] = [];
     const quad = (x: number, z: number, w: number, h: number, kind: number, tile: number, y = 0) => { const s = v.length / 9, m = (tile + 1) * (r.next() < 0.5 ? -1 : 1); for (const [a, b] of [[-0.5, 0], [0.5, 0], [-0.5, 1], [0.5, 1]]) v.push(x, y, z, a, b, w, h, kind, m); ix.push(s, s + 1, s + 2, s + 1, s + 3, s + 2); };
     const at = (a: number, out: number): [number, number] => { const q = shoreR(a) + out; return [Math.cos(a) * q, Math.sin(a) * q]; };
+    if (place.id !== 'plas') return this.plantAt(r, quad, () => ({ data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 2, 4] }));
     // Elzen, struiken en knotwilgen langs het water; eiken, populieren en berken erachter
     const T = (k: Kind) => KINDS.indexOf(k), near = (x: number, z: number) => Math.hypot(x - BANK.x, z - BANK.z);
     const put = (x: number, z: number, kind: Kind, k: number) => { if (near(x, z) > 19) quad(x, z, 12 * k, 12 * k, 0, T(kind), -0.1 * k); };
@@ -197,6 +237,26 @@ export class View {
       const k = r.range(0.75, 1.15); quad(x, z, 3 * k, 3 * k, 1, r.next() < 0.6 ? 0 : 1, -0.15 * k);
     }
     return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 2, 4] };
+  }
+
+  /** Beplanting van de andere stekken, langs de hele oeverlijn. */
+  private plantAt(r: Rng, quad: (x: number, z: number, w: number, h: number, kind: number, tile: number, y?: number) => void, done: () => Mesh): Mesh {
+    const id = place.id, free = id === 'ven' ? 14 : 19, line = this.outline(0.5), pick = () => line[Math.floor(r.next() * line.length)];
+    const put = (x: number, z: number, kind: Kind, k: number) => { if (Math.hypot(x - BANK.x, z - BANK.z) > free && shore(x, z) < -0.4) quad(x, z, 12 * k, 12 * k, 0, KINDS.indexOf(kind), -0.1 * k); };
+    const off = (out: number): [number, number] => { const q = pick(); return [q.x + q.nx * out, q.z + q.nz * out]; };
+    if (id === 'ven') for (let i = 0; i < 460; i++) { const out = 1.6 + 32 * Math.pow(r.next(), 1.25), [x, z] = off(out), q = r.next(); if (out < 4.5) put(x, z, q < 0.42 ? 'struik' : q < 0.75 ? 'berk' : 'den', q < 0.42 ? r.range(0.45, 0.8) : r.range(0.7, 1)); else put(x, z, q < 0.48 ? 'den' : q < 0.78 ? 'spar' : q < 0.95 ? 'berk' : 'eik', r.range(0.85, 1.3)); }
+    if (id === 'vaart') {
+      for (const s of [-1, 1]) for (let x = -90; x < 92; x += 8.6) { if (r.next() < 0.13) continue; const z0 = s * (shoreR(Math.PI / 2) + 2.4) + r.range(-0.3, 0.3); put(x + r.range(-0.6, 0.6), z0 + s * 0.9 * Math.sin(0.07 * x), r.next() < 0.5 ? 'knotwilg' : 'knotwilg2', r.range(0.95, 1.15)); }
+      for (let i = 0; i < 26; i++) { const [x, z] = off(r.range(1.5, 4)); put(x, z, 'struik', r.range(0.35, 0.6)); }
+      for (const [cx, cz, n] of [[-38, 62, 13], [44, 74, 12], [-70, 40, 8], [30, -62, 9]]) for (let i = 0; i < n; i++) { const q = r.next(); put(cx + r.range(-11, 11), cz + r.range(-6, 6), q < 0.4 ? 'populier' : q < 0.65 ? 'eik' : q < 0.85 ? 'els' : 'struik', q < 0.4 ? r.range(1.15, 1.4) : r.range(0.8, 1.15)); }
+    }
+    if (id === 'meer') for (let i = 0; i < 520; i++) { const [x, z] = off(2.5 + 34 * Math.pow(r.next(), 1.4)), a = Math.atan2(z, x), wood = 0.5 + 0.5 * Math.sin(a * 7 + 0.4) + 0.4 * Math.sin(a * 17 + 2), q = r.next(); if (r.next() > wood * 0.95 + 0.12) continue; put(x, z, q < 0.28 ? 'els' : q < 0.5 ? 'struik' : q < 0.68 ? 'eik' : q < 0.82 ? 'berk' : q < 0.92 ? 'populier' : 'den', r.range(0.8, 1.35)); }
+    // Rietkraag in plukken; bij de visplek blijft het open
+    const step = 0.42; let n = 0; for (const q of this.outline(step)) {
+      n++; const c = 0.5 + 0.32 * Math.sin(n * step * 0.11 + 1) + 0.24 * Math.sin(n * step * 0.37) + r.range(-0.12, 0.12); if (c > place.reed + 0.12) continue;
+      const o = -0.55 + (n % 2) * 0.9 + r.range(-0.25, 0.25), x = q.x + q.nx * o, z = q.z + q.nz * o; if (Math.hypot(x - BANK.x, z - BANK.z) < (place.pier ? 4.4 : 5.2) || (Math.abs(x - BANK.x) < (place.pier ? 2.4 : 0) && z < BANK.z)) continue; const k = r.range(0.75, 1.15) * (id === 'ven' ? 0.6 : 1); quad(x, z, 3 * k, 3 * k, 1, r.next() < 0.6 ? 0 : 1, -0.15 * k);
+    }
+    return done();
   }
 
   private noise() {
@@ -299,13 +359,14 @@ export class View {
     const world = () => {
       const b = this.p.bill; cam(b); b.sampler('trees', 2); b.sampler('reed', 3); if (!mir) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       gl.bindVertexArray(this.bills.vao); gl.drawElements(gl.TRIANGLES, this.bills.n, gl.UNSIGNED_INT, 0); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-      if (Math.hypot(E[0] - BANK.x, E[2] - BANK.z) < (mir ? 14 : 45)) { const q = this.p.reed; cam(q); q.set('at', BANK.x, BANK.z, 0, 1); gl.bindVertexArray(this.reed.vao); gl.drawElements(gl.TRIANGLES, this.reed.n, gl.UNSIGNED_INT, 0); if (!mir && !g.stand.boat) { gl.bindVertexArray(this.grass.vao); gl.drawElements(gl.TRIANGLES, this.grass.n, gl.UNSIGNED_INT, 0); } }
+      if (Math.hypot(E[0] - BANK.x, E[2] - BANK.z) < (mir ? 14 : 45)) { const q = this.p.reed; cam(q); q.set('at', BANK.x, BANK.z, 0, 1); gl.bindVertexArray(this.reed.vao); if (place.near) gl.drawElements(gl.TRIANGLES, this.reed.n, gl.UNSIGNED_INT, 0); if (!mir && !g.stand.boat && place.grass) { gl.bindVertexArray(this.grass.vao); gl.drawElements(gl.TRIANGLES, this.grass.n, gl.UNSIGNED_INT, 0); } }
       const t = this.p.tree; cam(t); t.sampler('sprig', 5); if (!mir) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       for (const q of this.stand3d) {
         const p = add([BANK.x, 0, BANK.z], q.at), m = this.trees.get(q.kind), away = add(p, E, -1), front = away[0] * F[0] + away[2] * F[2]; if (!m || front < -7 * q.size) continue; // achter je rug
         t.set('at', ...p, q.size); t.set('turn', Math.cos(q.turn), Math.sin(q.turn)); t.set('kind', KINDS.indexOf(q.kind)); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
       }
       gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+      this.scenery(cam, time);
       if (this.boatVisible) this.boatParts(cam, boat, bp, BX, BY, BZ, sail);
     };
 

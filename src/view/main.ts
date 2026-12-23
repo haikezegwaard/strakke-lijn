@@ -3,8 +3,9 @@ import { ALL_BAIT, BAITS, LURES, isBait, type Lure } from '../sim/lures.ts';
 import { Pole } from '../sim/pole.ts';
 import { isPole, RODS, type RodId } from '../sim/tackle.ts';
 import { NAMES } from '../sim/white.ts';
-import { ITEMS, LEVELS, blocked, buy, has, levelOf, openQuests, QUESTS, revive, rodsOf, settle, start as newCareer, stockOf, tackleOf, type Career, type Item, type News } from '../sim/career.ts';
-import { BANK, Pond, depth, shore } from '../sim/pond.ts';
+import { ITEMS, LEVELS, blocked, buy, has, levelOf, openPlaces, openQuests, QUESTS, revive, rodsOf, settle, start as newCareer, stockOf, tackleOf, type Career, type Item, type News } from '../sim/career.ts';
+import { BANK, Pond, depth, place, setPlace, shore } from '../sim/pond.ts';
+import { PLACES, type PlaceId } from '../sim/places.ts';
 import { Boat } from '../sim/boat.ts';
 import { clamp } from '../sim/rng.ts';
 import { Gaze } from './gaze.ts';
@@ -41,14 +42,17 @@ const goods = (id: string): Product => (id === 'mais' ? 'blik' : id === 'worm' ?
 const photos: Partial<Record<Product, string>> = {};
 function photo(id: Product): HTMLImageElement { const i = document.createElement('img'); i.alt = ''; i.dataset.ph = id; if (photos[id]) i.src = photos[id]!; return i; }
 const priceOf = (id: string) => ITEMS.find(i => i.id === id || i.lure === id)?.price ?? 0;
-const pond = new Pond(seed()), boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35), stand: Stand = { x: BANK.x, z: BANK.z, boat: false };
+// Sfeer: het weer wisselt vanzelf, of blijft staan op wat je kiest; elke keer een andere stek
+interface Mood { last?: SceneId; pick?: SceneId | null; quiet?: boolean; place?: PlaceId }
+const MOOD = 'strakke-sfeer', isScene = (x: unknown): x is SceneId => SCENES.some(s => s.id === x);
+let mood: Mood = {}; try { const m = JSON.parse(localStorage.getItem(MOOD) ?? '{}') as Mood; mood = { last: isScene(m.last) ? m.last : undefined, pick: isScene(m.pick) ? m.pick : null, quiet: !!m.quiet, place: PLACES.some(p => p.id === m.place) ? m.place : undefined }; } catch { /* standaard */ }
+{ const open = openPlaces(career); setPlace(mood.place ? open[(open.indexOf(mood.place) + 1) % open.length] : 'plas'); }
+/** Welke stek je op het hoofdscherm bekijkt, en of het landschap nu wordt opgebouwd. */
+let seen = PLACES.findIndex(p => p.id === place.id), moving = false;
+let pond = new Pond(seed()), boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35); const stand: Stand = { x: BANK.x, z: BANK.z, boat: false };
 /** Afstelling van de vaste stok: meters tussen dobber en haak. */
 let deep = 0.8, slipN = 11;
 function rig(): Game { if (rod === 'werphengel' || rod === 'baitcaster') return new Game(seed(), bait, pond, stand, tackleOf(career, rod)); const p = new Pole(seed(), bait, pond, stand, rod); deep = Math.min(deep, rod === 'carbon' ? 2.6 : 2); p.deep = deep; return p; }
-// Sfeer: het weer wisselt vanzelf, of blijft staan op wat je kiest
-interface Mood { last?: SceneId; pick?: SceneId | null; quiet?: boolean }
-const MOOD = 'strakke-sfeer', isScene = (x: unknown): x is SceneId => SCENES.some(s => s.id === x);
-let mood: Mood = {}; try { const m = JSON.parse(localStorage.getItem(MOOD) ?? '{}') as Mood; mood = { last: isScene(m.last) ? m.last : undefined, pick: isScene(m.pick) ? m.pick : null, quiet: !!m.quiet }; } catch { /* standaard */ }
 const saveMood = () => { try { localStorage.setItem(MOOD, JSON.stringify(mood)); } catch { /* alleen deze sessie */ } };
 const opening = (): SceneId => { if (mood.pick) return mood.pick; const o = (['goud', 'mist', 'zon', 'wolken', 'avond'] as SceneId[]).filter(s => s !== mood.last); return mood.last ? o[Math.floor(Math.random() * o.length)] : 'goud'; };
 /** Seconden tot het volgende weer, en hoelang het beeld al stilstaat. */
@@ -60,6 +64,16 @@ function dissolve() {
   veil.width = cv.width; veil.height = cv.height; const x = veil.getContext('2d'); if (x) x.drawImage(cv, 0, 0);
   view!.turn(); mood.last = view!.scene.id; saveMood(); turnIn = 200 + Math.random() * 130; veil.style.transition = 'none'; veil.style.opacity = '1'; void veil.offsetWidth; veil.style.transition = 'opacity 7s ease-in-out'; veil.style.opacity = '0';
 }
+/** Reist naar een andere stek; het oude beeld blijft staan tot het nieuwe landschap klaar is. */
+function travel(id: PlaceId) {
+  if (id === place.id || moving || !view) return; veil.width = cv.width; veil.height = cv.height; veil.getContext('2d')?.drawImage(cv, 0, 0); veil.style.transition = 'none'; veil.style.opacity = '1';
+  setPlace(id); mood.place = id; saveMood(); pond = new Pond(seed()); boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35); stand.boat = false; sail = false; look = 0; seat(); gaze.reset(); view.relocate(); moving = true; turnIn = Math.max(turnIn, 90); fresh();
+}
+function showPlace() {
+  const p = PLACES[seen], open = openPlaces(career).includes(p.id); text('pname2', p.name); text('pabout', open ? p.about : `Ontdek je als ${LEVELS[p.level].name}`); show('plock', !open); for (const b of ['bank', 'boat']) $<HTMLButtonElement>(b).disabled = !open; if (open) travel(p.id);
+}
+for (const [b, d] of [['pprev', -1], ['pnext', 1]] as const) $(b).addEventListener('click', () => { if (moving) return; click(); seen = (seen + d + PLACES.length) % PLACES.length; showPlace(); });
+$('home').addEventListener('click', () => { click(); playing = false; tray = false; stand.boat = false; sail = false; look = 0; seat(); gaze.reset(); fresh(); if (view) view.yaw = 0; seen = PLACES.findIndex(p => p.id === place.id); $('start').hidden = false; showPlace(); });
 /** Beweegt het beeld, dan mag het oude niet als schim blijven hangen. */
 const hurry = () => { if (veil.style.opacity === '0' && veil.style.transition.includes('7s')) veil.style.transition = 'opacity .5s'; };
 let game = rig();
@@ -317,7 +331,7 @@ function profile() {
 /** Alles op nul, naam blijft; je komt weer op het hoofdscherm. */
 function restart() {
   keep({ ...newCareer(), name: career.name }); sure = false; rod = 'bamboe'; bait = standard(); deep = 0.8; earlySeen = 0; stand.boat = false; sail = false; boat.anchor = null; look = 0; seat(); gaze.reset(); fresh(); if (view) view.yaw = 0;
-  item = ITEMS[0]; closeShop(); playing = false; $('end').hidden = true; $('start').hidden = false; $('page').scrollTop = 0;
+  item = ITEMS[0]; seen = 0; closeShop(); showPlace(); playing = false; $('end').hidden = true; $('start').hidden = false; $('page').scrollTop = 0;
 }
 /** Hoofdscherm: wie je bent, wat je hebt en waar je heen kunt. */
 function startCards() {
@@ -334,6 +348,9 @@ function frame(ms: number) {
     view!.bake(3); ambience({ scene: view!.scene.id, boat: 0, stroke: false, under: false, indoors: true }, dt);
     const q = tab === 'winkel' ? $('stage').getBoundingClientRect() : { left: 0, width: cv.clientWidth, top: -cv.clientHeight * 0.9, height: 0 };
     view!.drawShop(goods(item.id), clock, dt, ((q.left + q.width / 2) / cv.clientWidth) * 2 - 1, 1 - ((q.top + q.height * 0.52) / cv.clientHeight) * 2); return;
+  }
+  if (moving) { // landschap opbouwen in stapjes; daarna vloeit het oude beeld weg
+    let p = 0; for (let i = 0; i < 2 && p < 1; i++) p = view!.prepare(); if (p < 1) return; moving = false; void veil.offsetWidth; veil.style.transition = 'opacity 1.6s ease-in-out'; veil.style.opacity = '0';
   }
   if (charging) charge = clamp(charge + dt / 1.1, 0, 1);
   acc += dt; const input = { reel: held.reel, rodUp: held.rod, drag: slipN }, helm = sail && !boat.anchor ? held : { left: false, right: false, ahead: false };
@@ -357,7 +374,7 @@ function frame(ms: number) {
   const ready = game.phase === 'klaar', busy = charging || view!.throwing, calm = playing && ready && !busy, own = has(career, 'boot');
   show('ctl', playing && !!$('end').hidden); show('uw', playing && (game.phase === 'binnenvissen' || game.phase === 'aanbeet')); show('place', calm && stand.boat); show('anchor', calm && stand.boat && has(career, 'anker')); text('anchorcap', boat.anchor ? 'Ophalen' : 'Anker uit');
   if (!calm || sail) tray = false; show('lures', tray); $('bait').setAttribute('aria-expanded', String(tray)); show('bait', ready && !busy); $('fishing').className = `deck ${ready ? 'ready' : 'live'}${game.pole ? ' pole' : ''}`; document.body.classList.toggle('new', career.total < 3);
-  show('fishing', !sail); show('rowing', sail); show('moor', sail); show('money', calm); show('me', calm); show('sky', calm); text('mlevel', LEVELS[levelOf(career)].name); $('mxp').style.width = $('sxp').style.width; show('swap2', calm && own); show('rod', !ready && !game.pole); show('knob', game.pole ? calm : !ready); text('cash', String(career.money));
+  show('fishing', !sail); show('rowing', sail); show('moor', sail); show('money', calm); show('home', calm); show('me', calm); show('sky', calm); text('mlevel', LEVELS[levelOf(career)].name); $('mxp').style.width = $('sxp').style.width; show('swap2', calm && own); show('rod', !ready && !game.pole); show('knob', game.pole ? calm : !ready); text('cash', String(career.money));
   const side = stand.boat ? 'riem' : 'boot'; if ($('swap2').dataset.is !== side) { $('swap2').dataset.is = side; $('swapart').replaceChildren(photo(side)); text('swapcap', stand.boat ? 'Varen' : 'Boot'); $('swap2').setAttribute('aria-label', stand.boat ? 'Varen' : 'Naar de boot'); }
   view!.boatVisible = own; view!.under = under; if (charging) view!.charge = charge;
   view!.draw(game, boat, look, sail, gaze, clock, dt);
@@ -384,7 +401,7 @@ function load(t: number) {
   const p = view!.prepare(); $('bar').style.width = `${(p * 0.8 + (shot / SHOTS.length) * 0.2) * 100}%`;
   if (p < 1) { requestAnimationFrame(load); return; }
   if (shot < SHOTS.length) { const [id, w, h] = SHOTS[shot++], src = view!.photo(id, w, h); photos[id] = src; document.querySelectorAll<HTMLImageElement>(`img[data-ph="${id}"]`).forEach(i => { i.src = src; }); requestAnimationFrame(load); return; }
-  $('load').hidden = true; $('start').hidden = false; mood.last = view!.scene.id; saveMood(); startCards(); last = t; frame(t);
+  $('load').hidden = true; $('start').hidden = false; mood.last = view!.scene.id; mood.place = place.id; saveMood(); showPlace(); startCards(); last = t; frame(t);
 }
 try { view = new View(cv, opening()); requestAnimationFrame(load); }
 catch (e) { $('loadmsg').textContent = 'Het 3D-beeld kon niet starten op dit toestel.'; console.error(e); }

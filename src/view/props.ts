@@ -316,3 +316,44 @@ export function carbonRod(): Mesh {
   b.lathe([[-0.29, 0.0149], [-0.13, 0.0143]], t => ({ c: Math.sin(t * 150) > 0.2 ? [0.03, 0.03, 0.03] : [0.05, 0.05, 0.052], m: 2 }), 0, 0, 26);
   return b.done();
 }
+
+/** Poldermolen: achtkant met riet, witte kap en een draaiend wiekenkruis (deel 1, om de as op y = MILL_AXIS). */
+export const MILL_AXIS = 10.6;
+export function windmill(): Mesh {
+  const b = new Builder(), thatch: V3 = [0.12, 0.095, 0.06], white: V3 = [0.62, 0.6, 0.55], green: V3 = [0.025, 0.075, 0.045], wood: V3 = [0.16, 0.09, 0.045];
+  const oct = (y: number, r: number, a: number): V3 => { const k = Math.PI / 4, m = ((a % k) + k) % k - k / 2, q = (r * Math.cos(k / 2)) / Math.cos(m); return [q * Math.cos(a), y, q * Math.sin(a)]; };
+  b.grid(3, 64, (u, v) => oct(-0.2 + 2.2 * u, 3.4 - 0.12 * u, v * TAU), (_u, v, p) => ({ c: Math.abs(p[0]) < 0.5 && p[2] > 0 && p[1] < 1.9 ? green : Math.sin(p[1] * 60) > 0.9 || Math.floor(v * 80) % 9 === 0 ? [0.2, 0.09, 0.06] : [0.27, 0.12, 0.075] }), true);
+  b.grid(26, 64, (u, v) => oct(2 + 7.6 * u, 3.32 - 1.55 * u + 0.12 * Math.pow(u, 3), v * TAU), (u, v, p) => { const g = 0.75 + 0.45 * Math.abs(Math.sin(v * 311 + Math.sin(u * 40) * 2)); return { c: Math.abs(p[0]) < 0.26 && p[2] > 0 && Math.abs(p[1] - 5.4) < 0.36 ? white : [thatch[0] * g, thatch[1] * g, thatch[2] * g], m: 2 }; }, true);
+  b.grid(18, 28, (u, v) => { const a = u * Math.PI * 0.5, q = v * TAU; return [1.75 * Math.cos(a) * Math.cos(q), 9.5 + 1.9 * Math.sin(a), 0.1 + 2.15 * Math.cos(a) * Math.sin(q)]; }, () => ({ c: [0.1, 0.08, 0.052], m: 2 }), true);
+  b.tube([[0, MILL_AXIS, 1.2], [0, MILL_AXIS, 2.95]], 0.24, { c: wood }, 10); b.ball([0, MILL_AXIS, 2.98], [0.34, 0.34, 0.3], { c: [0.5, 0.05, 0.03], part: 1 }, 10);
+  // Staart met schoren
+  for (const s of [-1, 0, 1]) b.tube([[s * 1.3, 9.7, -1.5], [s * 0.35, 1.2, -5.2]], 0.085, { c: white }, 6);
+  for (let k = 0; k < 4; k++) {
+    const a = (k * TAU) / 4 + 0.4, c = Math.cos(a), s = Math.sin(a), at = (r: number, w: number, z: number): V3 => [c * r - s * w, MILL_AXIS + s * r + c * w, z];
+    b.tube([at(0, 0, 2.9), at(8.2, 0, 2.9)], t => 0.13 - 0.07 * t, { c: white, part: 1 }, 7);
+    for (let i = 0; i <= 15; i++) { const r = 1.4 + (6.7 * i) / 15; b.tube([at(r, -0.32, 2.86), at(r, 1.35, 2.98)], 0.028, { c: wood, part: 1 }, 4); }
+    for (const w of [0.5, 0.95, 1.35]) b.tube([at(1.4, w, 2.93), at(8.1, w, 2.93)], 0.026, { c: wood, part: 1 }, 4);
+    for (const f of [false, true]) b.grid(8, 4, (u, v) => at(1.7 + 4.3 * u, 0.1 + 1.2 * v, 2.9 + 0.05 * Math.sin(v * 3) + (f ? 0.02 : 0)), () => ({ c: [0.55, 0.45, 0.34], part: 1 }), f);
+  }
+  return b.done();
+}
+/** Houten steiger: jij staat op (0, 0), de planken lopen achter je naar de kant (-z). */
+export function pier(): Mesh {
+  const b = new Builder(), r = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
+  for (let i = 0; i < 67; i++) { const z = 2.6 - i * 0.135, g = 0.72 + 0.5 * r(i), y = -0.012 + 0.012 * r(i + 7), w = 0.72 + 0.03 * r(i + 3), c: V3 = [0.19 * g, 0.16 * g, 0.125 * g];
+    b.grid(8, 20, (u, v) => { const a = v * TAU, q = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), 0.3); return [w * (u * 2 - 1), y + 0.02 * q(Math.sin(a)), z + 0.061 * q(Math.cos(a))]; }, (_u, _v, p) => { const k = 0.78 + 0.35 * Math.abs(Math.sin(p[2] * 210 + Math.sin(p[0] * 7 + i) * 1.6)); return { c: Math.abs(Math.abs(p[0]) - 0.55) < 0.012 && Math.abs(p[2] - z) < 0.012 ? [0.05, 0.045, 0.04] : [c[0] * k, c[1] * k, c[2] * k], m: 2 }; });
+  }
+  for (const s of [-1, 1]) { b.tube([[s * 0.55, -0.08, 2.6], [s * 0.55, -0.08, -6.4]], 0.055, { c: [0.1, 0.085, 0.065] }, 8); for (const [z, h] of [[2.5, 0.66], [0.2, 0.04], [-2, 0.5], [-5.2, 0.04]]) { b.tube([[s * 0.8, -1.6, z], [s * 0.8, h, z]], 0.075, { c: [0.13, 0.11, 0.085], m: 2 }, 14); b.ball([s * 0.8, h, z], [0.075, 0.02, 0.075], { c: [0.24, 0.21, 0.17], m: 2 }, 8); } }
+  // Touw om de voorste paal
+  b.tube(Array.from({ length: 60 }, (_, i) => { const a = i * 0.32; return [0.8 + 0.09 * Math.cos(a), 0.4 + 0.006 * i * 0.5, 2.5 + 0.09 * Math.sin(a)] as V3; }), 0.012, { c: [0.36, 0.29, 0.18], m: 2 }, 6);
+  return b.done();
+}
+/** Omgevallen den, half in het water: van de kant (oorsprong) naar +z. */
+export function fallen(): Mesh {
+  const b = new Builder(), N = 40, path: V3[] = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return [0.35 * Math.sin(t * 3), 0.85 - 1.05 * t + 0.12 * Math.sin(t * 7), -1.2 + 8.6 * t]; });
+  const bark = (u: number, v: number, p: V3): Mat => { const g = 0.6 + 0.6 * Math.abs(Math.sin(v * 41 + Math.sin(u * 60) * 1.7)), moss = Math.sin(v * TAU) > 0.35 ? 0.75 : 0, c: V3 = [0.15 * g, 0.105 * g, 0.075 * g]; return { c: mix(p[1] < 0.06 ? [c[0] * 0.45, c[1] * 0.45, c[2] * 0.45] : c, [0.07, 0.115, 0.03], p[1] > 0.1 ? moss : 0), m: 2 }; };
+  b.grid(N, 20, (u, v) => { const x = u * N, i = Math.min(Math.floor(x), N - 1), t = x - i, a = v * TAU, r = (0.21 - 0.14 * u) * (1 + 0.06 * Math.sin(a * 5 + u * 20)); return [path[i][0] + (path[i + 1][0] - path[i][0]) * t + r * Math.cos(a), path[i][1] + (path[i + 1][1] - path[i][1]) * t + r * Math.sin(a), path[i][2] + (path[i + 1][2] - path[i][2]) * t]; }, bark, true);
+  for (let k = 0; k < 13; k++) { const p = path[12 + k * 2], a = 0.3 + ((k * 2.4) % 2.6), L = 0.5 + 0.9 * Math.abs(Math.sin(k * 3.1)); b.tube([p, [p[0] + Math.cos(a) * L * 0.6, p[1] + Math.sin(a) * L * 0.7, p[2] + L * 0.5 * Math.sin(k * 5.3)], [p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L * (0.8 + 0.3 * Math.sin(k * 2.1)), p[2] + L * 0.95 * Math.sin(k * 5.3 + 0.4)]], t => 0.032 * (1 - 0.8 * t), { c: [0.12, 0.095, 0.075], m: 2 }, 6); }
+  for (let k = 0; k < 9; k++) { const a = k * 0.7; b.tube([[0, 0.85, -1.15], [0.45 * Math.cos(a), 0.85 + 0.45 * Math.sin(a), -1.4], [0.85 * Math.cos(a + 0.3), 0.85 + 0.8 * Math.sin(a + 0.2), -1.35]], t => 0.07 * (1 - 0.85 * t), { c: [0.1, 0.075, 0.055], m: 2 }, 6); }
+  return b.done();
+}

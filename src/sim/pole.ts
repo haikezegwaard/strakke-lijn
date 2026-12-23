@@ -4,7 +4,7 @@ import { DT, Game, type Input, type Stand, type Result, type Cause } from './gam
 import type { Lure } from './lures.ts';
 import { tensionFor, type Tackle } from './tackle.ts';
 import { burstForce } from './pike.ts';
-import { Pond, depth, shore } from './pond.ts';
+import { Pond, depth, keepIn, shore } from './pond.ts';
 import { WHITES, appetite, spawnWhite, whiteOf, type BaitId, type White } from './white.ts';
 
 /** Vaste stok van 5,3 meter met nylon; de haaklijn is de zwakste schakel. */
@@ -141,7 +141,7 @@ export class Pole extends Game {
     fx += (tip.x - p.x) * pull; fy += (tip.y - p.y) * pull; fz += (tip.z - p.z) * pull;
     const k = air ? 1.6 * m : 0.55 * burst + 2.2 * m; p.vx += ((fx - k * p.vx) / m) * dt; p.vy += ((fy - k * p.vy) / m) * dt; p.vz += ((fz - k * p.vz) / m) * dt;
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-    if (p.y > 0) { const s = shore(p.x, p.z); if (s < 0.45) { const q = Math.hypot(p.x, p.z) || 1, j = 1 - (0.45 - s) / q; p.x *= j; p.z *= j; } const bed = Math.max(depth(p.x, p.z) - 0.06, 0.1); if (p.y > bed) { p.y = bed; p.vy = Math.min(p.vy, 0); } }
+    if (p.y > 0) { keepIn(p, 0.45); const bed = Math.max(depth(p.x, p.z) - 0.06, 0.1); if (p.y > bed) { p.y = bed; p.vy = Math.min(p.vy, 0); } }
     { const R = this.reach(p); if (R < 1) { const j = 1 / (R || 1); p.x = this.stand.x + (p.x - this.stand.x) * j; p.z = this.stand.z + (p.z - this.stand.z) * j; } }
 
     const tire = 0.055 * clamp(0.3 / Math.sqrt(f.mass), 0.35, 3); this.energy = clamp(this.energy - tire * (0.3 + 1.2 * run) * (0.3 + clamp(T / (burst + 0.5), 0, 1.2)) * dt * 1.4, 0, 1);

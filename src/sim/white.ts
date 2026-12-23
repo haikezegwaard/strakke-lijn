@@ -1,6 +1,7 @@
 /** Witvis en baars voor de vaste stok. Maten en gewichten bij benadering; startwaarden, nog niet geijkt. */
 import { Rng, clamp } from './rng.ts';
 import type { Pike } from './pike.ts';
+import { place } from './pond.ts';
 
 export type WhiteId = 'blankvoorn' | 'rietvoorn' | 'baars' | 'brasem';
 export type SpeciesId = 'snoek' | WhiteId;
@@ -30,10 +31,10 @@ export const whiteMass = (w: White, cm: number) => (w.a * Math.pow(cm, w.b)) / 1
 
 /** Hoeveel zin elke soort heeft: `at` is de aasdiepte als deel van de waterdiepte, `reed` hoe dicht bij de rietkant (0..1). */
 export const appetite = (w: White, bait: BaitId, at: number, reed: number) =>
-  w.common * w.taste[bait] * Math.exp(-Math.pow((at - w.level) / 0.24, 2)) * (w.id === 'rietvoorn' ? 0.7 + 1.3 * reed : w.id === 'brasem' ? 1.1 - 0.9 * reed : 1);
+  place.fish[w.id] * w.common * w.taste[bait] * Math.exp(-Math.pow((at - w.level) / 0.24, 2)) * (w.id === 'rietvoorn' ? 0.7 + 1.3 * reed : w.id === 'brasem' ? 1.1 - 0.9 * reed : 1);
 
 /** Grovere vis staat dieper en neemt liever groot aas. */
 export function spawnWhite(rng: Rng, w: White, bait: BaitId, deep: number): Pike {
-  const skew = clamp(2.7 - 0.55 * deep - (bait === 'maden' ? 0 : 0.5), 1.3, 3), length = w.min + (w.max - w.min) * Math.pow(rng.next(), skew);
+  const skew = clamp(2.7 - 0.55 * deep - (bait === 'maden' ? 0 : 0.5) - 0.9 * place.boost, 1.1, 3), length = w.min + (w.max - w.min) * Math.pow(rng.next(), skew);
   return { length, mass: whiteMass(w, length), aggression: rng.next(), jumper: 0, weedLover: 0, hunger: 1, wariness: rng.range(0, 1) };
 }

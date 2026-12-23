@@ -4,6 +4,7 @@ import { ALL_BAIT, isBait, type Lure } from './lures.ts';
 import { NAMES, WHITES, type SpeciesId } from './white.ts';
 import { BAITCASTER, RODS, SPINNING, type RodId, type Tackle } from './tackle.ts';
 import { clamp } from './rng.ts';
+import { PLACES, type PlaceId } from './places.ts';
 
 export type LureId = Lure['id'];
 export interface Catch { fish: SpeciesId; cm: number; kg: number; lure: LureId; boat: boolean; day: string }
@@ -22,6 +23,9 @@ export const start = (): Career => ({ v: 1, name: '', money: 0, xp: 0, owned: []
 
 export const LEVELS = [{ name: 'Beginner', xp: 0 }, { name: 'Oevervisser', xp: 60 }, { name: 'Stekkenkenner', xp: 200 }, { name: 'Schipper', xp: 420 }, { name: 'Specialist', xp: 800 }];
 export const levelOf = (c: Career) => { let n = 0; LEVELS.forEach((l, i) => { if (c.xp >= l.xp) n = i; }); return n; };
+
+/** Stekken die je al ontdekt hebt. */
+export const openPlaces = (c: Career): PlaceId[] => PLACES.filter(p => p.level <= levelOf(c)).map(p => p.id);
 
 export interface Item { id: string; name: string; text: string; price: number; level: number; lure?: LureId; needs?: string }
 export const ITEMS: Item[] = [
@@ -94,7 +98,7 @@ export function openQuests(c: Career): Quest[] {
   const n = Math.min(cast.length, Math.max(2, 3 - pole.length)); return [...cast.slice(0, n), ...pole.slice(0, 3 - n)];
 }
 
-export type News = { kind: 'pay' | 'quest'; amount: number; text: string } | { kind: 'record' | 'first' | 'lost' | 'level'; text: string };
+export type News = { kind: 'pay' | 'quest'; amount: number; text: string } | { kind: 'record' | 'first' | 'lost' | 'level' | 'place'; text: string };
 /** Verwerkt een afgelopen worp. Geeft de nieuwe stand en wat er te melden is. */
 export function settle(c0: Career, o: Outcome): { career: Career; news: News[] } {
   const c: Career = { ...c0, stock: { ...c0.stock }, best: { ...c0.best }, top: { ...c0.top }, done: [...c0.done] }, news: News[] = [], before = levelOf(c0), { cause, length, mass } = o.result;
@@ -110,7 +114,7 @@ export function settle(c0: Career, o: Outcome): { career: Career; news: News[] }
     c.streak = 0; c.lost++; c.xp += o.result.species === 'snoek' ? 2 : 1;
     if (['lijnbreuk', 'plant', 'doorgebeten'].includes(cause) && o.lure !== 'spinner' && !isBait(o.lure)) { c.stock[o.lure] = Math.max(0, stockOf(c0, o.lure) - 1); news.push({ kind: 'lost', text: `${ALL_BAIT.find(l => l.id === o.lure)!.name} kwijt` }); }
   }
-  if (levelOf(c) > before) news.push({ kind: 'level', text: LEVELS[levelOf(c)].name });
+  if (levelOf(c) > before) news.push({ kind: 'level', text: LEVELS[levelOf(c)].name }, ...PLACES.filter(p => p.level > before && p.level <= levelOf(c)).map(p => ({ kind: 'place' as const, text: `Nieuwe stek ontdekt: ${p.name}` })));
   return { career: c, news };
 }
 

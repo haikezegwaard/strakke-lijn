@@ -9,8 +9,8 @@ export interface Pike {
 /** Gewicht bij benadering (W = a·L^b); a en b zijn startwaarden voor een normale snoek. */
 export const pikeMass = (cm: number) => (0.0045 * Math.pow(cm, 3.08)) / 1000;
 
-export function spawnPike(rng: Rng): Pike {
-  const length = 48 + 62 * Math.pow(rng.next(), 1.7);
+export function spawnPike(rng: Rng, boost = 0): Pike {
+  const length = 48 + 62 * Math.pow(rng.next(), 1.7 - 0.75 * boost);
   return {
     length, mass: pikeMass(length),
     aggression: rng.next(), jumper: rng.next(), weedLover: rng.next(),

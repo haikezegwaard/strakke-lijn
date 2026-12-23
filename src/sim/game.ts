@@ -4,7 +4,7 @@ import { LURES, sizeFit, type Lure } from './lures.ts';
 import { SPINNING, dragForce, rodBend, tensionFor, type Tackle } from './tackle.ts';
 import { burstForce, chooseMove, waterDrag, type Move, type Pike } from './pike.ts';
 import type { SpeciesId } from './white.ts';
-import { BANK, Pond, WEEDS, WEED_HEIGHT, depth, shore, weedAt, type Resident } from './pond.ts';
+import { BANK, Pond, WEEDS, WEED_HEIGHT, depth, keepIn, shore, weedAt, type Resident } from './pond.ts';
 
 export const DT = 1 / 240;
 export type Phase = 'klaar' | 'vlucht' | 'binnenvissen' | 'aanbeet' | 'dril' | 'einde';
@@ -241,8 +241,7 @@ export class Game {
     const p = this.pos; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     // Niet onder de voeten van de visser door, en niet het riet in
     const R = this.reach(p); if (R < 1.3) { const k = 1.3 / (R || 1); p.x = this.stand.x + (p.x - this.stand.x) * k; p.z = this.stand.z + (p.z - this.stand.z) * k; }
-    const s = shore(p.x, p.z);
-    if (s < 0.7) { const l = Math.hypot(p.x, p.z) || 1, k = 1 - (0.7 - s) / l; p.x *= k; p.z *= k; }
+    keepIn(p, 0.7);
     const deep = Math.max(depth(p.x, p.z) - 0.12, 0.14);
     if (p.y > deep) { p.y = deep; p.vy = Math.min(p.vy, 0); }
     if (p.y < 0.12 && this.move !== 'sprong' && p.vy < 0) { p.y = 0.12; p.vy = 0; }

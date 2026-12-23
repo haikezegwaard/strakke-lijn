@@ -49,7 +49,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 #start header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;font-size:17px;line-height:1.3;text-shadow:0 1px 6px #0009}
 #srank{flex:0 1 190px;text-align:left;padding-bottom:14px}#srank small{display:block;font-size:14px;color:var(--dim)}#srank small:empty{display:none}.xp{display:block;height:2px;margin-top:8px;border-radius:1px;background:#f6efdf40}.xp em{display:block;height:100%;border-radius:1px;background:var(--gold)}#scash{font-size:20px}#scash .sum{color:inherit}
 #me{position:fixed;top:19px;left:22px;width:130px;font-size:17px;line-height:1.2;text-align:left;padding-bottom:16px;text-shadow:0 1px 6px #0009}#side:has(button:not([hidden]))+#me{left:76px}#sky{position:fixed;inset:0 0 auto;height:110px;background:linear-gradient(#131a1680,#131a1600);pointer-events:none}
-#start h1,#load h1{font-size:44px;line-height:1.05;letter-spacing:-.01em;text-shadow:0 2px 16px #0008}#start nav{display:grid;gap:12px;margin-top:22px}#start nav div{display:flex;gap:12px}#start nav div>*{flex:1;padding:0 10px}
+#start h1,#load h1{font-size:44px;line-height:1.05;letter-spacing:-.01em;text-shadow:0 2px 16px #0008}#stek{display:flex;align-items:center;justify-content:space-between;margin:14px -10px 0;text-align:center;text-shadow:0 1px 8px #000a}#stek button{display:grid;place-items:center;flex:none;width:48px;height:52px;font-size:26px;touch-action:manipulation}.flip{transform:scaleX(-1)}#stek span{display:inline-flex;align-items:center;gap:8px;font-size:19px;line-height:1.25}#plock{font-size:16px}#stek small{display:block;font-size:15px;color:var(--ink);opacity:.85}#start .pill:disabled{opacity:.45}#home{position:fixed;top:70px;right:14px}
+#start nav{display:grid;gap:12px;margin-top:16px}#start nav div{display:flex;gap:12px}#start nav div>*{flex:1;padding:0 10px}
 /* Resultaat */
 #end{position:fixed;inset:auto 0 0;max-height:56%;display:flex;flex-direction:column;padding:26px max(24px,calc(50% - 210px)) max(22px,env(safe-area-inset-bottom));background:linear-gradient(#141b1700,#141b17e6 34px)}
 #told{overflow-y:auto;min-height:0;touch-action:pan-y}#end h2{display:flex;justify-content:space-between;align-items:baseline;font-size:30px;line-height:1.1}#size small{font-size:17px;font-weight:400;color:var(--dim);margin-left:10px}#end p{margin:8px 0 6px;color:var(--dim)}
@@ -57,7 +58,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 #log{list-style:none;margin:10px 0 0;padding:0}#log li{display:flex;justify-content:space-between;gap:16px;padding:5px 0}#log li:first-child{font-size:19px}#log .lost{color:var(--warn)}
 #end .go{display:flex;gap:12px;padding-top:18px}#again{flex:1}
 /* Winkel */
-.shopping :is(#ctl,#side,#me,#sky,#top,#money,#start,#end){visibility:hidden}
+.shopping :is(#ctl,#home,#side,#me,#sky,#top,#money,#start,#end){visibility:hidden}
 #shop{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:max(14px,env(safe-area-inset-top));background:linear-gradient(#0c110e99,#0c110e00 24%)}
 #shop header{display:flex;align-items:center;gap:14px;padding:0 22px 0 12px;font-size:17px;line-height:1.2}#close{display:grid;place-items:center;width:44px;height:44px;font-size:24px}#rankbar{flex:1;max-width:190px}#purse{margin-left:auto;font-size:20px}
 #tabs{display:flex;justify-content:center;gap:22px;margin-top:8px}#tabs button{height:44px;color:var(--dim);border-bottom:1px solid #0000}#tabs [aria-pressed=true]{color:var(--ink)}#tabs button span{padding-bottom:5px;border-bottom:1px solid #0000}#tabs [aria-pressed=true] span{border-color:var(--ink)}
@@ -88,7 +89,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.500 12.500l5 5L20 6.500" stroke-width="3.400"/></symbol>
 <symbol id="i-dive" viewBox="0 0 24 24"><path d="M2 5q2.500-2 5 0t5 0 5 0 5 0"/><path d="M3.500 15q8.500-7.500 17 0-8.500 7.500-17 0z"/><circle cx="12" cy="15" r="2.300" fill="currentColor"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><path d="M2 18q2.500-2 5 0t5 0 5 0 5 0M6 13a6 6 0 0 1 12 0M12 3v1.500M4 6.500l1.200 1.200M20 6.500l-1.200 1.200"/></symbol>
 <symbol id="i-bag" viewBox="0 0 24 24"><path d="M3 9.500h18V19a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 19zM8 9.500V6.500A1.500 1.500 0 0 1 9.500 5h5A1.500 1.500 0 0 1 16 6.500v3M3 14h18M12 12.500v3"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M6 4h12v16.500H6zM9.500 4V2.500h5V4M9 10l1.500 1.500L13.500 8.500M9 16h6"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6q-4-2.500-9-1.500V19q5-1 9 1.500 4-2.500 9-1.500V4.500Q16 3.500 12 6zM12 6v14.500"/></symbol>
-<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.500l2.900 6.100 6.600.8-4.900 4.500 1.300 6.600L12 17.200l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.8z" fill="currentColor"/></symbol><symbol id="i-rod" viewBox="0 0 24 24"><path d="M4 21.500L9 11Q12 4 20 3.500" stroke-width="2.600"/><path d="M20 3.500v9" stroke-width="1.200"/><path d="M14.500 20.500v-7M11.500 16l3-3 3 3"/></symbol><symbol id="i-reed" viewBox="0 0 24 24"><path d="M3 20q4.500-2 9 0t9 0M8 18Q7 10 8.500 5M13 18q0-9 2-14M17.500 18q0-6 2-9"/><path d="M8.500 7.500V3.500M15 6.500l.4-4" stroke-width="4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.500l2.900 6.100 6.600.8-4.900 4.500 1.300 6.600L12 17.200l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.8z" fill="currentColor"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21q-6.500-6.800-6.500-11.500a6.500 6.500 0 0 1 13 0Q18.500 14.200 12 21z"/><circle cx="12" cy="9.500" r="2.300"/></symbol><symbol id="i-rod" viewBox="0 0 24 24"><path d="M4 21.500L9 11Q12 4 20 3.500" stroke-width="2.600"/><path d="M20 3.500v9" stroke-width="1.200"/><path d="M14.500 20.500v-7M11.500 16l3-3 3 3"/></symbol><symbol id="i-reed" viewBox="0 0 24 24"><path d="M3 20q4.500-2 9 0t9 0M8 18Q7 10 8.500 5M13 18q0-9 2-14M17.500 18q0-6 2-9"/><path d="M8.500 7.500V3.500M15 6.500l.4-4" stroke-width="4"/></symbol>
 </defs></svg>
 <canvas id="view" aria-label="Uitzicht over een polderplas; sleep om rond te kijken en te richten"></canvas>
 <canvas id="veil" aria-hidden="true"></canvas>
@@ -97,6 +98,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 <div id="side"><button id="uw" class="rb sm" aria-pressed="false" hidden><span><svg class="ic"><use href="#i-dive"/></svg></span><span>Onder water</span></button><button id="place" class="rb sm" hidden><span><svg class="ic"><use href="#i-reed"/></svg></span><span>Naar de kant</span></button><button id="anchor" class="rb sm" hidden><span><img data-ph="anker" alt=""></span><span id="anchorcap">Anker uit</span></button></div>
 <button id="me" hidden aria-label="Je profiel"><span id="mlevel"></span><i class="xp"><em id="mxp"></em></i></button>
 <button id="money" hidden aria-label="Winkel"><svg class="ic"><use href="#i-bag"/></svg><span class="sum"><i class="coin"></i><span id="cash">0</span></span></button>
+<button id="home" class="rb sm" hidden aria-label="Andere stek"><span><svg class="ic"><use href="#i-pin"/></svg></span></button>
 <div id="ctl" hidden>
   <div id="say" role="status"></div>
   <div id="lures" role="group" aria-label="Aas kiezen" hidden><div id="rods"></div><div id="baits"></div><div id="casts"></div></div>
@@ -113,7 +115,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
   <div id="moor" style="text-align:center;margin-top:18px" hidden><button id="swap" class="pill soft">Hier vissen</button></div>
 </div>
 <section id="end" hidden><div id="told"><h2><span id="head"></span><b id="size"></b></h2><p id="tip"></p><div id="mat"><svg class="ruler"></svg><i id="catch"></i></div><ul id="log"></ul></div><div class="go"><button id="spend" class="pill soft">Winkel</button><button id="again" class="pill">Verder vissen</button></div></section>
-<section id="start" hidden><header><button id="srank" aria-label="Je profiel"><span id="slevel"></span><small id="srankname"></small><i class="xp"><em id="sxp"></em></i></button><span id="scash"></span></header><div><h1>Strakke Lijn</h1><nav><button id="bank" class="pill">Vissen</button><button id="boat" class="pill soft">Met de boot</button><div><button id="sshop" class="pill soft">Winkel</button><button id="sprofile" class="pill soft">Profiel</button></div></nav></div></section>
+<section id="start" hidden><header><button id="srank" aria-label="Je profiel"><span id="slevel"></span><small id="srankname"></small><i class="xp"><em id="sxp"></em></i></button><span id="scash"></span></header><div><h1>Strakke Lijn</h1><div id="stek"><button id="pprev" aria-label="Vorige stek"><svg class="ic"><use href="#i-back"/></svg></button><div aria-live="polite"><span><i id="plock" hidden><svg class="ic"><use href="#i-lock"/></svg></i><b id="pname2"></b></span><small id="pabout"></small></div><button id="pnext" aria-label="Volgende stek"><svg class="ic flip"><use href="#i-back"/></svg></button></div><nav><button id="bank" class="pill">Vissen</button><button id="boat" class="pill soft">Met de boot</button><div><button id="sshop" class="pill soft">Winkel</button><button id="sprofile" class="pill soft">Profiel</button></div></nav></div></section>
 <section id="shop" hidden aria-label="Hengelsportzaak"><header><button id="close" aria-label="Terug naar het water"><svg class="ic"><use href="#i-back"/></svg></button><div id="rankbar"><span id="level"></span><i class="xp"><em id="xp"></em></i></div><div id="purse" class="sum"><i class="coin"></i><span id="gold"></span></div></header>
 <nav id="tabs"><button id="tab-winkel"><span>Winkel</span></button><button id="tab-opdrachten"><span>Opdrachten</span></button><button id="tab-vangstboek"><span>Vangsten</span></button><button id="tab-profiel"><span>Profiel</span></button></nav>
 <div id="stage" aria-hidden="true"></div><div id="tag"><div class="what"><div><h2 id="iname"></h2><p id="itext"></p></div><div id="iart"></div></div><button id="buy" class="pill"></button></div><div id="shelf" role="group" aria-label="Producten"></div><div id="page" hidden></div></section>
@@ -193,8 +195,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 
   // src/sim/pike.ts
   var pikeMass = (cm) => 45e-4 * Math.pow(cm, 3.08) / 1e3;
-  function spawnPike(rng) {
-    const length = 48 + 62 * Math.pow(rng.next(), 1.7);
+  function spawnPike(rng, boost = 0) {
+    const length = 48 + 62 * Math.pow(rng.next(), 1.7 - 0.75 * boost);
     return {
       length,
       mass: pikeMass(length),
@@ -226,54 +228,167 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     return { move: "rust", time: 1.5 };
   }
 
-  // src/sim/pond.ts
-  var shoreR = (a) => 40 + 5 * Math.sin(2 * a + 0.6) + 3 * Math.sin(3 * a + 2) + 1.6 * Math.sin(5 * a + 1);
-  var shore = (x, z) => (shoreR(Math.atan2(z, x)) - Math.hypot(x, z)) * 0.93;
-  var WEEDS = [
-    [-2, -14, 6.5],
-    [20, -19, 6],
-    [-25, -13, 6],
-    [-27, 10, 7],
-    [-8, 27, 6.5],
-    [18, 23, 5.5],
-    [32, 3, 6],
-    [6, 6, 4]
+  // src/sim/places.ts
+  var round = (r) => (x, z) => (r(Math.atan2(z, x)) - Math.hypot(x, z)) * 0.93;
+  var PLACES = [
+    {
+      id: "plas",
+      name: "Polderplas",
+      level: 0,
+      about: "Van alles wat",
+      boost: 0,
+      fish: { blankvoorn: 1, rietvoorn: 1, baars: 1, brasem: 1 },
+      shore: round((a) => 40 + 5 * Math.sin(2 * a + 0.6) + 3 * Math.sin(3 * a + 2) + 1.6 * Math.sin(5 * a + 1)),
+      glsl: "float a=atan(p.y,p.x); return (40.+5.*sin(2.*a+.6)+3.*sin(3.*a+2.)+1.6*sin(5.*a+1.)-length(p))*.93;",
+      weeds: [[-2, -14, 6.5], [20, -19, 6], [-25, -13, 6], [-27, 10, 7], [-8, 27, 6.5], [18, 23, 5.5], [32, 3, 6], [6, 6, 4]],
+      shapes: [[6, 6, 7, -1.5], [-14, -2, 9, 1.3], [16, 4, 8, 1.1], [-2, -14, 8, -0.5]],
+      deep: 2.8,
+      slope: 13,
+      pier: 0,
+      body: [0.03, 0.04, 0.02],
+      clear: [1.05, 0.72, 1.25],
+      wave: 1,
+      ground: [[0.055, 0.075, 0.022], [0.16, 0.155, 0.05]],
+      far: [1, 0, 1, 0],
+      reed: 1,
+      near: true,
+      grass: true
+    },
+    {
+      id: "ven",
+      name: "Bosven",
+      level: 1,
+      about: "Baars, rietvoorn en stevige snoek",
+      boost: 0.35,
+      fish: { blankvoorn: 0.7, rietvoorn: 1.4, baars: 1.7, brasem: 0.3 },
+      shore: round((a) => 28 + 3.4 * Math.sin(2 * a + 1.1) + 2.1 * Math.sin(3 * a + 0.5) + 1.1 * Math.sin(7 * a)),
+      glsl: "float a=atan(p.y,p.x); return (28.+3.4*sin(2.*a+1.1)+2.1*sin(3.*a+.5)+1.1*sin(7.*a)-length(p))*.93;",
+      weeds: [[-9, -13, 5], [12, -12, 4.5], [-17, 2, 5.5], [15, 9, 5.5], [-6, 17, 6], [3, 0, 3.5]],
+      shapes: [[-3, -6, 6, 0.9], [9, 2, 6, 0.8], [3, 0, 5, -0.7]],
+      deep: 2.5,
+      slope: 9,
+      pier: 0,
+      body: [0.021, 0.0165, 85e-4],
+      clear: [0.75, 1.05, 1.9],
+      wave: 0.42,
+      ground: [[0.06, 0.044, 0.024], [0.15, 0.105, 0.055]],
+      far: [1.35, 1, 1.5, 0],
+      reed: 0.13,
+      near: false,
+      grass: true
+    },
+    {
+      id: "vaart",
+      name: "Poldervaart",
+      level: 0,
+      about: "Veel blankvoorn en brasem",
+      boost: 0.1,
+      fish: { blankvoorn: 1.4, rietvoorn: 0.8, baars: 0.7, brasem: 1.5 },
+      shore: (x, z) => Math.min(14 + 0.9 * Math.sin(0.07 * x) + 0.45 * Math.sin(0.19 * x + 1) - Math.abs(z), 96 - Math.abs(x)),
+      glsl: "return min(14.+.9*sin(.07*p.x)+.45*sin(.19*p.x+1.)-abs(p.y),96.-abs(p.x));",
+      weeds: [[-13, -7, 4.5], [11, 5, 5], [-27, 5, 5], [29, -6, 5], [-1, 8, 4], [46, 5, 5], [-45, -6, 5]],
+      shapes: [[0, -3, 7, 0.4], [18, 0, 8, 0.5], [-20, 0, 8, 0.4]],
+      deep: 1.75,
+      slope: 5,
+      pier: 0,
+      body: [0.043, 0.05, 0.024],
+      clear: [1.6, 1.15, 1.75],
+      wave: 0.7,
+      ground: [[0.055, 0.088, 0.02], [0.165, 0.185, 0.048]],
+      far: [0.3, 0, 0.42, 1],
+      reed: 0.36,
+      near: true,
+      grass: true
+    },
+    {
+      id: "meer",
+      name: "Groot meer",
+      level: 2,
+      about: "Grote brasem en metersnoek",
+      boost: 0.7,
+      fish: { blankvoorn: 1, rietvoorn: 0.5, baars: 1.3, brasem: 1.8 },
+      shore: round((a) => 80 + 9 * Math.sin(2 * a + 2) + 5 * Math.sin(3 * a + 1) + 2 * Math.sin(8 * a)),
+      glsl: "float a=atan(p.y,p.x); return (80.+9.*sin(2.*a+2.)+5.*sin(3.*a+1.)+2.*sin(8.*a)-length(p))*.93;",
+      weeds: [[-13, -58, 6], [15, -55, 6.5], [-30, -40, 8], [30, -36, 7], [2, -34, 5], [-8, -10, 7], [40, 10, 8], [-45, 15, 8]],
+      shapes: [[0, -50, 9, 0.6], [2, -34, 8, -1.2], [-20, -25, 12, 0.9], [20, -20, 12, 1]],
+      deep: 3.4,
+      slope: 18,
+      pier: 4.6,
+      body: [0.02, 0.037, 0.034],
+      clear: [0.85, 0.5, 0.68],
+      wave: 1.4,
+      ground: [[0.055, 0.075, 0.025], [0.16, 0.15, 0.055]],
+      far: [0.8, 0.15, 0.8, 0],
+      reed: 0.85,
+      near: false,
+      grass: false
+    }
   ];
+
+  // src/sim/pond.ts
+  var place = PLACES[0];
+  var shore = (x, z) => place.shore(x, z);
+  function shoreR(a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    let lo = 0, hi = 130;
+    for (let i = 0; i < 26; i++) {
+      const m = (lo + hi) / 2;
+      if (shore(c * m, s * m) > 0) lo = m;
+      else hi = m;
+    }
+    return lo;
+  }
+  function keepIn(p, min) {
+    const s = shore(p.x, p.z);
+    if (s >= min) return;
+    const e = 0.2, gx = shore(p.x + e, p.z) - s, gz = shore(p.x, p.z + e) - s, l = Math.hypot(gx, gz) || 1;
+    p.x += gx / l * (min - s);
+    p.z += gz / l * (min - s);
+  }
+  var WEEDS = [...place.weeds];
   var WEED_HEIGHT = 1.3;
   var weedAt = (x, z) => {
     let m = 0;
     for (const [a, b, r] of WEEDS) m = Math.max(m, clamp((1 - Math.hypot(x - a, z - b) / r) * 2.2, 0, 1));
     return m;
   };
-  var SHAPES = [[6, 6, 7, -1.5], [-14, -2, 9, 1.3], [16, 4, 8, 1.1], [-2, -14, 8, -0.5]];
   function depth(x, z) {
     const d = shore(x, z);
     if (d <= 0) return 0;
-    let y = 0.3 + 2.8 * clamp(d / 13, 0, 1);
-    for (const [a, b, r, h] of SHAPES) y += h * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (r * r)) * clamp(d / 8, 0, 1);
+    let y = 0.3 + place.deep * clamp(d / place.slope, 0, 1);
+    for (const [a, b, r, h] of place.shapes) y += h * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (r * r)) * clamp(d / 8, 0, 1);
     return Math.max(y, 0.2);
   }
   var f = (n) => Number.isInteger(n) ? `${n}.` : `${n}`;
-  var POND_GLSL = `
-float shore(vec2 p){ float a=atan(p.y,p.x); return (40.+5.*sin(2.*a+.6)+3.*sin(3.*a+2.)+1.6*sin(5.*a+1.)-length(p))*.93; }
+  var v3 = (c) => `vec3(${c.map(f).join(",")})`;
+  var pondGlsl = () => `
+const vec3 BODY=${v3(place.body)}, CLEAR=${v3(place.clear)}, GROUND0=${v3(place.ground[0])}, GROUND1=${v3(place.ground[1])}; const float WAVE=${f(place.wave)};
+float shore(vec2 p){ ${place.glsl} }
 float weed(vec2 p){ float m=0.; ${WEEDS.map(([a, b, r]) => `m=max(m,clamp((1.-length(p-vec2(${f(a)},${f(b)}))/${f(r)})*2.2,0.,1.));`).join(" ")} return m; }
-float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2.8*clamp(d/13.,0.,1.); vec2 q; ${SHAPES.map(([a, b, r, h]) => `q=p-vec2(${f(a)},${f(b)}); y+=${f(h)}*exp(-dot(q,q)/${f(r * r)})*k;`).join(" ")} return max(y,.2); }
+float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+${f(place.deep)}*clamp(d/${f(place.slope)},0.,1.); vec2 q; ${place.shapes.map(([a, b, r, h]) => `q=p-vec2(${f(a)},${f(b)}); y+=${f(h)}*exp(-dot(q,q)/${f(r * r)})*k;`).join(" ")} return max(y,.2); }
 `;
-  var BANK = { x: 0, z: -shoreR(-Math.PI / 2) - 0.9 };
+  var BANK = { x: 0, z: 0 };
+  function setPlace(id) {
+    place = PLACES.find((p) => p.id === id) ?? PLACES[0];
+    WEEDS.splice(0, WEEDS.length, ...place.weeds);
+    BANK.z = -shoreR(-Math.PI / 2) - 0.9 + (place.pier && place.pier + 0.9);
+  }
+  setPlace("plas");
   var Pond = class {
     rng;
     fish;
     constructor(seed2) {
       this.rng = new Rng(seed2);
       this.fish = WEEDS.map(([x, z, r]) => this.settle(x, z, r * 0.75));
+      const R = Math.min(shoreR(0), 60);
       while (this.fish.length < 13) {
-        const x = this.rng.range(-36, 36), z = this.rng.range(-36, 36), d = shore(x, z);
+        const x = this.rng.range(-R, R), z = this.rng.range(-R, R), d = shore(x, z);
         if (d > 2.5 && d < 9) this.fish.push(this.settle(x, z, 0));
       }
     }
     settle(x, z, r) {
       const a = this.rng.range(0, 6.283), q = r * this.rng.range(0.4, 1);
-      return { pike: spawnPike(this.rng), x: x + Math.cos(a) * q, z: z + Math.sin(a) * q, spooked: 0 };
+      return { pike: spawnPike(this.rng, place.boost), x: x + Math.cos(a) * q, z: z + Math.sin(a) * q, spooked: 0 };
     }
     /** Roeien of ankeren vlak boven een snoek maakt hem schuw; hij kalmeert langzaam. */
     disturb(x, z, noise, dt) {
@@ -379,13 +494,13 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     speedAvg = 0;
     boredom = 0;
     nearest = 99;
-    constructor(seed2, bait2 = LURES[0], pond3 = new Pond(seed2), stand2 = { ...BANK, boat: false }, tackle = SPINNING) {
+    constructor(seed2, bait2 = LURES[0], pond2 = new Pond(seed2), stand2 = { ...BANK, boat: false }, tackle = SPINNING) {
       this.rng = new Rng(seed2 ^ 1597463007);
       this.bait = bait2;
-      this.pond = pond3;
+      this.pond = pond2;
       this.stand = stand2;
       this.tackle = tackle;
-      this.who = pond3.fish[0];
+      this.who = pond2.fish[0];
       this.take(this.who);
     }
     get fish() {
@@ -506,12 +621,12 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       const falling = l.u < 0.4 && l.vy > 0.2 && l.y < deep2 - 0.12;
       const change2 = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
       const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz);
-      const seen = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep2 - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
+      const seen2 = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep2 - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
       if (this.mood !== "weigert") {
-        const gain = seen * alive * height * f2.hunger * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f2.length) * (0.2 + 1.1 * change2);
-        this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f2.wariness * (seen > 0 ? 1 : 0)) * dt, -0.5, 1.2);
+        const gain = seen2 * alive * height * f2.hunger * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f2.length) * (0.2 + 1.1 * change2);
+        this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f2.wariness * (seen2 > 0 ? 1 : 0)) * dt, -0.5, 1.2);
       }
-      if (seen > 0.3 && this.mood === "rust" && this.interest > 0.02) this.mood = "merkt";
+      if (seen2 > 0.3 && this.mood === "rust" && this.interest > 0.02) this.mood = "merkt";
       if (this.mood === "merkt" && this.interest > 0.16) this.mood = "volgt";
       if (this.mood === "volgt") {
         this.boredom += dt * (0.55 + f2.wariness) * (change2 > 0.35 ? 0.35 : 1);
@@ -671,12 +786,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
         p.x = this.stand.x + (p.x - this.stand.x) * k;
         p.z = this.stand.z + (p.z - this.stand.z) * k;
       }
-      const s = shore(p.x, p.z);
-      if (s < 0.7) {
-        const l = Math.hypot(p.x, p.z) || 1, k = 1 - (0.7 - s) / l;
-        p.x *= k;
-        p.z *= k;
-      }
+      keepIn(p, 0.7);
       const deep2 = Math.max(depth(p.x, p.z) - 0.12, 0.14);
       if (p.y > deep2) {
         p.y = deep2;
@@ -726,9 +836,9 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
   ];
   var NAMES = { snoek: "Snoek", blankvoorn: "Blankvoorn", rietvoorn: "Rietvoorn", baars: "Baars", brasem: "Brasem" };
   var whiteMass = (w, cm) => w.a * Math.pow(cm, w.b) / 1e3;
-  var appetite = (w, bait2, at, reed) => w.common * w.taste[bait2] * Math.exp(-Math.pow((at - w.level) / 0.24, 2)) * (w.id === "rietvoorn" ? 0.7 + 1.3 * reed : w.id === "brasem" ? 1.1 - 0.9 * reed : 1);
+  var appetite = (w, bait2, at, reed) => place.fish[w.id] * w.common * w.taste[bait2] * Math.exp(-Math.pow((at - w.level) / 0.24, 2)) * (w.id === "rietvoorn" ? 0.7 + 1.3 * reed : w.id === "brasem" ? 1.1 - 0.9 * reed : 1);
   function spawnWhite(rng, w, bait2, deep2) {
-    const skew = clamp(2.7 - 0.55 * deep2 - (bait2 === "maden" ? 0 : 0.5), 1.3, 3), length = w.min + (w.max - w.min) * Math.pow(rng.next(), skew);
+    const skew = clamp(2.7 - 0.55 * deep2 - (bait2 === "maden" ? 0 : 0.5) - 0.9 * place.boost, 1.1, 3), length = w.min + (w.max - w.min) * Math.pow(rng.next(), skew);
     return { length, mass: whiteMass(w, length), aggression: rng.next(), jumper: 0, weedLover: 0, hunger: 1, wariness: rng.range(0, 1) };
   }
 
@@ -764,9 +874,9 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     away = { x: 0, z: 0 };
     len;
     line;
-    constructor(seed2, bait2, pond3, stand2, kind = "bamboe") {
+    constructor(seed2, bait2, pond2, stand2, kind = "bamboe") {
       const p = POLES[kind];
-      super(seed2, bait2, pond3, stand2, p.tackle);
+      super(seed2, bait2, pond2, stand2, p.tackle);
       this.len = p.len;
       this.line = p.line;
       this.rod = 0;
@@ -988,12 +1098,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       p.y += p.vy * dt;
       p.z += p.vz * dt;
       if (p.y > 0) {
-        const s = shore(p.x, p.z);
-        if (s < 0.45) {
-          const q = Math.hypot(p.x, p.z) || 1, j = 1 - (0.45 - s) / q;
-          p.x *= j;
-          p.z *= j;
-        }
+        keepIn(p, 0.45);
         const bed2 = Math.max(depth(p.x, p.z) - 0.06, 0.1);
         if (p.y > bed2) {
           p.y = bed2;
@@ -1048,6 +1153,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     });
     return n;
   };
+  var openPlaces = (c) => PLACES.filter((p) => p.level <= levelOf(c)).map((p) => p.id);
   var ITEMS = [
     { id: "mais", name: "Blik mais", text: "Zoete korrels voor grotere voorn en brasem.", price: 4, level: 0 },
     { id: "worm", name: "Bakje wormen", text: "Baars kan er niet afblijven, brasem ook niet.", price: 7, level: 0 },
@@ -1148,7 +1254,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
         news.push({ kind: "lost", text: `${ALL_BAIT.find((l) => l.id === o.lure).name} kwijt` });
       }
     }
-    if (levelOf(c) > before) news.push({ kind: "level", text: LEVELS[levelOf(c)].name });
+    if (levelOf(c) > before) news.push({ kind: "level", text: LEVELS[levelOf(c)].name }, ...PLACES.filter((p) => p.level > before && p.level <= levelOf(c)).map((p) => ({ kind: "place", text: `Nieuwe stek ontdekt: ${p.name}` })));
     return { career: c, news };
   }
   function revive(raw) {
@@ -1421,12 +1527,13 @@ vec3 sky(float az,float s){
   return c;
 }
 // Boom: kroon van bollen met bladrand; geeft kleur en dekking
+uniform vec4 land; // dichtheid, naaldbos, bosrand, kerktoren
 vec4 tree(vec2 p,float id,float H,float W,out vec3 gb){
   float a=0.; vec3 col=vec3(0.); float zb=-9.; gb=vec3(.5,.5,.1);
   float leaf=fbm(p*5.5+id*3.,5), fine=vn(p*34.+id)*.6+vn(p*71.)*.4;
   for(int i=0;i<15;i++){
     float r1=h21(vec2(id,float(i))),r2=h21(vec2(float(i),id+4.)),r3=h21(vec2(id+7.,float(i)*1.7));
-    float hh=.24+.68*r2; float wd=W*(.95-.75*abs(hh-.5)*1.3);
+    float hh=.24+.68*r2; float con=step(h21(vec2(id,77.)),land.y*.75), wd=mix(W*(.95-.75*abs(hh-.5)*1.3),W*.95*(1.06-hh),con);
     vec2 c=vec2((r1-.5)*wd*1.35,H*hh); float R=H*(.13+.10*r3)*(1.1-.35*hh);
     vec2 q=(p-c)/R; float d=length(q)+(leaf-.48)*1.25+(fine-.5)*.42;
     float cv=smoothstep(1.,.93,d); if(cv<=0.) continue;
@@ -1436,7 +1543,7 @@ vec4 tree(vec2 p,float id,float H,float W,out vec3 gb){
     float dif=clamp(dot(nn,normalize(vec3(-.75,.55,.25)))*.5+.42,0.,1.);
     float clump=smoothstep(.3,.75,leaf*.7+fine*.35);
     vec3 k=mix(vec3(.018,.026,.012),vec3(.16,.145,.045),dif*clump*(.45+.6*hh));
-    k+=vec3(.5,.3,.1)*smoothstep(.78,.98,d)*smoothstep(-.3,.7,-q.x+.4*q.y)*.55;
+    k*=mix(vec3(1.),vec3(.55,.68,.72),con); k+=vec3(.5,.3,.1)*smoothstep(.78,.98,d)*smoothstep(-.3,.7,-q.x+.4*q.y)*.55;
     gb=mix(gb,vec3(q.x*.5+.5,q.y*.5+.5,clump*(.35+.65*hh)),cv); col=mix(col,k,cv); a=max(a,cv); zb=max(zb,z);
   }
   float tr=smoothstep(.022*H,.014*H,abs(p.x+.02*H*sin(p.y*.7+id)))*step(0.,p.y)*step(p.y,H*.5);
@@ -1454,19 +1561,21 @@ void main(){
     float x=(az+3.14159265)*D, y=s*D+1.75, mist=L==0?.88:L==1?.74:.52; vec4 t=vec4(0.);
     vec2 ring=vec2(cos(az),sin(az))*D;
     if(y<30.&&y>-3.) for(int k=-1;k<=1;k++){
-      float ci=mod(floor(x/cell)+float(k)+nc,nc), id=ci+fl*571.; float q1=h21(vec2(id,fl+2.)), q2=h21(vec2(id,fl+8.)); if(q1<(L==2?.45:.2)) continue;
+      float ci=mod(floor(x/cell)+float(k)+nc,nc), id=ci+fl*571.; float q1=h21(vec2(id,fl+2.)), q2=h21(vec2(id,fl+8.)); if(q1<1.-(L==2?.55:.8)*land.x) continue;
       float H=9.+8.*q2, W=H*(.55+.3*q1);
       vec4 q=tree(vec2(x-(floor(x/cell)+float(k)+.5+(q1-.5)*.7)*cell,y),id,H,W); t=mix(t,vec4(q.rgb,1.),q.a);
     }
-    t.rgb*=FL; float bh=4.*(.6+.8*fbm(ring*.05+fl*9.,4))+.6*vn(ring*1.1+fl)+.3*vn(ring*3.);
+    t.rgb*=FL; float bh=land.z*4.*(.6+.8*fbm(ring*.05+fl*9.,4))+.6*vn(ring*1.1+fl)+.3*vn(ring*3.);
     float b=smoothstep(.12,-.05,y-bh); t=mix(t,vec4(mix(vec3(.03,.035,.018),vec3(.12,.11,.045),fbm(vec2(x*.5,y)*1.8,4))*FL,1.),b); mist=1.-pow(1.-mist,sqrt(HZ));
     vec3 k=mix(t.rgb,haze*.82,clamp(mist+exp(-max(y,0.)*.2)*.25,0.,.97)); c=mix(c,k,t.a);
   }
+  // Kerktoren in de verte
+  if(land.w>.5){ float D=560., x=(az+.17)*D, y=s*D+1.75; float w=y<21.?3.1:y<23.?3.5:mix(3.1,.15,(y-23.)/21.), a=smoothstep(.35,-.35,abs(x)-w)*step(y,44.), nave=smoothstep(.35,-.35,abs(x+13.)-10.5)*step(y,8.+max(0.,5.5-abs(y-8.)*0.)*step(abs(x+13.),10.5)-max(0.,abs(x+13.)-7.)); vec3 k=mix(vec3(.16,.075,.05),vec3(.075,.085,.095),step(23.,y))*FL*(.8+.5*step(0.,-x*SUN.x)); if(abs(x)<.9&&y>14.&&y<18.) k*=.45; c=mix(c,mix(k,haze*.82,1.-exp(-D*.0016*HZ)),max(a,nave*.9)); }
   // Nevelsluier boven het water
   float yb=s*66.+1.75; c=mix(c,haze*.8,min(.20*HZ,.8)*exp(-pow(max(yb-.3,0.)*.62/sqrt(max(HZ,1.)),2.))*(.4+.9*fbm(vec2(cos(az),sin(az))*8.+yb*.4,4)));
   o=vec4(sqrt(clamp(c/4.,0.,1.)),1.);
 }`;
-  var WATER_FS = `${HEAD}${COMMON}${ENVMAP}${POND_GLSL}
+  var waterFs = () => `${HEAD}${COMMON}${ENVMAP}${pondGlsl()}
 in vec2 uv; out vec4 o;
 uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform sampler2D env,noi,refl; uniform vec4 rings[8];
 vec3 envAt(float az,float s,float lod){ vec3 q=skyAt(env,az,s,lod,T); return q*q*4.; }
@@ -1507,11 +1616,11 @@ void main(){
   if(t>4e2){ c=envAt(az,s,0.); }
   else if(sd<-.02){ // Weiland en natte oever
     float g=fbm(p.xz*.35,4), f1=fbm(p.xz*vec2(5.,5.),4), f2=vn(p.xz*31.); float nr=exp(-t*.06);
-    c=mix(vec3(.055,.075,.022),vec3(.16,.155,.05),g*.7+(f1-.5)*nr+.2*(f2-.5)*nr); c*=.72+.5*fbm(p.xz*vec2(1.3,1.3)+4.,3); c=mix(vec3(.05,.04,.022)*(.6+f1),c,smoothstep(.1,.9,-sd+.5*(f1-.5)));
+    c=mix(GROUND0,GROUND1,g*.7+(f1-.5)*nr+.2*(f2-.5)*nr); c*=.72+.5*fbm(p.xz*vec2(1.3,1.3)+4.,3); c=mix(vec3(.05,.04,.022)*(.6+f1),c,smoothstep(.1,.9,-sd+.5*(f1-.5)));
     c*=vec3(.62,.66,.70)*SKYL+SUNC*.55+SUNC*.9*pow(max(dot(d,SUN),0.),4.); c=mix(c,hazeAt(d),1.-exp(-t*.011*HZ));
   } else {
     float wind=mix(.22,1.15,smoothstep(.36,.66,texture(noi,p.xz*vec2(.006,.013)+vec2(T*.0016,0.)).b));
-    wind*=(smoothstep(.2,6.,sd)*.75+.25)*WIND; float fa; vec2 sl=slopes(p.xz,wind,fa);
+    wind*=(smoothstep(.2,6.,sd)*.75+.25)*WIND*WAVE; float fa; vec2 sl=slopes(p.xz,wind,fa);
     for(int i=0;i<8;i++){ vec4 r=rings[i]; if(r.w<=0.) continue; vec2 q=p.xz-r.xy; float dd=length(q)+1e-3, w=dd-.55*r.z-.05;
       sl+=q/dd*sin(w*17./(.6+.4*r.w))*exp(-w*w*(9./(.5+r.w)))*.34*r.w*exp(-r.z*1.1)/(1.+dd*.35); }
     if(RAIN>.01&&t<34.) sl+=drops(p.xz,T)*.55*smoothstep(34.,6.,t);
@@ -1523,10 +1632,10 @@ void main(){
     rf=min(rf,vec3(2.6));
     // Onder water: absorptie en bodem
     vec3 q=refract(d,nn,.752); float depth=bed(p.xz,sd), path=depth/max(-q.y,.2); vec2 b=p.xz+q.xz*path;
-    vec3 ab=exp(-path*vec3(1.05,.72,1.25)); vec3 bot=vec3(0.); if(ab.g>.012){ float g1=fbm(b*3.,4), g2=vn(b*22.); bot=mix(vec3(.075,.058,.034),vec3(.21,.165,.10),g1*.8+g2*.3);
+    vec3 ab=exp(-path*CLEAR); vec3 bot=vec3(0.); if(ab.g>.012){ float g1=fbm(b*3.,4), g2=vn(b*22.); bot=mix(vec3(.075,.058,.034),vec3(.21,.165,.10),g1*.8+g2*.3);
     bot=mix(bot,vec3(.045,.07,.02),max(smoothstep(.52,.7,fbm(b*1.3+5.,4)),smoothstep(.1,.5,weed(b))));
     float ca=pow(1.-abs(texture(noi,b*.35+T*.03).b-texture(noi,b*.31-T*.026+.5).b),7.); bot*=.62+.38*ca; }
-    vec3 body=vec3(.030,.040,.020)+vec3(.02,.016,.005)*nn.x;
+    vec3 body=BODY+BODY*vec3(.6,.4,.25)*nn.x;
     vec3 un=bot*ab+body*(1.-ab);
     un*=FL; c=mix(un,rf,fr);
     // Zonneglinstering op fijne golfjes
@@ -1544,7 +1653,7 @@ void main(){
   vec2 v=uv-.5; c*=1.-.55*dot(v,v);
   o=vec4(finish(c)+(h21(gl_FragCoord.xy+fract(T)*91.)-.5)*.022,1.);
 }`;
-  var UW_FS = `${HEAD}${COMMON}${UWFOG}${POND_GLSL}
+  var underFs = () => `${HEAD}${COMMON}${UWFOG}${pondGlsl()}
 in vec2 uv; out vec4 o; uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform sampler2D noi;
 void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); vec3 fog=uwFog(E.y+d.y*1.6); vec3 c=fog; float dep=bed(E.xz,max(shore(E.xz),.3)), run=dot(E.xz,R.xz);
   if(d.y>0.){ float t=-E.y/max(d.y,1e-4); vec3 p=E+d*t; float w=texture(noi,p.xz*.5+T*.03).b+texture(noi,p.xz*.83-T*.04).b; c=mix(fog,vec3(1.1,.95,.62)*FL*(.35+.9*smoothstep(.75,1.25,w)),exp(-t*.75)); }
@@ -1587,7 +1696,7 @@ void main(){ vec3 v=normalize(w-E); float back=pow(max(dot(v,SUN),0.),6.), t=k.x
   if(bake>.5) c=col*mix(.42,1.,smoothstep(-.1,.9,w.y))*2.;
   o=vec4(bake>.5?sqrt(clamp(c,0.,1.)):show_(c),1.); }`;
   var FOLIAGE = `
-vec3 leafOf(float k){ return k<1.5?vec3(.072,.092,.026):k<2.5?vec3(.050,.082,.030):k<3.5?vec3(.092,.112,.034):k<5.5?vec3(.105,.125,.062):k<6.5?vec3(.118,.124,.032):vec3(.070,.098,.032); }
+vec3 leafOf(float k){ return k<1.5?vec3(.072,.092,.026):k<2.5?vec3(.050,.082,.030):k<3.5?vec3(.092,.112,.034):k<5.5?vec3(.105,.125,.062):k<6.5?vec3(.118,.124,.032):k<7.5?vec3(.070,.098,.032):k<8.5?vec3(.044,.074,.038):vec3(.030,.058,.034); }
 vec3 foliage(vec3 n,vec3 v,float b,float k,float vary){
   float ny=.5+.5*n.y, dif=max(dot(n,SUN),0.), thru=pow(max(dot(v,SUN),0.),3.);
   if(b<.25){ float t=b*4.; vec3 k0=mix(vec3(.030,.024,.017),k>5.5&&k<6.5?vec3(.62,.60,.55):vec3(.21,.175,.13),t); return k0*(SKYL*vec3(.60,.66,.74)*(.25+.55*ny)+SUNC*dif*1.3); }
@@ -1619,11 +1728,11 @@ void main(){ float al=1.,b,vary=.5; vec3 v=normalize(w-E); if(bake>.5) v=vec3(0.
 layout(location=0) in vec3 a; layout(location=1) in vec2 c; layout(location=2) in vec4 m; out vec2 q; out vec3 w,rt; flat out float kind,sp; out float hh;
 void main(){ vec3 f=vec3(a.x-E.x,0.,a.z-E.z); f/=max(length(f),.01); rt=vec3(f.z,0.,-f.x); float sw=m.z>.5?.05*c.y*c.y*sin(T*.9+a.x*.7+a.z):0.;
   vec3 p=a+rt*(c.x*m.x+sw)+vec3(0.,c.y*m.y,0.); hh=c.y*m.y; w=p; kind=m.z;
-  float v=abs(m.w); vec2 t=vec2((m.w<0.?-c.x:c.x)+.5,c.y); q=m.z>.5?vec2((mod(v-1.,2.)+clamp(t.x,.004,.996))*.5,t.y):(vec2(mod(v-1.,4.),floor((v-1.)/4.))+clamp(t,.004,.996))*vec2(.25,.5); sp=m.w; gl_Position=proj(p); }`;
+  float v=abs(m.w); vec2 t=vec2((m.w<0.?-c.x:c.x)+.5,c.y); q=m.z>.5?vec2((mod(v-1.,2.)+clamp(t.x,.004,.996))*.5,t.y):(vec2(mod(v-1.,4.),floor((v-1.)/4.))+clamp(t,.004,.996))*vec2(.25,1./3.); sp=m.w; gl_Position=proj(p); }`;
   var BILL_FS = `${HEAD}${COMMON}${FOLIAGE}
 in vec2 q; in vec3 w,rt; flat in float kind,sp; in float hh; uniform vec3 E; uniform sampler2D trees,reed; out vec4 o;
 void main(){ vec3 v=w-E; float d=length(v); v/=d; bool rd=kind>.5; vec4 t=rd?texture(reed,q):texture(trees,q);
-  vec2 g=(rd?vec2(2048.,1024.):vec2(4096.,2048.))*q; float px=max(length(dFdx(g)),length(dFdy(g))), lod=log2(max(px,1.)), al=t.a*(1.+lod*.28);
+  vec2 g=(rd?vec2(2048.,1024.):vec2(4096.,3072.))*q; float px=max(length(dFdx(g)),length(dFdy(g))), lod=log2(max(px,1.)), al=t.a*(1.+lod*.28);
   al=clamp((al-.42)/max(fwidth(al),.05)+.5,0.,1.); if(al<.12||(hdr>.5&&al<.5)) discard;
   float bk=pow(max(dot(v,SUN),0.),5.); vec3 c;
   if(rd){ vec3 k=t.rgb*t.rgb*.5/max(t.a,.2); c=k*(vec3(.62,.66,.70)*SKYL*(.55+.35*smoothstep(0.,1.8,hh))+SUNC*(.55+.5*max(dot(-v,SUN),0.))+SUNC*bk*2.2); }
@@ -1667,7 +1776,7 @@ void main(){ vec3 p=a,k=n; int pt=int(m.y+.5);
   if(pt==4){ p.y-=Q.x; p.xy=rot(p.xy,G.z); k.xy=rot(k.xy,G.z); p.y+=Q.x; p.z+=G.w; }
   vec3 g=P+S.x*(X*p.x+Y*p.y+Z*p.z); if(S.y>.5&&S.y<1.5) g.y=min(g.y,0.)*.75+max(g.y,0.); w=g; nn=X*k.x+Y*k.y+Z*k.z; col=c; mt=m.x; gl_Position=proj(g); }`;
   var PROP_FS = `${HEAD}${COMMON}${UWFOG}${ENVMAP}
-in vec3 nn,w,col; in float mt; uniform vec3 E; uniform vec4 S; uniform sampler2D env; out vec4 o;
+in vec3 nn,w,col; in float mt; uniform vec3 E; uniform vec4 S; uniform sampler2D env; out vec4 o; // S.w = nevel
 vec3 sky(vec3 d,float l){ float s=d.y/max(length(d.xz),.05); vec3 q=textureLod(env,envUv(atan(d.x,abs(d.z)+.05),abs(s)),l).rgb; q*=q*4.; return d.y<0.?q*vec3(.24,.25,.2):q*(d.z<0.?.75:1.); }
 void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; vec3 r=reflect(-v,n);
   float dif=max(dot(n,SUN),0.), hs=max(dot(n,normalize(v+SUN)),0.), f=pow(1.-max(dot(n,v),0.),5.);
@@ -1676,6 +1785,7 @@ void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; vec3 r
   else { bool rub=mt>1.5; c=col*(amb+SUNC*dif*1.3+SKYL*.35*max(dot(n,normalize(vec3(-.4,.7,-.6))),0.)); c+=sky(r,rub?6.:3.5)*(rub?.05:.07+.6*f)+SUNC*pow(hs,rub?24.:140.)*(rub?.18:1.6); }
   if(max(col.r,col.g)>1.2) c+=col*.55*clamp(1.-SKYL.g,0.,1.); // breeklichtje in de top van de dobber
   float al=1.; if(S.y>1.5&&S.y<2.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75)+col*.10,exp(-length(w-E)*.34)); c*=1.35; } else if(w.y<0.&&S.y>.5&&S.y<1.5){ float d=-w.y/.75; vec3 q=normalize(w-E); c=mix(vec3(.030,.040,.020)*FL,c*vec3(.8,.9,.6),exp(-d*.5)); al=exp(-d*(.42+S.z))*(1.-pow(1.-clamp(-q.y,0.,1.),5.)); }
+  if(S.w>.5) c=mix(c,hazeAt(-v),1.-exp(-length(w-E)*.0062*HZ));
   if(S.y>2.5&&w.y<.004) discard; o=vec4(show_(c),al); }`;
   var FISH_VS = `${HEAD}${CAM}
 layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec3 m;
@@ -2501,6 +2611,88 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     b.lathe([[-0.29, 0.0149], [-0.13, 0.0143]], (t) => ({ c: Math.sin(t * 150) > 0.2 ? [0.03, 0.03, 0.03] : [0.05, 0.05, 0.052], m: 2 }), 0, 0, 26);
     return b.done();
   }
+  var MILL_AXIS = 10.6;
+  function windmill() {
+    const b = new Builder(), thatch = [0.12, 0.095, 0.06], white = [0.62, 0.6, 0.55], green = [0.025, 0.075, 0.045], wood = [0.16, 0.09, 0.045];
+    const oct = (y, r, a) => {
+      const k = Math.PI / 4, m = (a % k + k) % k - k / 2, q = r * Math.cos(k / 2) / Math.cos(m);
+      return [q * Math.cos(a), y, q * Math.sin(a)];
+    };
+    b.grid(3, 64, (u, v) => oct(-0.2 + 2.2 * u, 3.4 - 0.12 * u, v * TAU), (_u, v, p) => ({ c: Math.abs(p[0]) < 0.5 && p[2] > 0 && p[1] < 1.9 ? green : Math.sin(p[1] * 60) > 0.9 || Math.floor(v * 80) % 9 === 0 ? [0.2, 0.09, 0.06] : [0.27, 0.12, 0.075] }), true);
+    b.grid(26, 64, (u, v) => oct(2 + 7.6 * u, 3.32 - 1.55 * u + 0.12 * Math.pow(u, 3), v * TAU), (u, v, p) => {
+      const g = 0.75 + 0.45 * Math.abs(Math.sin(v * 311 + Math.sin(u * 40) * 2));
+      return { c: Math.abs(p[0]) < 0.26 && p[2] > 0 && Math.abs(p[1] - 5.4) < 0.36 ? white : [thatch[0] * g, thatch[1] * g, thatch[2] * g], m: 2 };
+    }, true);
+    b.grid(18, 28, (u, v) => {
+      const a = u * Math.PI * 0.5, q = v * TAU;
+      return [1.75 * Math.cos(a) * Math.cos(q), 9.5 + 1.9 * Math.sin(a), 0.1 + 2.15 * Math.cos(a) * Math.sin(q)];
+    }, () => ({ c: [0.1, 0.08, 0.052], m: 2 }), true);
+    b.tube([[0, MILL_AXIS, 1.2], [0, MILL_AXIS, 2.95]], 0.24, { c: wood }, 10);
+    b.ball([0, MILL_AXIS, 2.98], [0.34, 0.34, 0.3], { c: [0.5, 0.05, 0.03], part: 1 }, 10);
+    for (const s of [-1, 0, 1]) b.tube([[s * 1.3, 9.7, -1.5], [s * 0.35, 1.2, -5.2]], 0.085, { c: white }, 6);
+    for (let k = 0; k < 4; k++) {
+      const a = k * TAU / 4 + 0.4, c = Math.cos(a), s = Math.sin(a), at = (r, w, z) => [c * r - s * w, MILL_AXIS + s * r + c * w, z];
+      b.tube([at(0, 0, 2.9), at(8.2, 0, 2.9)], (t) => 0.13 - 0.07 * t, { c: white, part: 1 }, 7);
+      for (let i = 0; i <= 15; i++) {
+        const r = 1.4 + 6.7 * i / 15;
+        b.tube([at(r, -0.32, 2.86), at(r, 1.35, 2.98)], 0.028, { c: wood, part: 1 }, 4);
+      }
+      for (const w of [0.5, 0.95, 1.35]) b.tube([at(1.4, w, 2.93), at(8.1, w, 2.93)], 0.026, { c: wood, part: 1 }, 4);
+      for (const f2 of [false, true]) b.grid(8, 4, (u, v) => at(1.7 + 4.3 * u, 0.1 + 1.2 * v, 2.9 + 0.05 * Math.sin(v * 3) + (f2 ? 0.02 : 0)), () => ({ c: [0.55, 0.45, 0.34], part: 1 }), f2);
+    }
+    return b.done();
+  }
+  function pier() {
+    const b = new Builder(), r = (n) => {
+      const x = Math.sin(n * 127.1) * 43758.5;
+      return x - Math.floor(x);
+    };
+    for (let i = 0; i < 67; i++) {
+      const z = 2.6 - i * 0.135, g = 0.72 + 0.5 * r(i), y = -0.012 + 0.012 * r(i + 7), w = 0.72 + 0.03 * r(i + 3), c = [0.19 * g, 0.16 * g, 0.125 * g];
+      b.grid(8, 20, (u, v) => {
+        const a = v * TAU, q = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.3);
+        return [w * (u * 2 - 1), y + 0.02 * q(Math.sin(a)), z + 0.061 * q(Math.cos(a))];
+      }, (_u, _v, p) => {
+        const k = 0.78 + 0.35 * Math.abs(Math.sin(p[2] * 210 + Math.sin(p[0] * 7 + i) * 1.6));
+        return { c: Math.abs(Math.abs(p[0]) - 0.55) < 0.012 && Math.abs(p[2] - z) < 0.012 ? [0.05, 0.045, 0.04] : [c[0] * k, c[1] * k, c[2] * k], m: 2 };
+      });
+    }
+    for (const s of [-1, 1]) {
+      b.tube([[s * 0.55, -0.08, 2.6], [s * 0.55, -0.08, -6.4]], 0.055, { c: [0.1, 0.085, 0.065] }, 8);
+      for (const [z, h] of [[2.5, 0.66], [0.2, 0.04], [-2, 0.5], [-5.2, 0.04]]) {
+        b.tube([[s * 0.8, -1.6, z], [s * 0.8, h, z]], 0.075, { c: [0.13, 0.11, 0.085], m: 2 }, 14);
+        b.ball([s * 0.8, h, z], [0.075, 0.02, 0.075], { c: [0.24, 0.21, 0.17], m: 2 }, 8);
+      }
+    }
+    b.tube(Array.from({ length: 60 }, (_, i) => {
+      const a = i * 0.32;
+      return [0.8 + 0.09 * Math.cos(a), 0.4 + 6e-3 * i * 0.5, 2.5 + 0.09 * Math.sin(a)];
+    }), 0.012, { c: [0.36, 0.29, 0.18], m: 2 }, 6);
+    return b.done();
+  }
+  function fallen() {
+    const b = new Builder(), N = 40, path = Array.from({ length: N + 1 }, (_, i) => {
+      const t = i / N;
+      return [0.35 * Math.sin(t * 3), 0.85 - 1.05 * t + 0.12 * Math.sin(t * 7), -1.2 + 8.6 * t];
+    });
+    const bark = (u, v, p) => {
+      const g = 0.6 + 0.6 * Math.abs(Math.sin(v * 41 + Math.sin(u * 60) * 1.7)), moss = Math.sin(v * TAU) > 0.35 ? 0.75 : 0, c = [0.15 * g, 0.105 * g, 0.075 * g];
+      return { c: mix(p[1] < 0.06 ? [c[0] * 0.45, c[1] * 0.45, c[2] * 0.45] : c, [0.07, 0.115, 0.03], p[1] > 0.1 ? moss : 0), m: 2 };
+    };
+    b.grid(N, 20, (u, v) => {
+      const x = u * N, i = Math.min(Math.floor(x), N - 1), t = x - i, a = v * TAU, r = (0.21 - 0.14 * u) * (1 + 0.06 * Math.sin(a * 5 + u * 20));
+      return [path[i][0] + (path[i + 1][0] - path[i][0]) * t + r * Math.cos(a), path[i][1] + (path[i + 1][1] - path[i][1]) * t + r * Math.sin(a), path[i][2] + (path[i + 1][2] - path[i][2]) * t];
+    }, bark, true);
+    for (let k = 0; k < 13; k++) {
+      const p = path[12 + k * 2], a = 0.3 + k * 2.4 % 2.6, L = 0.5 + 0.9 * Math.abs(Math.sin(k * 3.1));
+      b.tube([p, [p[0] + Math.cos(a) * L * 0.6, p[1] + Math.sin(a) * L * 0.7, p[2] + L * 0.5 * Math.sin(k * 5.3)], [p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L * (0.8 + 0.3 * Math.sin(k * 2.1)), p[2] + L * 0.95 * Math.sin(k * 5.3 + 0.4)]], (t) => 0.032 * (1 - 0.8 * t), { c: [0.12, 0.095, 0.075], m: 2 }, 6);
+    }
+    for (let k = 0; k < 9; k++) {
+      const a = k * 0.7;
+      b.tube([[0, 0.85, -1.15], [0.45 * Math.cos(a), 0.85 + 0.45 * Math.sin(a), -1.4], [0.85 * Math.cos(a + 0.3), 0.85 + 0.8 * Math.sin(a + 0.2), -1.35]], (t) => 0.07 * (1 - 0.85 * t), { c: [0.1, 0.075, 0.055], m: 2 }, 6);
+    }
+    return b.done();
+  }
 
   // src/view/trees.ts
   var add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -2509,11 +2701,11 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     return [a[0] / l, a[1] / l, a[2] / l];
   };
   var cross2 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  var KINDS = ["eik", "eik2", "els", "populier", "knotwilg", "knotwilg2", "berk", "struik"];
-  var SPRIG = { eik: 3, eik2: 3, els: 0, populier: 2, knotwilg: 1, knotwilg2: 1, berk: 2, struik: 0 };
+  var KINDS = ["eik", "eik2", "els", "populier", "knotwilg", "knotwilg2", "berk", "struik", "den", "spar"];
+  var SPRIG = { eik: 3, eik2: 3, els: 0, populier: 2, knotwilg: 1, knotwilg2: 1, berk: 2, struik: 0, den: 1, spar: 1 };
   function tree(kind) {
     const r = new Rng(KINDS.indexOf(kind) * 97 + 13), v = [], ix = [], leaves = [];
-    const bark = kind === "berk" ? 0.95 : kind === "populier" ? 0.5 : kind.startsWith("knot") ? 0.36 : kind === "els" ? 0.28 : 0.22;
+    const bark = kind === "berk" ? 0.95 : kind === "populier" ? 0.5 : kind.startsWith("knot") ? 0.36 : kind === "els" ? 0.28 : kind === "den" ? 0.42 : 0.22;
     const push = (p, n, s, t, a, b, c, d) => {
       v.push(...p, ...n, s, t, a, b, c, d);
     };
@@ -2595,6 +2787,39 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
           tuft(c, berk ? 6 : 7, 0.05, berk ? 0.4 : 0.5);
         }
         tuft(b, berk ? 3 : 5, 0.35, berk ? 0.38 : 0.5);
+      }
+    } else if (kind === "den") {
+      const trunk = grow([0, -0.15, 0], unit2([0.03, 1, 0.01]), 10.3, 16, 0.02, 0.045);
+      limb(trunk, (t) => 0.17 * (1 - 0.72 * t) * (1 + 0.4 * Math.exp(-t * 34)), 12);
+      let spin = 0;
+      for (let i = 0; i < 26; i++) {
+        spin += 2.4;
+        const t = 0.52 + 0.47 * (i / 25), q = on(trunk, t), len = 2.7 * Math.pow(Math.sin(Math.PI * (0.2 + 0.72 * (t - 0.52) / 0.48)), 0.8) * r.range(0.7, 1.15), b = grow(q.p, fork(q.d, 1.25 - 0.5 * (t - 0.5), spin), len, 6, 0.07, 0.12);
+        limb(b, (x) => 0.045 * (1 - 0.8 * x), 6);
+        for (let j = 0; j < 5; j++) {
+          const w = on(b, 0.35 + 0.65 * ((j + 0.7) / 5)), c = grow(w.p, fork(w.d, 0.9, r.range(0, 6.28)), 0.75, 4, 0.14, 0.1);
+          limb(c, (x) => 0.012 * (1 - 0.6 * x), 4);
+          tuft(c, 9, 0.1, 0.42);
+        }
+        tuft(b, 7, 0.55, 0.44);
+      }
+      for (let i = 0; i < 5; i++) {
+        const q = on(trunk, 0.25 + 0.05 * i), b = grow(q.p, fork(q.d, 1.45, i * 2.4), r.range(0.3, 0.8), 4, -0.03, 0.1);
+        limb(b, (x) => 0.022 * (1 - 0.85 * x), 5);
+      }
+    } else if (kind === "spar") {
+      const trunk = grow([0, -0.15, 0], [0, 1, 0], 11.2, 14, 0.02, 8e-3);
+      limb(trunk, (t) => 0.15 * (1 - 0.93 * t), 10);
+      let spin = 0;
+      for (let i = 0; i < 84; i++) {
+        spin += 2.4;
+        const t = 0.07 + 0.92 * Math.pow(i / 83, 0.92), q = on(trunk, t), len = (2.75 * Math.pow(1 - t, 0.85) + 0.18) * r.range(0.8, 1.1), b = grow(q.p, fork(q.d, 1.62 - 0.55 * t, spin), len, 6, i % 3 ? 0.02 : 0.05, 0.035);
+        limb(b, (x) => 0.026 * (1 - t * 0.6) * (1 - 0.8 * x), 5);
+        tuft(b, Math.ceil(4 + 10 * len / 2.7), 0.12, 0.5);
+        for (const g of [-1, 1]) {
+          const w = on(b, 0.5), c = grow(w.p, fork(w.d, 0.75 * g, 0), len * 0.42, 4, -0.01, 0.05);
+          tuft(c, Math.ceil(2 + 4 * len / 2.7), 0.1, 0.44);
+        }
       }
     } else if (kind === "struik") {
       for (let i = 0; i < 17; i++) {
@@ -2766,6 +2991,46 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       this.gl.uniform1i(this.gl.getUniformLocation(this.p, name), unit3);
     }
   };
+  var STANDS = {
+    plas: [
+      { kind: "knotwilg", at: [-6.4, 0, 0.2], size: 1.05, turn: 0.4 },
+      { kind: "knotwilg2", at: [6.9, 0, -1.4], size: 1.1, turn: 2.2 },
+      { kind: "knotwilg", at: [13.5, 0, -0.5], size: 0.95, turn: 4 },
+      { kind: "berk", at: [-8.5, 0, -8.5], size: 1, turn: 1 },
+      { kind: "berk", at: [-10.6, 0, -9.8], size: 0.82, turn: 3 },
+      { kind: "eik", at: [6.5, 0, -14], size: 1.15, turn: 0.7 },
+      { kind: "struik", at: [-3.6, 0, -7.5], size: 0.8, turn: 2 },
+      { kind: "struik", at: [10.4, 0, -8.6], size: 0.95, turn: 5 },
+      { kind: "els", at: [-15.5, 0, -3.5], size: 0.95, turn: 1.3 }
+    ],
+    ven: [
+      { kind: "den", at: [-7.4, 0, 0.1], size: 1.05, turn: 0.4 },
+      { kind: "berk", at: [6.6, 0, -0.9], size: 0.95, turn: 2.2 },
+      { kind: "spar", at: [10.5, 0, -1.6], size: 0.95, turn: 1 },
+      { kind: "den", at: [-11.5, 0, -2.2], size: 0.95, turn: 3 },
+      { kind: "spar", at: [-15, 0, -1.5], size: 1.05, turn: 2 },
+      { kind: "den", at: [-4.5, 0, -7], size: 1, turn: 5 },
+      { kind: "spar", at: [3.6, 0, -8.5], size: 0.85, turn: 0 },
+      { kind: "berk", at: [8, 0, -7], size: 0.9, turn: 1.4 },
+      { kind: "den", at: [14.5, 0, -5], size: 1.05, turn: 4.1 }
+    ],
+    vaart: [
+      { kind: "knotwilg", at: [-7.8, 0, -1.6], size: 1.1, turn: 0.4 },
+      { kind: "knotwilg2", at: [8.6, 0, -1.7], size: 1.05, turn: 2.2 },
+      { kind: "knotwilg", at: [17.4, 0, -1.8], size: 1, turn: 4 },
+      { kind: "knotwilg2", at: [-16.5, 0, -1.8], size: 1.1, turn: 1 },
+      { kind: "struik", at: [-3.4, 0, -9], size: 0.7, turn: 2 }
+    ],
+    meer: [
+      { kind: "els", at: [-8.5, 0, -6.6], size: 0.95, turn: 1.3 },
+      { kind: "els", at: [9.5, 0, -7], size: 1, turn: 3 },
+      { kind: "berk", at: [-4.2, 0, -11], size: 0.95, turn: 1 },
+      { kind: "struik", at: [4.2, 0, -8.6], size: 0.85, turn: 2 },
+      { kind: "eik", at: [7, 0, -16], size: 1.1, turn: 0.7 },
+      { kind: "struik", at: [-13, 0, -6.2], size: 0.9, turn: 5 }
+    ]
+  };
+  var NEARBY = new Set(Object.values(STANDS).flat().map((q) => q.kind));
   var View = class {
     gl;
     cv;
@@ -2776,17 +3041,9 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     reedTex;
     sprigTex;
     /** Echte 3D-bomen rond de visplek; verder weg staan platen van dezelfde bomen. */
-    stand3d = [
-      { kind: "knotwilg", at: [-6.4, 0, 0.2], size: 1.05, turn: 0.4 },
-      { kind: "knotwilg2", at: [6.9, 0, -1.4], size: 1.1, turn: 2.2 },
-      { kind: "knotwilg", at: [13.5, 0, -0.5], size: 0.95, turn: 4 },
-      { kind: "berk", at: [-8.5, 0, -8.5], size: 1, turn: 1 },
-      { kind: "berk", at: [-10.6, 0, -9.8], size: 0.82, turn: 3 },
-      { kind: "eik", at: [6.5, 0, -14], size: 1.15, turn: 0.7 },
-      { kind: "struik", at: [-3.6, 0, -7.5], size: 0.8, turn: 2 },
-      { kind: "struik", at: [10.4, 0, -8.6], size: 0.95, turn: 5 },
-      { kind: "els", at: [-15.5, 0, -3.5], size: 0.95, turn: 1.3 }
-    ];
+    get stand3d() {
+      return STANDS[place.id];
+    }
     trees = /* @__PURE__ */ new Map();
     refl;
     p;
@@ -2877,7 +3134,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       this.scaler = new Scaler(Math.min(devicePixelRatio || 1, 2));
       this.p = {
         env: new Prog(gl, QUAD_VS, ENV_FS),
-        water: new Prog(gl, QUAD_VS, WATER_FS),
+        water: new Prog(gl, QUAD_VS, waterFs()),
         sky: new Prog(gl, QUAD_VS, SKY_FS),
         reed: new Prog(gl, REED_VS, REED_FS),
         bill: new Prog(gl, BILL_VS, BILL_FS),
@@ -2886,7 +3143,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         fish: new Prog(gl, FISH_VS, FISH_FS),
         drop: new Prog(gl, DROP_VS, DROP_FS),
         prop: new Prog(gl, PROP_VS, PROP_FS),
-        uw: new Prog(gl, QUAD_VS, UW_FS),
+        uw: new Prog(gl, QUAD_VS, underFs()),
         tree: new Prog(gl, TREE_VS, TREE_FS)
       };
       this.sprigProg = new Prog(gl, SPRIG_VS, SPRIG_FS);
@@ -2926,7 +3183,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       };
       this.newEnv = () => tex(ENV_W, ENV_H, gl.REPEAT);
       this.env = this.newEnv();
-      this.treeTex = tex(4096, 2048, gl.CLAMP_TO_EDGE);
+      this.treeTex = tex(4096, 3072, gl.CLAMP_TO_EDGE);
       this.sprigTex = tex(1024, 1024, gl.CLAMP_TO_EDGE);
       this.reedTex = tex(2048, 1024, gl.CLAMP_TO_EDGE);
       this.fbo = gl.createFramebuffer();
@@ -2973,6 +3230,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         gl.viewport(0, 0, ENV_W, ENV_H);
         gl.enable(gl.SCISSOR_TEST);
         gl.useProgram(this.p.env.p);
+        this.p.env.set("land", ...place.far);
         gl.bindVertexArray(this.empty);
         n = Math.min(n, N - this.step2);
         gl.scissor(this.step2 * ENV_W / N, 0, n * ENV_W / N, ENV_H);
@@ -3000,8 +3258,11 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     }
     /** Bouwt lucht, bomen en riet in stappen, zodat de telefoon niet vastloopt. Geeft voortgang 0..1. */
     prepare() {
-      const gl = this.gl, total = TILES + KINDS.length + 2, i = this.tile;
-      if (i >= total) return 1;
+      const gl = this.gl, total = this.moving ? TILES : TILES + KINDS.length + 2, i = this.tile;
+      if (i >= total) {
+        this.moving = false;
+        return 1;
+      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
@@ -3016,6 +3277,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         gl.enable(gl.SCISSOR_TEST);
         gl.scissor(i * ENV_W / TILES, 0, ENV_W / TILES, ENV_H);
         gl.useProgram(this.p.env.p);
+        this.p.env.set("land", ...place.far);
         gl.bindVertexArray(this.empty);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.disable(gl.SCISSOR_TEST);
@@ -3041,7 +3303,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
           gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
         } else {
           m = this.upload(tree(KINDS[k]));
-          if (this.stand3d.some((q2) => q2.kind === KINDS[k])) this.trees.set(KINDS[k], m);
+          if (NEARBY.has(KINDS[k])) this.trees.set(KINDS[k], m);
           gl.enable(gl.DEPTH_TEST);
           const q = this.p.tree;
           gl.useProgram(q.p);
@@ -3082,6 +3344,75 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return ++this.tile / total;
     }
+    moving = false;
+    /** Verhuist naar de gekozen stek: ander water, andere oever, andere horizon. Daarna `prepare()` tot hij klaar is. */
+    relocate() {
+      const gl = this.gl;
+      gl.deleteProgram(this.p.water.p);
+      gl.deleteProgram(this.p.uw.p);
+      this.p.water = new Prog(gl, QUAD_VS, waterFs());
+      this.p.uw = new Prog(gl, QUAD_VS, underFs());
+      gl.deleteVertexArray(this.bills.vao);
+      this.bills = this.upload(this.plant());
+      this.coming = null;
+      this.step2 = 0;
+      this.shine(pack(this.scene));
+      this.tile = 0;
+      this.moving = true;
+      this.ringData.fill(0);
+      this.reset();
+      this.yaw = 0;
+      this.trophy = 0;
+    }
+    /** Losse blikvangers per stek: molen, steiger, omgevallen boom. */
+    scenery(cam, time) {
+      const id = place.id;
+      if (id === "plas") return;
+      const gl = this.gl, p = this.p.prop;
+      cam(p);
+      p.sampler("env", 0);
+      p.set("Q", id === "vaart" ? MILL_AXIS : 0, 0, 0);
+      p.set("G", time * (0.18 + 0.5 * this.scene.wind), 0, 0, 0);
+      const draw = (m, at, a, k, wet, haze) => {
+        p.set("P", ...at);
+        p.set("X", Math.cos(a), 0, -Math.sin(a));
+        p.set("Y", 0, 1, 0);
+        p.set("Z", Math.sin(a), 0, Math.cos(a));
+        p.set("S", k, wet, 0, haze);
+        gl.bindVertexArray(m.vao);
+        gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+      };
+      if (id === "vaart") {
+        const m = this.good("windmill", windmill);
+        draw(m, [9, 0, 53], Math.PI + 0.3, 1.08, 0, 1);
+        draw(m, [-62, 0, 118], Math.PI - 0.5, 1.1, 0, 1);
+      }
+      if (id === "meer") draw(this.good("pier", pier), [BANK.x, 0, BANK.z], 0, 1, 3, 0);
+      if (id === "ven") {
+        const x = -5.6;
+        let z = BANK.z - 3;
+        while (shore(x, z) < 0 && z < BANK.z + 6) z += 0.1;
+        draw(this.good("fallen", fallen), [x, 0, z], 0.42, 1, 3, 0);
+      }
+    }
+    /** Oeverlijn met punten om de `gap` meter: plek en richting het land in. */
+    outline(gap) {
+      const pts = Array.from({ length: 1440 }, (_, i) => {
+        const a = -Math.PI + i / 1440 * 6.28319, q = shoreR(a);
+        return [Math.cos(a) * q, Math.sin(a) * q];
+      }), out2 = [];
+      let left = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], d = Math.hypot(x1 - x0, z1 - z0);
+        let t = left;
+        for (; t < d; t += gap) {
+          const x = x0 + (x1 - x0) * t / d, z = z0 + (z1 - z0) * t / d, s = shore(x, z), gx = s - shore(x + 0.3, z), gz = s - shore(x, z + 0.3), l = Math.hypot(gx, gz) || 1;
+          out2.push({ x, z, nx: gx / l, nz: gz / l });
+        }
+        left = t - d;
+      }
+      return out2;
+    }
     /** Zet bomen en rietkragen rond de plas; bij de visplek op de kant blijft het open. */
     plant() {
       const r = new Rng(21), v = [], ix = [];
@@ -3094,6 +3425,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         const q = shoreR(a) + out2;
         return [Math.cos(a) * q, Math.sin(a) * q];
       };
+      if (place.id !== "plas") return this.plantAt(r, quad, () => ({ data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 2, 4] }));
       const T = (k) => KINDS.indexOf(k), near = (x, z) => Math.hypot(x - BANK.x, z - BANK.z);
       const put = (x, z, kind, k) => {
         if (near(x, z) > 19) quad(x, z, 12 * k, 12 * k, 0, T(kind), -0.1 * k);
@@ -3122,6 +3454,54 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         quad(x, z, 3 * k, 3 * k, 1, r.next() < 0.6 ? 0 : 1, -0.15 * k);
       }
       return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 2, 4] };
+    }
+    /** Beplanting van de andere stekken, langs de hele oeverlijn. */
+    plantAt(r, quad, done) {
+      const id = place.id, free = id === "ven" ? 14 : 19, line = this.outline(0.5), pick = () => line[Math.floor(r.next() * line.length)];
+      const put = (x, z, kind, k) => {
+        if (Math.hypot(x - BANK.x, z - BANK.z) > free && shore(x, z) < -0.4) quad(x, z, 12 * k, 12 * k, 0, KINDS.indexOf(kind), -0.1 * k);
+      };
+      const off = (out2) => {
+        const q = pick();
+        return [q.x + q.nx * out2, q.z + q.nz * out2];
+      };
+      if (id === "ven") for (let i = 0; i < 460; i++) {
+        const out2 = 1.6 + 32 * Math.pow(r.next(), 1.25), [x, z] = off(out2), q = r.next();
+        if (out2 < 4.5) put(x, z, q < 0.42 ? "struik" : q < 0.75 ? "berk" : "den", q < 0.42 ? r.range(0.45, 0.8) : r.range(0.7, 1));
+        else put(x, z, q < 0.48 ? "den" : q < 0.78 ? "spar" : q < 0.95 ? "berk" : "eik", r.range(0.85, 1.3));
+      }
+      if (id === "vaart") {
+        for (const s of [-1, 1]) for (let x = -90; x < 92; x += 8.6) {
+          if (r.next() < 0.13) continue;
+          const z0 = s * (shoreR(Math.PI / 2) + 2.4) + r.range(-0.3, 0.3);
+          put(x + r.range(-0.6, 0.6), z0 + s * 0.9 * Math.sin(0.07 * x), r.next() < 0.5 ? "knotwilg" : "knotwilg2", r.range(0.95, 1.15));
+        }
+        for (let i = 0; i < 26; i++) {
+          const [x, z] = off(r.range(1.5, 4));
+          put(x, z, "struik", r.range(0.35, 0.6));
+        }
+        for (const [cx, cz, n2] of [[-38, 62, 13], [44, 74, 12], [-70, 40, 8], [30, -62, 9]]) for (let i = 0; i < n2; i++) {
+          const q = r.next();
+          put(cx + r.range(-11, 11), cz + r.range(-6, 6), q < 0.4 ? "populier" : q < 0.65 ? "eik" : q < 0.85 ? "els" : "struik", q < 0.4 ? r.range(1.15, 1.4) : r.range(0.8, 1.15));
+        }
+      }
+      if (id === "meer") for (let i = 0; i < 520; i++) {
+        const [x, z] = off(2.5 + 34 * Math.pow(r.next(), 1.4)), a = Math.atan2(z, x), wood = 0.5 + 0.5 * Math.sin(a * 7 + 0.4) + 0.4 * Math.sin(a * 17 + 2), q = r.next();
+        if (r.next() > wood * 0.95 + 0.12) continue;
+        put(x, z, q < 0.28 ? "els" : q < 0.5 ? "struik" : q < 0.68 ? "eik" : q < 0.82 ? "berk" : q < 0.92 ? "populier" : "den", r.range(0.8, 1.35));
+      }
+      const step2 = 0.42;
+      let n = 0;
+      for (const q of this.outline(step2)) {
+        n++;
+        const c = 0.5 + 0.32 * Math.sin(n * step2 * 0.11 + 1) + 0.24 * Math.sin(n * step2 * 0.37) + r.range(-0.12, 0.12);
+        if (c > place.reed + 0.12) continue;
+        const o = -0.55 + n % 2 * 0.9 + r.range(-0.25, 0.25), x = q.x + q.nx * o, z = q.z + q.nz * o;
+        if (Math.hypot(x - BANK.x, z - BANK.z) < (place.pier ? 4.4 : 5.2) || Math.abs(x - BANK.x) < (place.pier ? 2.4 : 0) && z < BANK.z) continue;
+        const k = r.range(0.75, 1.15) * (id === "ven" ? 0.6 : 1);
+        quad(x, z, 3 * k, 3 * k, 1, r.next() < 0.6 ? 0 : 1, -0.15 * k);
+      }
+      return done();
     }
     noise() {
       const n = 256, h = new Float32Array(n * n), px = new Uint8Array(n * n * 4);
@@ -3310,8 +3690,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
           cam(q);
           q.set("at", BANK.x, BANK.z, 0, 1);
           gl.bindVertexArray(this.reed.vao);
-          gl.drawElements(gl.TRIANGLES, this.reed.n, gl.UNSIGNED_INT, 0);
-          if (!mir && !g.stand.boat) {
+          if (place.near) gl.drawElements(gl.TRIANGLES, this.reed.n, gl.UNSIGNED_INT, 0);
+          if (!mir && !g.stand.boat && place.grass) {
             gl.bindVertexArray(this.grass.vao);
             gl.drawElements(gl.TRIANGLES, this.grass.n, gl.UNSIGNED_INT, 0);
           }
@@ -3330,6 +3710,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
           gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
         }
         gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+        this.scenery(cam, time);
         if (this.boatVisible) this.boatParts(cam, boat2, bp, BX, BY, BZ, sail2);
       };
       this.mirrorSize(Math.max(2, W >> 1), Math.max(2, H >> 1));
@@ -3983,11 +4364,16 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     plug: "M136 21Q122 22 114 34T92 40Q82 40 78 26Q72 24 64 36T40 40T12 26",
     shad: "M138 22Q132 80 124 82Q116 58 106 82Q98 58 88 82Q78 58 68 81Q58 58 48 78Q36 54 12 36"
   };
-  var pond = Array.from({ length: 60 }, (_, i) => {
-    const a = i / 60 * 6.2832, r = shoreR(a) * 0.86;
-    return `${i ? "L" : "M"}${(75 + r * Math.cos(a)).toFixed(1)} ${(48 - r * Math.sin(a)).toFixed(1)}`;
-  }).join("") + "Z";
+  var fit = () => 34 / Math.max(...Array.from({ length: 30 }, (_, i) => shoreR(i * 0.21) * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.21)))));
+  var pond0 = () => {
+    const k = fit();
+    return Array.from({ length: 60 }, (_, i) => {
+      const a = i / 60 * 6.2832, r = shoreR(a) * k;
+      return `${i ? "L" : "M"}${(75 + r * Math.cos(a)).toFixed(1)} ${(48 - r * Math.sin(a)).toFixed(1)}`;
+    }).join("") + "Z";
+  };
   function drawing(id, photo2) {
+    const pond2 = pond0(), k = fit();
     if (RUN[id]) {
       const l = LURES.find((q) => q.id === id);
       return water(`${bed}${weeds}<path d="${RUN[id]}" fill="none" stroke="#fff3cf" stroke-width="2.4" stroke-dasharray="1 5.5" stroke-linecap="round"/><image href="${photo2(id)}" x="4" y="${id === "shad" ? 30 : 22}" width="42" height="30"/>`, `${l.name} door het water`);
@@ -3998,8 +4384,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     }
     if (id === "carbon") return water(`<path d="M0 34Q40 40 60 60T110 86L150 90V86a10 10 0 0 1-10 10H10A10 10 0 0 1 0 86z" fill="#4a3c24"/><path d="M0 10L62 5" stroke="#c98f3c" stroke-width="2.600" stroke-linecap="round"/><path d="M62 5L70 50" stroke="#fff6dc" stroke-width=".8"/><path d="M0 14L104 4" stroke="#191b1f" stroke-width="2.600" stroke-linecap="round"/><path d="M104 4L114 78" stroke="#fff6dc" stroke-width=".8"/><path d="M66.500 21v7M107 21v7" stroke="#d8452a" stroke-width="3" stroke-linecap="round"/><image href="${photo2("blankvoorn")}" x="70" y="42" width="24" height="12"/><image href="${photo2("brasem")}" x="112" y="58" width="38" height="26"/>`, "Carbon reikt verder, tot in dieper water");
     if (id === "baitcaster") return `<svg viewBox="0 0 150 96" role="img" aria-label="Je legt je aas precies naast de planten"><rect width="150" height="96" rx="10" fill="#3f7467"/>${[[104, 22, 9], [119, 30, 8], [112, 42, 8], [128, 44, 9], [132, 18, 8], [98, 34, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#86a53f"/><path d="M${x} ${y}l${r} -3v5z" fill="#3f7467"/>`).join("")}<path d="M14 86Q36 30 84 40" fill="none" stroke="#fff3cf" stroke-width="2.400" stroke-dasharray="1 5.500" stroke-linecap="round"/><circle cx="84" cy="41" r="9" fill="none" stroke="#fff3cf" stroke-width="1.600"/><circle cx="84" cy="41" r="2.600" fill="#d8321f"/></svg>`;
-    if (id === "werphengel") return `<svg viewBox="0 0 150 96" role="img" aria-label="Je komt veel verder dan met de stok"><defs><clipPath id="pl"><path d="${pond}"/></clipPath></defs><rect width="150" height="96" rx="10" fill="#8d9a54"/><path d="${pond}" fill="#3f7467" stroke="#d9c58d" stroke-width="2.5"/><g clip-path="url(#pl)"><circle cx="75" cy="83" r="50" fill="#fff3cf" opacity=".22"/><circle cx="75" cy="83" r="50" fill="none" stroke="#fff3cf" stroke-width="1.6" stroke-dasharray="1 4.500" stroke-linecap="round"/><circle cx="75" cy="83" r="12" fill="#fff3cf" opacity=".5"/></g><image href="${photo2("snoek")}" x="52" y="38" width="46" height="14"/><circle cx="75" cy="82" r="3.500" fill="#d8321f" stroke="#fff" stroke-width="1.400"/></svg>`;
-    if (id === "boot") return `<svg viewBox="0 0 150 96" role="img" aria-label="Met de boot kom je op de hele plas"><rect width="150" height="96" rx="10" fill="#8d9a54"/><path d="${pond}" fill="#3f7467" stroke="#d9c58d" stroke-width="2.5"/>${WEEDS.map(([x, z, r]) => `<circle cx="${75 + x * 0.86}" cy="${48 - z * 0.86}" r="${r * 0.62}" fill="#86a53f"/>`).join("")}<path d="M75 78Q60 60 74 52T104 60Q116 44 96 34T62 26Q46 30 50 44" fill="none" stroke="#fff3cf" stroke-width="2.4" stroke-dasharray="1 5.5" stroke-linecap="round"/><circle cx="75" cy="79" r="4.5" fill="#d8321f" stroke="#fff" stroke-width="1.6"/><image href="${photo2("boot")}" x="30" y="34" width="38" height="28"/></svg>`;
+    if (id === "werphengel") return `<svg viewBox="0 0 150 96" role="img" aria-label="Je komt veel verder dan met de stok"><defs><clipPath id="pl"><path d="${pond2}"/></clipPath></defs><rect width="150" height="96" rx="10" fill="#8d9a54"/><path d="${pond2}" fill="#3f7467" stroke="#d9c58d" stroke-width="2.5"/><g clip-path="url(#pl)"><circle cx="75" cy="83" r="50" fill="#fff3cf" opacity=".22"/><circle cx="75" cy="83" r="50" fill="none" stroke="#fff3cf" stroke-width="1.6" stroke-dasharray="1 4.500" stroke-linecap="round"/><circle cx="75" cy="83" r="12" fill="#fff3cf" opacity=".5"/></g><image href="${photo2("snoek")}" x="52" y="38" width="46" height="14"/><circle cx="75" cy="82" r="3.500" fill="#d8321f" stroke="#fff" stroke-width="1.400"/></svg>`;
+    if (id === "boot") return `<svg viewBox="0 0 150 96" role="img" aria-label="Met de boot kom je op de hele plas"><rect width="150" height="96" rx="10" fill="#8d9a54"/><path d="${pond2}" fill="#3f7467" stroke="#d9c58d" stroke-width="2.5"/>${WEEDS.map(([x, z, r]) => `<circle cx="${75 + x * k}" cy="${48 - z * k}" r="${r * k * 0.72}" fill="#86a53f"/>`).join("")}<path d="M75 78Q60 60 74 52T104 60Q116 44 96 34T62 26Q46 30 50 44" fill="none" stroke="#fff3cf" stroke-width="2.4" stroke-dasharray="1 5.5" stroke-linecap="round"/><circle cx="75" cy="79" r="4.5" fill="#d8321f" stroke="#fff" stroke-width="1.6"/><image href="${photo2("boot")}" x="30" y="34" width="38" height="28"/></svg>`;
     if (id === "anker") return water(`${bed}<path d="M92 17Q100 46 122 84" stroke="#f0dcae" stroke-width="2" fill="none"/><path d="M116 80l7 7 7-6M123 87v-9" stroke="#dfe5e6" stroke-width="2.6" fill="none" stroke-linecap="round"/><image href="${photo2("boot")}" x="30" y="-12" width="72" height="52"/><g stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M8 6h20q5 0 5-4M10 12h15"/></g>`, "Boot blijft liggen aan het anker");
     if (id === "diepte") return water(`<path d="M0 60Q26 56 44 74T92 82T126 58T150 54v32a10 10 0 0 1-10 10H10A10 10 0 0 1 0 86z" fill="#4a3c24"/><path d="M66 24v50" stroke="#ffcf45" stroke-width="2" stroke-dasharray="3 3"/><path d="M61 70l5 7 5-7" fill="#ffcf45"/><image href="${photo2("boot")}" x="30" y="-12" width="72" height="52"/><text x="76" y="56" fill="#fff3cf" font-size="17" font-weight="700">2,4 m</text>`, "Diepte onder de boot");
     if (id === "lijn") return `<svg viewBox="0 0 150 96" role="img" aria-label="Breekt bij 8,7 in plaats van 6,1 kilo"><rect width="150" height="96" rx="10" fill="#2a352c"/><rect x="12" y="20" width="84" height="16" rx="8" fill="#8b9186"/><rect x="12" y="58" width="122" height="22" rx="11" fill="#d8dc25"/><text x="20" y="33" font-size="13" font-weight="700" fill="#1c241d">6,1 kg</text><text x="20" y="75" font-size="17" font-weight="800" fill="#1c241d">8,7 kg</text></svg>`;
@@ -4507,25 +4893,31 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     return i;
   }
   var priceOf = (id) => ITEMS.find((i) => i.id === id || i.lure === id)?.price ?? 0;
-  var pond2 = new Pond(seed());
-  var boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35);
-  var stand = { x: BANK.x, z: BANK.z, boat: false };
-  var deep = 0.8;
-  var slipN = 11;
-  function rig() {
-    if (rod === "werphengel" || rod === "baitcaster") return new Game(seed(), bait, pond2, stand, tackleOf(career, rod));
-    const p = new Pole(seed(), bait, pond2, stand, rod);
-    deep = Math.min(deep, rod === "carbon" ? 2.6 : 2);
-    p.deep = deep;
-    return p;
-  }
   var MOOD = "strakke-sfeer";
   var isScene = (x) => SCENES.some((s) => s.id === x);
   var mood = {};
   try {
     const m = JSON.parse(localStorage.getItem(MOOD) ?? "{}");
-    mood = { last: isScene(m.last) ? m.last : void 0, pick: isScene(m.pick) ? m.pick : null, quiet: !!m.quiet };
+    mood = { last: isScene(m.last) ? m.last : void 0, pick: isScene(m.pick) ? m.pick : null, quiet: !!m.quiet, place: PLACES.some((p) => p.id === m.place) ? m.place : void 0 };
   } catch {
+  }
+  {
+    const open = openPlaces(career);
+    setPlace(mood.place ? open[(open.indexOf(mood.place) + 1) % open.length] : "plas");
+  }
+  var seen = PLACES.findIndex((p) => p.id === place.id);
+  var moving = false;
+  var pond = new Pond(seed());
+  var boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35);
+  var stand = { x: BANK.x, z: BANK.z, boat: false };
+  var deep = 0.8;
+  var slipN = 11;
+  function rig() {
+    if (rod === "werphengel" || rod === "baitcaster") return new Game(seed(), bait, pond, stand, tackleOf(career, rod));
+    const p = new Pole(seed(), bait, pond, stand, rod);
+    deep = Math.min(deep, rod === "carbon" ? 2.6 : 2);
+    p.deep = deep;
+    return p;
   }
   var saveMood = () => {
     try {
@@ -4557,6 +4949,57 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     veil.style.transition = "opacity 7s ease-in-out";
     veil.style.opacity = "0";
   }
+  function travel(id) {
+    if (id === place.id || moving || !view) return;
+    veil.width = cv.width;
+    veil.height = cv.height;
+    veil.getContext("2d")?.drawImage(cv, 0, 0);
+    veil.style.transition = "none";
+    veil.style.opacity = "1";
+    setPlace(id);
+    mood.place = id;
+    saveMood();
+    pond = new Pond(seed());
+    boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35);
+    stand.boat = false;
+    sail = false;
+    look = 0;
+    seat();
+    gaze.reset();
+    view.relocate();
+    moving = true;
+    turnIn = Math.max(turnIn, 90);
+    fresh();
+  }
+  function showPlace() {
+    const p = PLACES[seen], open = openPlaces(career).includes(p.id);
+    text("pname2", p.name);
+    text("pabout", open ? p.about : `Ontdek je als ${LEVELS[p.level].name}`);
+    show("plock", !open);
+    for (const b of ["bank", "boat"]) $(b).disabled = !open;
+    if (open) travel(p.id);
+  }
+  for (const [b, d] of [["pprev", -1], ["pnext", 1]]) $(b).addEventListener("click", () => {
+    if (moving) return;
+    click();
+    seen = (seen + d + PLACES.length) % PLACES.length;
+    showPlace();
+  });
+  $("home").addEventListener("click", () => {
+    click();
+    playing = false;
+    tray = false;
+    stand.boat = false;
+    sail = false;
+    look = 0;
+    seat();
+    gaze.reset();
+    fresh();
+    if (view) view.yaw = 0;
+    seen = PLACES.findIndex((p) => p.id === place.id);
+    $("start").hidden = false;
+    showPlace();
+  });
   var hurry = () => {
     if (veil.style.opacity === "0" && veil.style.transition.includes("7s")) veil.style.transition = "opacity .5s";
   };
@@ -4847,7 +5290,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     if (boat.anchor) boat.anchor = null;
     else {
       boat.anchor = { x: boat.x, z: boat.z };
-      pond2.disturb(boat.x, boat.z, 1, 1);
+      pond.disturb(boat.x, boat.z, 1, 1);
       view?.splash(boat.x + Math.sin(boat.yaw) * 1.9, boat.z + Math.cos(boat.yaw) * 1.9, 0.5);
       splash(0.4);
     }
@@ -4860,8 +5303,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     if (!onEnd && e.detail) e.stopPropagation();
   }, true);
   $("again").addEventListener("click", () => {
-    if (game.result?.cause === "geland" && !game.pole) pond2.replace(game.who);
-    if (!game.pole) pond2.mix();
+    if (game.result?.cause === "geland" && !game.pole) pond.replace(game.who);
+    if (!game.pole) pond.mix();
     look = view?.yaw ?? look;
     fresh();
     $("end").hidden = true;
@@ -5231,7 +5674,9 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     fresh();
     if (view) view.yaw = 0;
     item = ITEMS[0];
+    seen = 0;
     closeShop();
+    showPlace();
     playing = false;
     $("end").hidden = true;
     $("start").hidden = false;
@@ -5266,6 +5711,15 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       view.drawShop(goods(item.id), clock, dt, (q.left + q.width / 2) / cv.clientWidth * 2 - 1, 1 - (q.top + q.height * 0.52) / cv.clientHeight * 2);
       return;
     }
+    if (moving) {
+      let p = 0;
+      for (let i = 0; i < 2 && p < 1; i++) p = view.prepare();
+      if (p < 1) return;
+      moving = false;
+      void veil.offsetWidth;
+      veil.style.transition = "opacity 1.6s ease-in-out";
+      veil.style.opacity = "0";
+    }
     if (charging) charge = clamp(charge + dt / 1.1, 0, 1);
     acc += dt;
     const input = { reel: held.reel, rodUp: held.rod, drag: slipN }, helm = sail && !boat.anchor ? held : { left: false, right: false, ahead: false };
@@ -5276,7 +5730,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       game.step(input);
       acc -= DT;
     }
-    pond2.disturb(boat.x, boat.z, helm.ahead || helm.left || helm.right ? 1 : 0, dt);
+    pond.disturb(boat.x, boat.z, helm.ahead || helm.left || helm.right ? 1 : 0, dt);
     if (sail) look = boat.yaw;
     {
       const t = gaze.step(dt, body(), game.phase !== "klaar" || sail && (helm.ahead || helm.left || helm.right), charging || view.throwing || game.phase === "einde");
@@ -5338,6 +5792,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     show("rowing", sail);
     show("moor", sail);
     show("money", calm);
+    show("home", calm);
     show("me", calm);
     show("sky", calm);
     text("mlevel", LEVELS[levelOf(career)].name);
@@ -5416,7 +5871,9 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     $("load").hidden = true;
     $("start").hidden = false;
     mood.last = view.scene.id;
+    mood.place = place.id;
     saveMood();
+    showPlace();
     startCards();
     last = t;
     frame(t);
