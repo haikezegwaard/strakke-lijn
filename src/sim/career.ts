@@ -108,7 +108,7 @@ export function settle(c0: Career, o: Outcome): { career: Career; news: News[] }
     if (!record) { c.xp += white ? 5 : 10; if (c0.total) news.push({ kind: 'first', text: `Je eerste ${NAMES[fish].toLowerCase()}` }); }
     else if (c0.best[o.lure] === undefined) { c.xp += white ? 2 : 15; if (c0.total) news.push({ kind: 'first', text: 'Eerste op dit aas' }); }
     if (record && cm > record) { c.xp += 10; news.push({ kind: 'record', text: `Grootste ${NAMES[fish].toLowerCase()} tot nu toe` }); }
-    c.best[o.lure] = Math.max(c0.best[o.lure] ?? 0, cm); c.top[fish] = Math.max(record, cm); c.catches = [{ fish, cm, kg: Math.round(mass * 10) / 10, lure: o.lure, boat: o.boat, day: o.day }, ...c0.catches].slice(0, 30);
+    c.best[o.lure] = Math.max(c0.best[o.lure] ?? 0, cm); c.top[fish] = Math.max(record, cm); c.catches = [{ fish, cm, kg: Math.round(mass * 100) / 100, lure: o.lure, boat: o.boat, day: o.day }, ...c0.catches].slice(0, 30);
     for (const q of openQuests(c0)) if (!!q.pole === white && q.met(o, c)) { c.done.push(q.id); c.money += q.pay; c.xp += white ? 8 : 20; news.push({ kind: 'quest', amount: q.pay, text: q.text }); }
   } else if (o.result.time) {
     c.streak = 0; c.lost++; c.xp += o.result.species === 'snoek' ? 2 : 1;

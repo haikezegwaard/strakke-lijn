@@ -92,7 +92,7 @@ const overWater = () => shore(stand.x + Math.sin(look) * 6, stand.z + Math.cos(l
 
 function seat() { if (stand.boat) { stand.x = boat.x - Math.sin(boat.yaw) * 0.35; stand.z = boat.z - Math.cos(boat.yaw) * 0.35; } else { stand.x = BANK.x; stand.z = BANK.z; } }
 function release() { for (const k of Object.keys(held) as Hold[]) held[k] = false; charging = false; document.querySelectorAll('button.on').forEach(b => b.classList.remove('on')); }
-function fresh() { view?.fit(has(career, 'molen'), has(career, 'lijn')); if (!rodsOf(career).includes(rod)) rod = rodsOf(career).at(-1)!; if (!stockOf(career, bait.id) || !fits(bait)) bait = standard(); game = rig(); showLures(); showDrag(); wasPhase = game.phase; charge = 0; view?.reset(); release(); }
+function fresh() { if (view?.mat) cv.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' }); view?.fit(has(career, 'molen'), has(career, 'lijn')); if (!rodsOf(career).includes(rod)) rod = rodsOf(career).at(-1)!; if (!stockOf(career, bait.id) || !fits(bait)) bait = standard(); game = rig(); showLures(); showDrag(); wasPhase = game.phase; charge = 0; view?.reset(); release(); }
 /** Kies kant of boot. De boot ligt vlak bij de visplek afgemeerd en blijft liggen waar je hem achterlaat. */
 function go(toBoat: boolean) {
   tray = false;
@@ -235,10 +235,10 @@ function say(): string {
 }
 
 function ended() {
-  const r = game.result; if (!r) return; const won = r.cause === 'geland', cm = Math.round(r.length), white = r.species !== 'snoek', rule = white ? 60 : RULE;
-  text('head', won && white ? NAMES[r.species] : HEAD[r.cause]); if (won) ruler(document.querySelector('.ruler')!, rule); text('tip', won ? '' : r.tip); show('tip', !won); show('mat', won); show('size', won);
+  const r = game.result; if (!r) return; const won = r.cause === 'geland', cm = Math.round(r.length);
+  text('head', won ? NAMES[r.species] : HEAD[r.cause]); text('tip', won ? '' : r.tip); show('tip', !won); show('size', won);
   const { career: next, news } = settle(career, { result: r, rod, lure: bait.id, boat: stand.boat, day: today() }); keep(next); showLures();
-  if (won) { const p = $('catch'), w = `${(cm / rule) * 100}%`; p.style.width = '0'; setTimeout(() => { p.style.width = w; }, 60); $('size').replaceChildren(`${cm} cm`, el('small', weight(r.mass))); }
+  if (won) $('size').replaceChildren(`${cm} cm`, el('small', weight(r.mass)));
   const line = (n: News) => el('li', '', n.kind, el('span', n.kind === 'level' ? `${n.text}, er is meer te koop` : n.text), ...('amount' in n ? [sum(n.amount, '+')] : []));
   $('log').replaceChildren(...news.map(line)); $('log').hidden = !news.length; if (won) setTimeout(coin, 380);
   onEnd = false; $('end').hidden = false; $('told').scrollTop = 0;
@@ -255,7 +255,6 @@ function ruler(svg: SVGElement, RULE = 115) {
   let d = ''; for (let i = 0; i <= RULE; i += 1) d += `M${i} 100v${i % 10 ? (i % 5 ? -9 : -15) : -24}`;
   svg.setAttribute('viewBox', `0 0 ${RULE} 100`); svg.setAttribute('preserveAspectRatio', 'none'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); p.setAttribute('stroke', '#f6efdf'); p.setAttribute('stroke-width', '1'); p.setAttribute('vector-effect', 'non-scaling-stroke'); svg.replaceChildren(p); return svg;
 }
-ruler(document.querySelector('.ruler')!);
 
 // Hengelsportzaak: één product op de toonbank, de rest op de plank eronder
 type Tab = 'winkel' | 'opdrachten' | 'vangstboek' | 'profiel';
@@ -380,6 +379,9 @@ function frame(ms: number) {
   const side = stand.boat ? 'riem' : 'boot'; if ($('swap2').dataset.is !== side) { $('swap2').dataset.is = side; $('swapart').replaceChildren(photo(side)); text('swapcap', stand.boat ? 'Varen' : 'Boot'); $('swap2').setAttribute('aria-label', stand.boat ? 'Varen' : 'Naar de boot'); }
   view!.boatVisible = own; view!.under = under; if (charging) view!.charge = charge;
   view!.draw(game, boat, look, sail, gaze, clock, dt);
+  if (game.phase === 'einde' && game.result?.cause === 'geland' && !view!.mat) { // van het water naar de onthaakmat
+    veil.width = cv.width; veil.height = cv.height; veil.getContext('2d')?.drawImage(cv, 0, 0); veil.style.transition = 'none'; veil.style.opacity = '1'; void veil.offsetWidth; veil.style.transition = 'opacity .7s ease-in-out'; veil.style.opacity = '0'; view!.mat = true;
+  }
 
   // Grote knop: dobber om te werpen, molen om in te halen; de ring toont worpkracht of spanning
   const strain = clamp(ready ? charge * (busy ? 1 : 0) : game.phase === 'einde' ? 0 : game.tension / game.strength, 0, 1), rb = $('reel'), ring = $('ring');

@@ -54,7 +54,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 /* Resultaat */
 #end{position:fixed;inset:auto 0 0;max-height:56%;display:flex;flex-direction:column;padding:26px max(24px,calc(50% - 210px)) max(22px,env(safe-area-inset-bottom));background:linear-gradient(#141b1700,#141b17e6 34px)}
 #told{overflow-y:auto;min-height:0;touch-action:pan-y}#end h2{display:flex;justify-content:space-between;align-items:baseline;font-size:30px;line-height:1.1}#size small{font-size:17px;font-weight:400;color:var(--dim);margin-left:10px}#end p{margin:8px 0 6px;color:var(--dim)}
-#mat{position:relative;height:18px;margin:12px 0 4px}#mat svg{position:absolute;inset:0;width:100%;height:100%;opacity:.45}#mat i{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--gold);transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
 #log{list-style:none;margin:10px 0 0;padding:0}#log li{display:flex;justify-content:space-between;gap:16px;padding:5px 0}#log li:first-child{font-size:19px}#log .lost{color:var(--warn)}
 #end .go{display:flex;gap:12px;padding-top:18px}#again{flex:1}
 /* Winkel */
@@ -81,7 +80,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 #veil{pointer-events:none;opacity:0}.shopping #veil{visibility:hidden}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chip{min-height:44px;padding:0 16px;border-radius:22px;box-shadow:inset 0 0 0 1px var(--line);color:var(--dim);touch-action:manipulation}.chip[aria-pressed=true]{background:var(--ink);color:#1c241e}
 .wipe{margin-top:30px}.wipe .pill{width:100%}.wipe p{margin:0 0 14px}.two{display:flex;gap:12px}.two .pill{padding:0 10px}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:22px;text-align:center;background:linear-gradient(#7f8a8c,#c9b08c 50%,#3b3f33 50.500%,#23271f)}#load div{height:2px;width:180px;margin:auto;background:#f6efdf40}#bar{display:block;height:100%;width:0;background:var(--ink)}
-@media(min-aspect-ratio:1/1) and (max-height:560px){#shop{display:grid;grid-template:auto 1fr auto/1fr 1fr}#shop header{grid-area:1/1}#tabs{grid-area:1/2;margin:0}#stage{grid-area:2/1/3/2}#tag{grid-area:2/2;align-self:center;background:none;padding:0 26px}#shelf{grid-area:3/1/4/3}#page{grid-area:2/1/4/3}#end{max-height:90%;left:45%;background:linear-gradient(90deg,#141b1700,#141b17e6 40px);padding-left:60px}#say{margin-bottom:8px}#lures{margin-bottom:10px}#start nav{margin-top:12px;max-width:420px;gap:8px}#start .pill{min-height:44px}}
+@media(min-aspect-ratio:1/1) and (max-height:560px){#shop{display:grid;grid-template:auto 1fr auto/1fr 1fr}#shop header{grid-area:1/1}#tabs{grid-area:1/2;margin:0}#stage{grid-area:2/1/3/2}#tag{grid-area:2/2;align-self:center;background:none;padding:0 26px}#shelf{grid-area:3/1/4/3}#page{grid-area:2/1/4/3}#end{max-height:90%;left:45%;background:linear-gradient(90deg,#141b1700,#141b17e6 40px);padding-left:60px;padding-right:28px}#size{white-space:nowrap}#say{margin-bottom:8px}#lures{margin-bottom:10px}#start nav{margin-top:12px;max-width:420px;gap:8px}#start .pill{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -114,7 +113,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
   <div class="deck" id="rowing" hidden><button id="left" class="rb"><span><svg class="ic"><use href="#i-left"/></svg></span><span>Links</span></button><button id="ahead" class="rb"><span><img data-ph="riem" alt=""></span><span>Roeien</span></button><button id="right" class="rb"><span><svg class="ic"><use href="#i-right"/></svg></span><span>Rechts</span></button></div>
   <div id="moor" style="text-align:center;margin-top:18px" hidden><button id="swap" class="pill soft">Hier vissen</button></div>
 </div>
-<section id="end" hidden><div id="told"><h2><span id="head"></span><b id="size"></b></h2><p id="tip"></p><div id="mat"><svg class="ruler"></svg><i id="catch"></i></div><ul id="log"></ul></div><div class="go"><button id="spend" class="pill soft">Winkel</button><button id="again" class="pill">Verder vissen</button></div></section>
+<section id="end" hidden><div id="told"><h2><span id="head"></span><b id="size"></b></h2><p id="tip"></p><ul id="log"></ul></div><div class="go"><button id="spend" class="pill soft">Winkel</button><button id="again" class="pill">Verder vissen</button></div></section>
 <section id="start" hidden><header><button id="srank" aria-label="Je profiel"><span id="slevel"></span><small id="srankname"></small><i class="xp"><em id="sxp"></em></i></button><span id="scash"></span></header><div><h1>Strakke Lijn</h1><div id="stek"><button id="pprev" aria-label="Vorige stek"><svg class="ic"><use href="#i-back"/></svg></button><div aria-live="polite"><span><i id="plock" hidden><svg class="ic"><use href="#i-lock"/></svg></i><b id="pname2"></b></span><small id="pabout"></small></div><button id="pnext" aria-label="Volgende stek"><svg class="ic flip"><use href="#i-back"/></svg></button></div><nav><button id="bank" class="pill">Vissen</button><button id="boat" class="pill soft">Met de boot</button><div><button id="sshop" class="pill soft">Winkel</button><button id="sprofile" class="pill soft">Profiel</button></div></nav></div></section>
 <section id="shop" hidden aria-label="Hengelsportzaak"><header><button id="close" aria-label="Terug naar het water"><svg class="ic"><use href="#i-back"/></svg></button><div id="rankbar"><span id="level"></span><i class="xp"><em id="xp"></em></i></div><div id="purse" class="sum"><i class="coin"></i><span id="gold"></span></div></header>
 <nav id="tabs"><button id="tab-winkel"><span>Winkel</span></button><button id="tab-opdrachten"><span>Opdrachten</span></button><button id="tab-vangstboek"><span>Vangsten</span></button><button id="tab-profiel"><span>Profiel</span></button></nav>
@@ -175,8 +174,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
   }
   function rodBend(t, rod2, f2) {
     const k = rodStiffness(t, rod2);
-    const max = t.rodLength * 0.55;
-    return max * (f2 / k) / (max + f2 / k);
+    const max2 = t.rodLength * 0.55;
+    return max2 * (f2 / k) / (max2 + f2 / k);
   }
   function tensionFor(t, rod2, ext, lineOut) {
     if (ext <= 0) return 0;
@@ -338,12 +337,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     }
     return lo;
   }
-  function keepIn(p, min) {
+  function keepIn(p, min2) {
     const s = shore(p.x, p.z);
-    if (s >= min) return;
+    if (s >= min2) return;
     const e = 0.2, gx = shore(p.x + e, p.z) - s, gz = shore(p.x, p.z + e) - s, l = Math.hypot(gx, gz) || 1;
-    p.x += gx / l * (min - s);
-    p.z += gz / l * (min - s);
+    p.x += gx / l * (min2 - s);
+    p.z += gz / l * (min2 - s);
   }
   var WEEDS = [...place.weeds];
   var WEED_HEIGHT = 1.3;
@@ -1141,8 +1140,8 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       if (this.loose > 0.8) this.hold -= 0.3 * dt;
       if (air) this.hold -= clamp(f2.mass - 0.12, 0, 2) * 1.1 * dt;
       {
-        const soft = this.tackle.breakN / 2;
-        if (T > soft) this.hold -= (T - soft) * 0.035 * dt;
+        const soft2 = this.tackle.breakN / 2;
+        if (T > soft2) this.hold -= (T - soft2) * 0.035 * dt;
       }
       if (T > this.tackle.breakN) return this.end("lijnbreuk");
       if (this.hold <= 0) return this.end(this.loose > 0.8 ? "slap" : "uitgescheurd");
@@ -1258,7 +1257,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       }
       c.best[o.lure] = Math.max(c0.best[o.lure] ?? 0, cm);
       c.top[fish] = Math.max(record, cm);
-      c.catches = [{ fish, cm, kg: Math.round(mass * 10) / 10, lure: o.lure, boat: o.boat, day: o.day }, ...c0.catches].slice(0, 30);
+      c.catches = [{ fish, cm, kg: Math.round(mass * 100) / 100, lure: o.lure, boat: o.boat, day: o.day }, ...c0.catches].slice(0, 30);
       for (const q of openQuests(c0)) if (!!q.pole === white && q.met(o, c)) {
         c.done.push(q.id);
         c.money += q.pay;
@@ -1444,9 +1443,9 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     before = 0;
     prev = 0;
     cap = 0;
-    constructor(start2, min = 1) {
+    constructor(start2, min2 = 1) {
       this.scale = start2;
-      this.min = Math.min(min, start2);
+      this.min = Math.min(min2, start2);
       this.prev = start2;
     }
     frame(dt) {
@@ -1696,6 +1695,31 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); vec3 c; f
   else { c=wood(p.xz+vec2(3.,5.),.26,vec3(.115,.046,.014),vec3(.36,.175,.062)); vec2 l=p.xz-vec2(0.,.05); c*=.42+1.5*exp(-dot(l,l)*.75); vec3 r=reflect(d,vec3(0.,1.,0.)); c+=vec3(1.,.72,.42)*pow(max(dot(r,normalize(vec3(0.,.55,-1.))),0.),26.)*.20;
     vec2 s=(p.xz-vec2(0.,.0))/max(blob.xy,vec2(.01)); c*=1.-blob.z*exp(-dot(s,s)*1.6); }
   vec2 v=uv-vec2(.5,.62); c*=1.-.9*dot(v,v); o=vec4(finish(c*1.15)+(h21(gl_FragCoord.xy)-.5)*.014,1.); }`;
+  var MAT_FS = `${HEAD}${COMMON}
+in vec2 uv; out vec4 o; uniform vec3 E,R,U,F; uniform vec2 K; uniform float T,surf; uniform vec3 fish; uniform vec2 matSize; uniform float ups[20],lows[20]; uniform sampler2D nums;
+float seg(vec2 p,vec2 a,vec2 b,out float k){ vec2 q=b-a; k=clamp(dot(p-a,q)/dot(q,q),0.,1.); return length(p-a-q*k); }
+vec3 grassy(vec2 p,float px){ vec3 c=vec3(.012,.018,.006)*(.6+.8*fbm(p*9.,3)); for(int l=0;l<5;l++){ float fl=float(l)*.75, g=.017+.004*fl; vec2 q=p/g+fl*17.3, b=floor(q); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 id=b+vec2(i,j); float h=h21(id+fl*31.), an=6.283*h21(id+fl*7.+3.), k; vec2 m=id+vec2(h21(id+1.7),h21(id+5.1)), dir=vec2(cos(an),sin(an))*(.85+.65*h); dir+=.35*vec2(sin(T*.8+id.x),0.)*WIND*.25; float d=seg(q,m-dir,m+dir,k), wd=(.075+.06*h21(id+21.))*(1.-.85*k)+.010, e=smoothstep(wd+px/g,wd-px/g*.3,d); vec3 gc=mix(vec3(.036,.066,.014),vec3(.120,.160,.045),h21(id+9.))*mix(.28,1.,fl/3.)*(.65+.6*k); gc=mix(gc,vec3(.24,.19,.085),step(.90,h21(id+13.))); gc*=1.+.5*smoothstep(wd*.35,0.,d); c=mix(c,gc,e); } } return c; }
+vec3 plank(vec2 p){ float w=.13,k=floor(p.x/w),f=fract(p.x/w),h=h21(vec2(k,3.)); vec2 q=vec2(p.y*1.4+h*40.,p.x*26.+h*17.); float g=fbm(vec2(q.x,q.y)+.8*fbm(q*.6,3),5), r=.5+.5*sin((q.y*1.1+2.2*fbm(q*vec2(.5,.35),4))*7.); vec3 c=mix(vec3(.060,.052,.042),vec3(.225,.200,.165),g*.8+r*.2)*(.72+.5*h); return c*mix(.10,1.,smoothstep(0.,.045,min(f,1.-f))); }
+void main(){ vec2 n2=uv*2.-1.; vec3 d=normalize(F+R*n2.x/K.x+U*n2.y/K.y); float t=-E.y/d.y; vec3 w=E+d*t; vec2 p=w.xz; float px=length(fwidth(p)); vec3 v=-d, n=vec3(0.,1.,0.), key=normalize(vec3(-.42,.78,-.46)); vec3 c; float wet=0.;
+  vec2 q=abs(p-vec2(0.,fish.z))-matSize+.035; float sd=length(max(q,0.))+min(max(q.x,q.y),0.)-.035;
+  if(sd>0.){ c=surf<.5?grassy(p,px):plank(p); c*=mix(.32,1.,smoothstep(0.,.05,sd)); c=c*(SKYL*vec3(.55,.60,.66)+SUNC*.9); if(surf>.5) wet=.25; }
+  else { // zeildoek met geweven structuur en een dikke, zachte rand
+    float rim=smoothstep(-.030,-.012,sd), bend=(sd+.016)/.016; vec2 od=normalize(sign(p-vec2(0.,fish.z))*max(q+.035,1e-4)); if(sd>-.034) n=normalize(vec3(od.x*bend*.8,1.,od.y*bend*.8)*vec3(rim,1.,rim));
+    vec2 we=p*620.; float det=smoothstep(.9,.25,length(fwidth(we))), th=sin(we.x)*sin(we.y); n=normalize(n+vec3(cos(we.x)*sin(we.y),0.,sin(we.x)*cos(we.y))*.10*det); vec2 wr=vec2(fbm(p*7.+3.,4),fbm(p*7.+11.,4))-.47; n=normalize(n+vec3(wr.x,0.,wr.y)*.22);
+    c=mix(vec3(.020,.042,.034),vec3(.030,.058,.046),fbm(p*13.,4))*(1.+.16*th*det); c=mix(c,vec3(.016,.020,.019),rim); wet=1.;
+    // Meetlat: streepje per centimeter, vanaf de snuit
+    float cmx=(p.x+fish.x*.5)*100., zz=p.y-(fish.z-matSize.y+.034+.020), band=smoothstep(.0205,.0195,abs(zz))*step(-1.6,cmx)*smoothstep(-.036,-.038,sd+max(0.,0.)); vec3 bc=vec3(.60,.57,.44)*(.9+.12*th*det); float fw=max(fwidth(cmx),.001);
+    float ten=abs(cmx-10.*floor(cmx/10.+.5)), five=abs(cmx-5.*floor(cmx/5.+.5)), one=abs(cmx-floor(cmx+.5)); float hh=(zz+.0195)*-1.+.039; float ink=0.; if(cmx>-.12){ ink=max(ink,smoothstep(.055+fw,.055,one)*step(.029,zz+.0195)*smoothstep(.9,.35,fw)); ink=max(ink,smoothstep(.07+fw,.07,five)*step(.0245,zz+.0195)); ink=max(ink,smoothstep(.09+fw,.09,ten)*step(.018,zz+.0195)); }
+    float N=floor(cmx/10.+.5); if(N>.5&&N<14.5){ vec2 g=vec2((cmx-N*10.)/2.6+.5,(zz+.0185)/.0205); if(g.x>0.&&g.x<1.&&g.y>0.&&g.y<1.) ink=max(ink,texture(nums,vec2((mod(N-1.,7.)+g.x)/7.,(floor((N-1.)/7.)+1.-g.y)/2.)).r); }
+    bc=mix(bc,vec3(.03),ink*.92); c=mix(c,bc,band);
+    // Druppels die op het zeil blijven staan
+    for(int l=0;l<2;l++){ float g=l==0?.017:.0075; vec2 a=p/g+float(l)*9.,id=floor(a),f=fract(a)-.5-.5*(vec2(h21(id),h21(id+4.))-.5); f+=.05*sin(atan(f.y,f.x)*2.+h21(id)*6.)*f; float k9=h21(id+8.), r=(.05+.18*k9*k9)*step(l==0?.80:.66,h21(id+15.+float(l))), e=length(f); if(e<r){ n=normalize(vec3(f.x,sqrt(max(r*r-e*e,0.))*1.6+.04,f.y)); c*=.80; wet=1.7; } else c*=1.-.30*smoothstep(r*1.5,r,e)*step(.01,r); }
+    c=c*(SKYL*vec3(.55,.60,.66)*(.4+.75*n.y)+vec3(1.02,.96,.88)*mix(SKYL,vec3(1.),.5)*max(dot(n,key),0.)*.75+SUNC*max(dot(n,SUN),0.)*1.1);
+  }
+  vec3 r=reflect(d,n); float fr=.03+.5*pow(1.-max(dot(n,v),0.),4.); c+=wet*(SKYL*vec3(.62,.68,.72)*fr*(.6+.8*fbm(p*4.+2.,3))+vec3(1.,.96,.9)*mix(SKYL,vec3(1.),.4)*(pow(max(dot(r,key),0.),220.)*1.1+pow(max(dot(r,key),0.),14.)*.035)+SUNC*pow(max(dot(r,SUN),0.),60.)*.25);
+  // Schaduw van de vis: donker en scherp waar hij ligt, zachter opzij
+  { vec2 sh=p-vec2(.0,.0); float a=0.; for(int i=0;i<3;i++){ float fi=float(i), h=fish.x*(.012+.040*fi); vec2 s=sh-vec2(.42,.46)*h*1.2; float u=clamp((s.x/fish.x+.5)*19.,0.,18.999); int k=int(u); float up=mix(ups[k],ups[min(k+1,19)],fract(u))*fish.x, lo=mix(lows[k],lows[min(k+1,19)],fract(u))*fish.x, dx=max(abs(s.x)-fish.x*.5,0.); float dd=max(max(s.y-up,lo-s.y),0.)+dx, sf=fish.x*(.010+.045*fi); a+=(1.-smoothstep(0.,sf,dd))*(i==0?.50:.27)*mix(1.,.45,smoothstep(.34,.40,s.x/fish.x)); } c*=1.-min(a,.86); }
+  float vg=dot(uv-vec2(.5,.62),uv-vec2(.5,.62)); c*=1.-.85*vg; o=vec4(finish(c),1.); }`;
   var CAM = `uniform vec3 E,R,U,F; uniform vec2 K; uniform float T,mir;
 vec4 proj(vec3 p){ if(mir>.5) p.y=-p.y; vec3 q=p-E; float w=dot(q,F); return vec4(dot(q,R)*K.x,dot(q,U)*K.y,(w*400.06-48.)/399.94,w); }
 `;
@@ -1808,55 +1832,67 @@ void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; vec3 r
   if(S.w>.5) c=mix(c,hazeAt(-v),1.-exp(-length(w-E)*.0062*HZ));
   if(S.y>2.5&&w.y<.004) discard; o=vec4(show_(c),al); }`;
   var FISH_VS = `${HEAD}${CAM}
-layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec3 m;
-uniform vec3 P; uniform vec4 A; uniform vec3 W; uniform float roll; out vec3 nn,w; out vec3 q; out vec2 loc;
+layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec3 m; layout(location=3) in vec3 s;
+uniform vec3 P; uniform vec4 A; uniform vec3 W; uniform float roll; uniform vec2 gill; out vec3 nn,w,tt; out vec3 q,sc; out vec2 loc;
 void main(){ float L=A.x; float t=.5-a.z; float env=.12+t*t; float ph=W.x-t*W.z; float dx=W.y*env*sin(ph), sl=W.y*env*cos(ph)*W.z;
-  vec3 p=a; p.x+=dx; vec3 k=normalize(vec3(n.x,n.y,n.z+n.x*sl)); float cr=cos(roll),sr=sin(roll);
-  p.xy=mat2(cr,sr,-sr,cr)*p.xy; k.xy=mat2(cr,sr,-sr,cr)*k.xy;
+  vec3 p=a; if(m.z<.5) p.x+=sign(a.x)*gill.y*smoothstep(gill.x-.11,gill.x-.004,t)*step(t,gill.x+.001)*smoothstep(.085,.02,abs(a.y)); p.x+=dx; vec3 k=normalize(vec3(n.x,n.y,n.z+n.x*sl)); float cr=cos(roll),sr=sin(roll);
+  p.xy=mat2(cr,sr,-sr,cr)*p.xy; k.xy=mat2(cr,sr,-sr,cr)*k.xy; vec3 up=vec3(-sr,cr,0.);
   float cy=cos(A.y),sy=sin(A.y),cp=cos(A.z),sp=sin(A.z);
   vec3 f=vec3(sy*cp,sp,cy*cp), r=vec3(cy,0.,-sy), u=cross(f,r);
-  vec3 g=P+L*(r*p.x+u*p.y+f*p.z); if(A.w>.5&&A.w<1.5) g.y=min(g.y,0.)*.75+max(g.y,0.); nn=r*k.x+u*k.y+f*k.z; w=g; q=m; loc=vec2(a.y,a.x); gl_Position=proj(g); }`;
+  vec3 g=P+L*(r*p.x+u*p.y+f*p.z); if(A.w>.5&&A.w<1.5) g.y=min(g.y,0.)*.75+max(g.y,0.); nn=r*k.x+u*k.y+f*k.z; tt=-f; w=g; q=m; sc=s; loc=vec2(a.y,a.x); gl_Position=proj(g); }`;
   var FISH_FS = `${HEAD}${COMMON}${UWFOG}
-in vec3 nn,w; in vec3 q; in vec2 loc; uniform vec3 E; uniform vec4 A; uniform float show,kind; out vec4 o;
-void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; float t=q.x,th=q.y,fin=q.z; vec3 col; float gloss=1.,al=1.;
-  if(kind>.5){ // 1 blankvoorn, 2 rietvoorn, 3 baars, 4 brasem
-    vec3 bk=kind<1.5?vec3(.045,.062,.058):kind<2.5?vec3(.075,.07,.028):kind<3.5?vec3(.045,.06,.022):vec3(.06,.055,.032);
-    vec3 sd=kind<1.5?vec3(.40,.43,.41):kind<2.5?vec3(.52,.39,.15):kind<3.5?vec3(.27,.28,.10):vec3(.33,.27,.14);
-    vec3 be=kind<1.5?vec3(.70,.70,.66):kind<2.5?vec3(.74,.66,.46):kind<3.5?vec3(.70,.64,.48):vec3(.56,.50,.37);
-    vec3 iris=kind<1.5?vec3(.62,.13,.04):kind<2.5?vec3(.72,.42,.07):kind<3.5?vec3(.55,.36,.08):vec3(.62,.52,.28);
-    if(fin<.5){ float h=th; col=mix(sd,bk,smoothstep(.35,.92,h+(vn(vec2(t*20.,h*3.))-.5)*.12)); col=mix(be,col,smoothstep(-.85,-.35,h));
-      float body=smoothstep(.20,.25,t+.05*h*h);
-      if(kind>2.5&&kind<3.5){ float b=sin(t*57.-1.2+.5*h+.7*vn(vec2(h*3.,t*4.))); col=mix(col,vec3(.028,.035,.014),smoothstep(.1,.7,b)*smoothstep(-.72,-.1,h)*smoothstep(.17,.23,t)*.92); }
-      float ha=asin(clamp(h,-1.,1.)); vec2 sc=vec2(t*(kind>2.5&&kind<3.5?82.:54.),ha*(kind>2.5&&kind<3.5?8.5:kind>3.5?7.5:5.6)); sc.x+=.5*mod(floor(sc.y),2.); vec2 sf=fract(sc)-.5; float edge=smoothstep(.34,.6,length(sf*vec2(1.05,1.)+vec2(.16,0.)));
-      col*=1.-.27*edge*body; col*=.86+.28*fbm(vec2(t*18.,h*3.+2.),4); col*=1.+.14*(h21(floor(sc))-.5)*body; n=normalize(n+vec3(0.,sf.y,sf.x)*.22*body); gloss=mix(1.9,1.5+.9*(1.-edge),body)*(kind>3.5?.75:1.);
-      float line=smoothstep(.05,.0,abs(h+.12+.22*sin(clamp((t-.2)/.65,0.,1.)*3.14)))*step(.22,t)*step(.4,fract(t*46.)); col*=1.-.35*line;
-      float gl=abs(length(vec2((t-.115)*9.5,h*.72+.02))-.86); col=mix(col,col*.35,smoothstep(.05,.0,gl)*step(.13,t)); float mo=smoothstep(.0045,.001,abs(loc.x+.012+t*.25))*step(t,.045); col=mix(col,vec3(.05),mo*.8);
-      vec2 e=vec2(t-.078,loc.x-.017); float er=length(e); if(er<.0165&&abs(loc.y)>.012){ col=er<.0072?vec3(.004):mix(iris,iris*.45,smoothstep(.009,.0165,er)); gloss=3.; n=normalize(n+vec3(0.,e.y*36.,-e.x*36.)); }
-    } else { vec3 f0=kind<1.5?(fin<1.5||(fin>2.5&&fin<3.5)?vec3(.20,.14,.11):vec3(.48,.13,.05)):kind<2.5?(fin<1.5?vec3(.33,.09,.04):vec3(.66,.07,.02)):kind<3.5?(fin<1.5?vec3(.17,.17,.10):vec3(.70,.13,.02)):vec3(.085,.075,.062);
-      float ry=.55+.45*sin(th*62.); col=f0*(.55+.6*ry)*mix(1.15,.8,t); if(kind>2.5&&kind<3.5&&fin<1.5) col=mix(col,vec3(.02),smoothstep(.12,.05,length(vec2(th-.93,(t-.5)*.4)))*.9); gloss=.5; al=mix(1.,.72,t)*mix(.86,1.,ry); }
-  } else if(fin<.5){ float h=th; // -1 buik, 1 rug
-    vec3 bk=vec3(.034,.036,.018),sd=vec3(.118,.112,.048),be=vec3(.60,.54,.41);
-    col=mix(sd,bk,smoothstep(.25,.95,h)); col=mix(be,col,smoothstep(-.78,-.25,h+(vn(vec2(t*26.,h*3.))-.5)*.3));
-    // Lichte vlekken in rijen, zoals bij een volwassen snoek
-    vec2 g=vec2(t*30.,h*5.4); g.x+=.5*mod(floor(g.y),2.); vec2 id=floor(g),f=fract(g)-.5; f+=(vec2(h21(id),h21(id+9.))-.5)*.45;
-    float sp=smoothstep(1.,.55,length(f*vec2(1.75,2.5+1.2*h21(id+3.))))*step(.12,h21(id+21.));
-    sp*=smoothstep(.17,.27,t)*smoothstep(-.72,-.4,h)*smoothstep(.98,.6,h)*smoothstep(1.,.9,t); col=mix(col,vec3(.43,.39,.20),sp*.72);
-    col=mix(col,col*mix(.55,1.35,vn(vec2(t*45.,h*7.))),smoothstep(.27,.2,t)*.75);
-    // Schubben
-    vec2 sc=vec2(t*150.,h*22.); sc.x+=.5*mod(floor(sc.y),2.); vec2 sf=fract(sc)-.5; float sm=smoothstep(.25,.6,length(sf*vec2(1.,1.1)+vec2(.18,0.)));
-    float body=smoothstep(.22,.27,t); col*=1.-.22*sm*body; col*=.72+.5*fbm(vec2(t*22.,h*3.+2.),4); n=normalize(n+vec3(sf.x,sf.y,0.)*.16*body*show); gloss=mix(1.3,.85+.5*(1.-sm),body);
-    // Bek, kieuwdeksel, oog
-    float jaw=smoothstep(.010,.003,abs(h+.02+2.2*t))*step(t,.12); col=mix(col,vec3(.012),jaw*.9);
-    float gl=abs(length(vec2((t-.13)*8.5,h*.62+.05))-.80); col=mix(col,col*.25,smoothstep(.06,.0,gl)*step(.15,t)*smoothstep(-.95,-.6,h));
-    vec2 e=vec2((t-.105)*1.,loc.x-.0165); float er=length(e); if(er<.0125&&abs(loc.y)>.012){ col=er<.0055?vec3(.004):mix(vec3(.62,.42,.08),vec3(.30,.18,.03),smoothstep(.006,.0125,er)); gloss=3.5; n=normalize(n+vec3(0.,e.y*50.,e.x*50.)); }
-  } else { float ry=.6+.4*sin(th*70.); float bl=smoothstep(.5,.68,fbm(vec2(t*9.,th*12.)+fin*3.,3));
-    col=mix(vec3(.16,.085,.038),vec3(.25,.14,.06),t)*(.6+.55*ry); col=mix(col,vec3(.045,.035,.018),bl*.8); gloss=.4; al=mix(1.,.80,t); }
-  float dif=max(dot(n,SUN),0.), sky=.5+.5*n.y; vec3 hv=normalize(v+SUN);
-  vec3 kl=mix(SKYL,vec3(1.),show*.6), key=normalize(vec3(-.45,.7,-.6)); // zacht licht uit de open lucht achter de visser
-  vec3 c=col*(kl*(vec3(.50,.55,.62)*(.35+.75*sky)+vec3(.85,.80,.74)*max(dot(n,key),0.)*mix(.35,.8,show))+SUNC*dif*1.5);
-  c+=kl*vec3(1.,.93,.82)*pow(max(dot(n,normalize(v+key)),0.),70.)*.42*gloss+SUNC*pow(max(dot(n,hv),0.),60.)*.8*gloss+kl*vec3(.55,.6,.64)*pow(1.-max(dot(n,v),0.),4.)*.35*gloss;
-  if(fin>.5) c=c*.62+col*SUNC*pow(max(dot(-v,SUN),0.),3.)*.35;
-  if(A.w>1.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75),exp(-length(w-E)*.34))*1.35; } else if(w.y<0.&&show<.5){ float dep=-w.y/.75; vec3 vv=normalize(w-E); float fr=pow(1.-clamp(-vv.y,0.,1.),5.); c=mix(vec3(.030,.040,.020)*FL,c*vec3(.8,.9,.6),exp(-dep*1.5)); al*=exp(-dep*1.15)*(1.-fr); }
+in vec3 nn,w,tt; in vec3 q,sc; in vec2 loc; uniform vec3 E; uniform vec4 A; uniform float show,kind; out vec4 o;
+/** Dakpansgewijs overlappende schubben: geeft plek binnen de schub en zijn nummer. */
+vec4 scales(vec2 p){ float best=1e3; vec2 bq=vec2(0.),bi=vec2(0.); vec2 b=floor(vec2(p.x,p.y*2.)); for(int j=-1;j<=2;j++) for(int i=-2;i<=1;i++){ float r=b.y+float(j); vec2 c=vec2(b.x+float(i)+.5*mod(r,2.)+.12*(h21(vec2(b.x+float(i),r))-.5),r*.5+.06*(h21(vec2(r,b.x+float(i)))-.5)), d=p-c; if(length(d*vec2(.92,1.12))<.72&&c.x<best){ best=c.x; bq=d; bi=vec2(b.x+float(i),r); } } return vec4(bq,bi); }
+vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,vec3 e){ return kind<.5?a:kind<1.5?b:kind<2.5?c:kind<3.5?d:e; } // snoek, blankvoorn, rietvoorn, baars, brasem
+void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; float part=q.z,t=q.x,h=q.y; vec3 T=normalize(tt), B=normalize(cross(n,T)); bool Pk=kind<.5,Pe=kind>2.5&&kind<3.5,Br=kind>3.5;
+  vec3 col=vec3(0.), metal=vec3(0.); float wet=1., rough=.28, al=1., thru=0.; vec3 film=n;
+  if(part<.5){ float y=loc.x; vec2 p=sc.xy; float det=smoothstep(.75,.22,length(fwidth(p))), hl=Pk?.232:Pe?.214:.163; // hl = eind van de kop
+    float END=Pk?.868:Br?.844:Pe?.864:.856, hy=Pk?.027:.044; if(t>END-.024+.020*(1.-loc.x*loc.x/(hy*hy))-.007*abs(fract(p.y)-.5)*2.) discard; float big=fbm(vec2(t*9.+kind*5.,y*22.),4), fine=fbm(vec2(t*70.,y*150.),3), head=1.-smoothstep(hl-.012,hl+.006,t+(Pk?.6:1.)*y*y*4.);
+    vec3 bk=pick(vec3(.026,.030,.012),vec3(.030,.044,.040),vec3(.060,.055,.020),vec3(.024,.034,.014),vec3(.040,.040,.030)), sd=pick(vec3(.080,.080,.030),vec3(.205,.225,.215),vec3(.265,.215,.105),vec3(.140,.150,.060),vec3(.155,.138,.092)), be=pick(vec3(.52,.47,.33),vec3(.56,.56,.52),vec3(.56,.47,.30),vec3(.58,.53,.41),vec3(.40,.36,.27));
+    float hh=h+(big-.47)*.30; col=mix(sd,bk,smoothstep(Pk?.15:.30,Pk?.95:.86,hh)); col=mix(be,col,smoothstep(Pk?-.86:-.95,Pk?-.38:-.45,hh)); float flank=smoothstep(-1.,-.55,h)*smoothstep(.93,.38,hh);
+    float met=pick(vec3(.20),vec3(.92),vec3(.62),vec3(.34),vec3(.50)).x*flank; vec3 mc=pick(vec3(.58,.55,.32),vec3(.80,.84,.83),vec3(.92,.79,.50),vec3(.70,.70,.42),vec3(.72,.66,.50));
+    vec4 S=scales(p); vec2 sq=S.xy; float R=length(sq*vec2(.92,1.12))/.72, rim=smoothstep(.70,1.,R), rnd=h21(S.zw+.5), body=(1.-head)*det*smoothstep(-1.02,-.9,h)*smoothstep(1.02,.95,h);
+    if(Pk){ // lichte bonen in golvende rijen, grillig van maat, en gemarmerde kop
+      vec2 g=vec2(t*29.+.5*sin(y*60.),(y+.006*sin(t*31.))*66.); g.x+=.5*mod(floor(g.y),2.)+.35*h21(vec2(floor(g.y),4.)); vec2 id=floor(g), f=fract(g)-.5; f+=(vec2(h21(id),h21(id+9.))-.5)*vec2(.42,.36); f.y+=.5*f.x*(h21(id+5.)-.5);
+      float k=h21(id+21.), sz=mix(.46,1.02,k); float sp=smoothstep(1.,.62,length(f*vec2(1.55,2.35)/sz)+(vn(p*.55)-.5)*.55)*step(.10,k); sp*=(1.-head)*smoothstep(-.80,-.50,h)*smoothstep(1.,.70,h)*smoothstep(.86,.80,t);
+      col=mix(col,vec3(.315,.300,.150)*(.8+.4*fine),sp*.84); float ve=fbm(vec2(t*52.,y*95.)+2.*vec2(fbm(vec2(t*30.,y*50.),2)),4); col=mix(col,mix(vec3(.020,.024,.008),vec3(.22,.195,.075),smoothstep(.40,.62,ve)),head*smoothstep(-.62,-.15,h)*.80);
+      col+=vec3(.11,.095,.035)*smoothstep(.42,.10,length(sq-vec2(.36,0.)))*body*flank*.8; }
+    if(Pe){ float bar=0.; for(int i=0;i<8;i++){ float fi=float(i), c=.236+.083*fi+.010*(h21(vec2(fi,2.))-.5)+.012*sin(y*40.+fi*2.), wd=(.021+.010*h21(vec2(fi,7.)))*mix(.34,1.15,smoothstep(-.75,.75,h)), lo=mix(-.75,-.30,h21(vec2(fi,5.))); bar=max(bar,smoothstep(wd,wd*.42,abs(t-c+(fine-.45)*.016))*smoothstep(lo-.18,lo+.22,h)*smoothstep(.86,.82,t)); } col=mix(col,vec3(.018,.024,.009),bar*.86*(1.-head*.75)); met*=1.-.75*bar; }
+    // Schubben: elke schub vangt het licht net anders, met pigment langs de vrije rand
+    float shade=1.; { float pig=pick(vec3(.30),vec3(.42),vec3(.46),vec3(.34),vec3(.40)).x*mix(.55,1.25,smoothstep(-.4,.7,h)); shade*=1.-pig*rim*body; shade*=1.+(rnd-.5)*.30*body*(Pk||Pe?.6:1.); shade*=mix(1.,.80+.24*smoothstep(-.5,.3,sq.x),body); float ring=sin(R*34.)*.5+.5; shade*=1.-.07*ring*body*smoothstep(.45,.10,length(fwidth(p))*6.);
+      n=normalize(n+(T*(sq.x*.34+.30*rim+(h21(S.zw+3.)-.5)*.19)+B*(sq.y*.30+(h21(S.zw+7.)-.5)*.17))*body*(Pk?.55:Pe?.6:.82)); met*=mix(1.,(.62+.76*rnd)*(1.-.62*rim),body); }
+    // Zijlijn: een porie op elke schub
+    { float lt=clamp((t-hl)/(.84-hl),0.,1.), ly=(Pe?1.9:Pk?.8:-1.1)*sin(lt*3.14)*(Pe?1.:1.3)+(Pe?.6:.1); float row=smoothstep(.30,.10,abs(p.y-ly))*body*smoothstep(0.,.03,lt); shade*=1.-row*.55*smoothstep(.34,.12,abs(sq.y))*smoothstep(.42,.16,abs(sq.x-.12)); }
+    // Kop: glad, met poriën en parelmoer op het kieuwdeksel
+    { float op=smoothstep(.055,.10,t)*head*smoothstep(-.9,-.2,h)*smoothstep(.75,.25,h); col=mix(col,col*.80+pick(vec3(.02,.018,.004),vec3(.07,.07,.06),vec3(.10,.07,.02),vec3(.05,.05,.012),vec3(.06,.045,.02)),op*(.4+.8*big)); met=mix(met,met*(.45+1.1*fbm(vec2(t*30.,y*34.)+4.,4)),head); float po=smoothstep(.30,.16,length(fract(vec2(t*165.,y*165.)+.35*vec2(vn(vec2(t*90.,y*90.)),vn(vec2(y*90.,t*90.))))-.5))*step(.72,h21(floor(vec2(t*165.,y*165.)))); shade*=1.-.13*po*head*det; n=normalize(n+(T*(fbm(vec2(t*60.,y*60.),3)-.45)+B*(fbm(vec2(y*60.,t*60.)+9.,3)-.45))*.40*head); film=normalize(film+(T*(vn(vec2(t*40.,y*40.))-.5)+B*(vn(vec2(y*40.,t*40.)+3.)-.5))*.10); }
+    // Roze zweem bij de keel en de vinaanzet, vlekjes slijm, donkere plooien
+    col=mix(col,vec3(.50,.16,.11),(smoothstep(.030,.0,abs(t-hl-.012))*smoothstep(-.35,-.85,h)*.30+smoothstep(.05,.0,t)*smoothstep(-.2,-.7,h)*.14)*(Pk?.5:1.)); shade*=.84+.34*big; shade*=.93+.14*fine; shade*=1.-.86*clamp(sc.z,0.,1.); met*=1.-.8*sc.z; col*=shade; metal=mc*met; rough=mix(.30,.20,flank);
+    film=normalize(mix(film,n,.42)+(T*(fine-.45)+B*(vn(vec2(y*120.,t*60.))-.5))*.07);
+  } else if(part>5.5&&part<6.5){ // oog: pupil, metalige iris, donkere rand
+    float r=length(sc.xy), a=atan(sc.y,sc.x); vec3 iris=pick(vec3(.50,.36,.07),vec3(.42,.080,.028),vec3(.50,.24,.04),vec3(.36,.22,.05),vec3(.46,.38,.20)); float pr=length((sc.xy-vec2(.035,0.))*vec2(Pk?.86:.96,1.)); float streak=.62+.75*fbm(vec2(a*5.,r*3.),4);
+    col=iris*streak*mix(1.15,.55,smoothstep(.45,.95,r)); if(kind>.5&&kind<2.5) col=mix(col,vec3(.62,.50,.26)*streak,smoothstep(.10,.0,abs(r-.50))*.7); col=mix(col,col*.35,smoothstep(.15,.75,sin(a)-.05)*.75); col=mix(vec3(.004),col,smoothstep(.40,.45,pr)); col+=vec3(.55,.45,.20)*smoothstep(.045,.0,abs(pr-.455))*.55; col=mix(col,vec3(.018,.016,.010),smoothstep(.80,.96,r)); metal=iris*1.3*smoothstep(.45,.52,pr)*smoothstep(.92,.75,r)*.5; rough=.05; wet=2.6;
+  } else { // vin: stralen die zich vertakken, met dun vlies ertussen
+    float spiny=step(7.5,part), u=h, r=sc.x, aa=fwidth(r), f=abs(fract(r)-.5), id=floor(r); float sp1=.25*smoothstep(.34,.80,t)*(1.-spiny), f1=abs(f-sp1), f2=abs(f1-.115*smoothstep(.62,1.,t)*(1.-spiny)); float wd=mix(.17,.055,sqrt(t))*(spiny>.5?.62:1.); float ray=smoothstep(wd+aa*.9,max(wd-aa*.6,0.),f2); ray=mix(ray,wd*3.2,smoothstep(.35,.9,aa)); float lead=smoothstep(1.35,.25,r)*(part<2.5?1.:.6); ray=max(ray,lead*.9);
+    float seg=smoothstep(.22,.05,abs(fract(t*(26.+8.*h21(vec2(id,part))))-.5))*smoothstep(.25,.05,aa); vec3 c0=pick(vec3(.15,.088,.028),part<1.5?vec3(.085,.082,.062):part>2.5&&part<3.5?vec3(.125,.085,.055):vec3(.34,.105,.040),part<1.5?vec3(.20,.075,.028):vec3(.47,.050,.014),part<1.5||spiny>.5?vec3(.095,.095,.042):vec3(.50,.085,.014),vec3(.055,.050,.042)), c1=pick(vec3(.27,.120,.036),part<1.5?vec3(.13,.115,.090):part>2.5&&part<3.5?vec3(.20,.105,.062):vec3(.46,.120,.036),part<1.5?vec3(.33,.085,.028):vec3(.60,.045,.012),part<1.5||spiny>.5?vec3(.15,.145,.065):vec3(.62,.095,.012),vec3(.050,.045,.040));
+    float pat=fbm(vec2(u*9.+part*3.,t*5.),4); col=mix(c0,c1,smoothstep(0.,.75,t+.25*(pat-.5))); vec3 rc=mix(col*.8,vec3(.30,.25,.17),.12); if(part>2.5&&part<3.5) col=mix(pick(vec3(.10,.09,.035),vec3(.20,.21,.20),vec3(.26,.20,.10),vec3(.15,.15,.06),vec3(.14,.125,.085)),col,smoothstep(.16,.42,t)); col=mix(col*(.72+.5*pat),rc*(1.-.30*seg),ray); if(!Pk) col=mix(col,vec3(.030,.028,.024),smoothstep(.80,1.02,t)*(part>2.5&&part<3.5?.55:part<1.5?.35:.12));
+    if(Pk){ float bl=smoothstep(.50,.60,fbm(vec2(t*4.6,u*(part<3.5?6.5:3.))+part*3.7,4)); col=mix(col,vec3(.030,.026,.010),bl*.86*smoothstep(-.05,.18,t)); }
+    if(spiny>.5) col=mix(col,vec3(.010),smoothstep(.16,.07,length(vec2((u-.885)*1.15,(t-.52)*.36)))*.92);
+    // Gerafelde rand: het vlies wijkt terug tussen de stralen
+    float gap=spiny>.5?.34*pow(clamp(f*2.,0.,1.),1.4)*(1.-.6*u):.035+.055*h21(vec2(id,9.))*smoothstep(.0,.3,f1)+.03*vn(vec2(r*3.,part)); float edge=1.-gap*(1.-ray*.8), cut=smoothstep(edge+fwidth(t),edge-fwidth(t),t); float tear=smoothstep(.012,.0,abs(fract(r)-.02-.02*sin(t*9.)))*step(.80,h21(vec2(id,31.+part)))*smoothstep(.55,.95,t); al=mix(mix(.80,.42,smoothstep(.05,.7,t)),.97,ray)*cut*(1.-tear); al=max(al,smoothstep(.10,.0,t)); if(al<.02) discard;
+    n=normalize(n+(ray-.4)*cross(n,T)*.05+T*(fract(r)-.5)*.35*(1.-ray)); film=n; thru=1.-.55*ray; rough=.46; wet=.42;
+  }
+  // Licht: zacht hemellicht, zon, en een natte huid die de lucht en de oever spiegelt
+  vec3 kl=mix(SKYL,vec3(1.),show*.55), key=normalize(vec3(-.42,.78,-.46)); float sky=.5+.5*n.y, nv=max(dot(n,v),0.), kd=max(dot(n,key),0.), sd=max(dot(n,SUN),0.);
+  vec3 c=col*(kl*(vec3(.50,.56,.63)*(.30+.85*sky)+vec3(1.02,.96,.88)*kd*mix(.45,1.15,show))+SUNC*sd*1.35);
+  float flat_=step(2.5,A.w); c*=mix(1.,.50,flat_);
+  vec3 rr=reflect(-v,n), rf=reflect(-v,film); vec3 G=vec3(.055,.065,.035)*kl, H=vec3(.62,.68,.72)*kl; float cam=mix(.50,1.,smoothstep(.995,.80,dot(rr,v)));
+  vec3 e1=mix(G,H,smoothstep(-.35,.45,rr.y+.22*(vn(rr.xz*3.+5.)-.5)))*cam+vec3(1.25,1.15,1.)*kl*pow(max(dot(rr,key),0.),9.)*.85+SUNC*pow(max(dot(rr,SUN),0.),10.)*1.1;
+  vec3 iri=1.+.09*cos(6.2832*(vec3(0.,.33,.67)+nv*1.25+loc.x*3.)); e1*=mix(1.,.34+.75*smoothstep(.25,.75,fbm(rr.xz*2.6+vec2(3.,8.),3)),flat_); c+=metal*e1*iri*mix(show>.5?1.:.8,.72,flat_);
+  float fr=.035+.60*pow(1.-max(dot(film,v),0.),4.2); vec3 e2=mix(G,H,smoothstep(-.1,.55,rf.y)); vec3 hv=normalize(v+key), hs=normalize(v+SUN); float pw=mix(520.,70.,rough*2.);
+  c+=wet*(e2*fr*.75+kl*vec3(1.,.97,.92)*(pow(max(dot(film,hv),0.),pw)*1.15+pow(max(dot(film,hv),0.),pw*.10)*.050)+SUNC*(pow(max(dot(film,hs),0.),pw)*1.6+pow(max(dot(film,hs),0.),pw*.12)*.09));
+  if(thru>0.) c+=col*thru*(SUNC*pow(max(dot(-v,SUN),0.),3.)*1.3+kl*vec3(.42,.42,.38)*max(-dot(n,key)*.5+.5,0.))*.7;
+  if(A.w>1.5&&A.w<2.5){ c=mix(uwFog(w.y),c*vec3(1.,1.05,.75),exp(-length(w-E)*.34))*1.35; } else if(w.y<0.&&show<.5){ float dep=-w.y/.75; vec3 vv=normalize(w-E); float f5=pow(1.-clamp(-vv.y,0.,1.),5.); c=mix(vec3(.030,.040,.020)*FL,c*vec3(.8,.9,.6),exp(-dep*1.5)); al*=exp(-dep*1.15)*(1.-f5); }
   o=vec4(finish(c),al); }`;
   var DROP_VS = `${HEAD}${CAM}
 layout(location=0) in vec4 a; uniform float ph; out float l; void main(){ gl_Position=proj(a.xyz); l=a.w; gl_PointSize=clamp(ph*K.y*.016*a.w/gl_Position.w,1.,26.); }`;
@@ -1868,6 +1904,259 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   for(int i=0;i<3;i++){ float fi=float(i), N=34.+34.*fi; vec2 p=vec2((az+el*.05*WIND)*N,el*(3.2+1.6*fi)); float c=floor(p.x), h=h21(vec2(c,fi*7.)); p.y+=T*(3.6-.55*fi)*(.85+.3*h)+h*20.; float r=h21(vec2(c,floor(p.y)+fi*31.)); if(r>.5*RAIN) continue;
     float x=abs(fract(p.x)-.5-.5*(h21(vec2(floor(p.y),c))-.5)), y=fract(p.y), len=.30+.25*h; a+=smoothstep(.034+.014*fi,.0,x)*smoothstep(0.,.05,y)*smoothstep(len,len*.4,y)*(.42-.07*fi); }
   o=vec4(finish(L_hor.rgb*1.9),min(a,.6)*.8); }`;
+
+  // src/view/fish.ts
+  var { sin, cos, abs, pow, sign, hypot, exp, PI, min, max } = Math;
+  var add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  var unit = (a) => {
+    const l = hypot(...a) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  };
+  var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  var ss = (a, b, x) => {
+    const t = min(1, max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  var gauss = (x, w) => exp(-(x * x) / (w * w));
+  function curve(rows, k) {
+    const n = rows.length, d = rows.slice(1).map((r, i) => (r[k] - rows[i][k]) / (r[0] - rows[i][0])), m = rows.map((_, i) => i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+    return (x) => {
+      if (x <= rows[0][0]) return rows[0][k];
+      if (x >= rows[n - 1][0]) return rows[n - 1][k];
+      let i = 0;
+      while (rows[i + 1][0] < x) i++;
+      const h = rows[i + 1][0] - rows[i][0], t = (x - rows[i][0]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * rows[i][k] + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * rows[i + 1][k] + (t3 - t2) * h * m[i + 1];
+    };
+  }
+  var lin = (a, b, p = 1) => (u) => a + (b - a) * pow(u, p);
+  var soft = (f2) => (u) => f2(u) * (0.62 + 0.38 * ss(0, 0.14, u));
+  var SPECS = {
+    blankvoorn: {
+      body: [[0, 2e-3, -8e-3, 4e-3], [6e-3, 0.014, -0.019, 0.013], [0.018, 0.026, -0.029, 0.021], [0.045, 0.044, -0.045, 0.031], [0.08, 0.063, -0.061, 0.0395], [0.12, 0.081, -0.076, 0.046], [0.17, 0.098, -0.091, 0.051], [0.24, 0.113, -0.107, 0.0555], [0.32, 0.12, -0.116, 0.0565], [0.4, 0.118, -0.115, 0.055], [0.48, 0.107, -0.105, 0.05], [0.56, 0.09, -0.089, 0.042], [0.64, 0.07, -0.066, 0.032], [0.71, 0.053, -0.049, 0.023], [0.77, 0.044, -0.041, 0.0155], [0.815, 0.042, -0.041, 95e-4], [0.842, 0.044, -0.043, 5e-3], [0.856, 0.038, -0.037, 15e-4]],
+      sq: () => 1.04,
+      scale: 0.0195,
+      eye: { t: 0.056, y: 0.013, r: 0.0158 },
+      gill: { t: 0.178, y: -0.012, r: 0.085, k: 0.036 },
+      mouth: { y0: -4e-3, t1: 0.03, y1: -0.019, lip: 1 },
+      fins: [{ kind: 1, rays: 12, from: 0.405, to: 0.5, len: soft(lin(0.122, 0.052, 0.8)), tilt: [0.5, 1.02], curl: 0.1 }, { kind: 2, rays: 12, from: 0.618, to: 0.7, len: soft(lin(0.088, 0.04, 0.8)), tilt: [0.62, 1.05], curl: 0.08 }],
+      tail: { t: 0.843, h: 0.037, rays: 19, out: 0.158, mid: 0.082, spread: 0.46, low: 1.03 },
+      pect: { t: 0.19, y: -0.066, len: 0.108, rays: 16 },
+      pelv: { t: 0.415, len: 0.1, rays: 9 }
+    },
+    rietvoorn: {
+      body: [[0, 4e-3, -6e-3, 4e-3], [6e-3, 0.014, -0.02, 0.013], [0.018, 0.026, -0.032, 0.021], [0.045, 0.044, -0.052, 0.031], [0.08, 0.064, -0.073, 0.039], [0.12, 0.085, -0.091, 0.045], [0.17, 0.106, -0.107, 0.05], [0.24, 0.126, -0.124, 0.054], [0.32, 0.136, -0.133, 0.055], [0.4, 0.135, -0.13, 0.0535], [0.48, 0.124, -0.117, 0.0485], [0.56, 0.104, -0.098, 0.041], [0.64, 0.079, -0.071, 0.031], [0.71, 0.058, -0.051, 0.022], [0.77, 0.046, -0.042, 0.015], [0.815, 0.043, -0.041, 9e-3], [0.842, 0.045, -0.044, 5e-3], [0.856, 0.039, -0.038, 15e-4]],
+      sq: () => 1.05,
+      scale: 0.0202,
+      eye: { t: 0.055, y: 0.012, r: 0.0156 },
+      gill: { t: 0.176, y: -0.014, r: 0.09, k: 0.036 },
+      mouth: { y0: 4e-3, t1: 0.024, y1: -0.024, lip: 1 },
+      fins: [{ kind: 1, rays: 12, from: 0.49, to: 0.575, len: soft(lin(0.115, 0.05, 0.8)), tilt: [0.55, 1.05], curl: 0.1 }, { kind: 2, rays: 14, from: 0.622, to: 0.715, len: soft(lin(0.094, 0.04, 0.8)), tilt: [0.62, 1.05], curl: 0.08 }],
+      tail: { t: 0.843, h: 0.038, rays: 19, out: 0.158, mid: 0.084, spread: 0.48, low: 1.03 },
+      pect: { t: 0.188, y: -0.078, len: 0.108, rays: 16 },
+      pelv: { t: 0.4, len: 0.1, rays: 9 }
+    },
+    brasem: {
+      body: [[0, 2e-3, -8e-3, 4e-3], [6e-3, 0.014, -0.018, 0.0125], [0.018, 0.027, -0.028, 0.02], [0.045, 0.049, -0.047, 0.029], [0.08, 0.077, -0.07, 0.0365], [0.12, 0.107, -0.093, 0.0415], [0.17, 0.138, -0.117, 0.045], [0.24, 0.166, -0.141, 0.0475], [0.31, 0.176, -0.152, 0.0475], [0.39, 0.168, -0.152, 0.046], [0.47, 0.146, -0.139, 0.0415], [0.55, 0.116, -0.113, 0.035], [0.63, 0.085, -0.082, 0.0265], [0.7, 0.062, -0.058, 0.019], [0.76, 0.05, -0.046, 0.013], [0.805, 0.047, -0.044, 85e-4], [0.83, 0.049, -0.047, 5e-3], [0.844, 0.042, -0.041, 15e-4]],
+      sq: () => 1.08,
+      scale: 0.0163,
+      eye: { t: 0.054, y: 0.012, r: 0.0142 },
+      gill: { t: 0.18, y: -0.012, r: 0.11, k: 0.036 },
+      mouth: { y0: -9e-3, t1: 0.024, y1: -0.024, lip: 1.25 },
+      fins: [{ kind: 1, rays: 12, from: 0.42, to: 0.497, len: soft(lin(0.15, 0.048, 0.62)), tilt: [0.42, 1], curl: 0.1 }, { kind: 2, rays: 27, from: 0.5, to: 0.725, len: soft((u) => 0.034 + 0.078 * pow(1 - u, 2.6)), tilt: [0.55, 0.95], curl: 0.1 }],
+      tail: { t: 0.831, h: 0.041, rays: 19, out: 0.172, mid: 0.076, spread: 0.55, low: 1.12 },
+      pect: { t: 0.192, y: -0.083, len: 0.125, rays: 16 },
+      pelv: { t: 0.385, len: 0.105, rays: 9 }
+    },
+    baars: {
+      body: [[0, 3e-3, -0.012, 5e-3], [6e-3, 0.013, -0.022, 0.014], [0.018, 0.024, -0.031, 0.0225], [0.045, 0.041, -0.046, 0.033], [0.08, 0.059, -0.06, 0.042], [0.12, 0.078, -0.073, 0.0485], [0.17, 0.101, -0.086, 0.0545], [0.23, 0.12, -0.097, 0.058], [0.3, 0.126, -0.103, 0.0585], [0.38, 0.12, -0.103, 0.0565], [0.46, 0.108, -0.097, 0.0515], [0.55, 0.089, -0.083, 0.0425], [0.63, 0.07, -0.064, 0.0325], [0.7, 0.052, -0.047, 0.0235], [0.765, 0.042, -0.038, 0.0165], [0.82, 0.04, -0.038, 0.01], [0.85, 0.042, -0.041, 55e-4], [0.864, 0.036, -0.035, 15e-4]],
+      sq: () => 0.98,
+      scale: 0.0132,
+      eye: { t: 0.074, y: 0.017, r: 0.0156 },
+      gill: { t: 0.232, y: 4e-3, r: 0.1, k: 0.055 },
+      mouth: { y0: -5e-3, t1: 0.073, y1: -0.03, lip: 1.2 },
+      fins: [{ kind: 8, rays: 14, from: 0.258, to: 0.47, len: (u) => 0.03 + 0.077 * pow(sin(PI * min(1, 0.2 + 0.78 * pow(u, 0.72))), 0.8), tilt: [0.28, 0.85], curl: 0.05 }, { kind: 1, rays: 15, from: 0.488, to: 0.615, len: soft(lin(0.088, 0.042, 0.9)), tilt: [0.55, 1], curl: 0.08 }, { kind: 2, rays: 10, from: 0.61, to: 0.685, len: soft(lin(0.08, 0.042, 0.9)), tilt: [0.6, 1], curl: 0.08 }],
+      tail: { t: 0.851, h: 0.036, rays: 17, out: 0.132, mid: 0.096, spread: 0.47, low: 1 },
+      pect: { t: 0.243, y: -0.04, len: 0.1, rays: 14 },
+      pelv: { t: 0.272, len: 0.1, rays: 6 }
+    },
+    snoek: {
+      body: [[0, -7e-3, -0.02, 0.012], [6e-3, -5e-4, -0.0235, 0.0185], [0.02, 3e-3, -0.026, 0.0235], [0.045, 75e-4, -0.0295, 0.026], [0.075, 0.0155, -0.034, 0.0275], [0.105, 0.0275, -0.039, 0.03], [0.14, 0.036, -0.0455, 0.0345], [0.18, 0.042, -0.053, 0.0395], [0.24, 0.0505, -0.0605, 0.044], [0.32, 0.0575, -0.0675, 0.047], [0.42, 0.062, -0.0725, 0.0485], [0.52, 0.062, -0.0725, 0.0475], [0.6, 0.0585, -0.067, 0.0435], [0.67, 0.052, -0.0565, 0.0375], [0.73, 0.042, -0.0435, 0.029], [0.785, 0.031, -0.0315, 0.02], [0.83, 0.0275, -0.0285, 0.012], [0.855, 0.0295, -0.03, 6e-3], [0.868, 0.025, -0.026, 15e-4]],
+      sq: (t) => 0.7 + 0.24 * ss(0.05, 0.24, t),
+      scale: 71e-4,
+      eye: { t: 0.112, y: 0.0165, r: 0.0112 },
+      gill: { t: 0.243, y: -6e-3, r: 0.07, k: 0.034 },
+      mouth: { y0: -85e-4, t1: 0.105, y1: -0.0215, lip: 1.1 },
+      fins: [{ kind: 1, rays: 20, from: 0.678, to: 0.785, len: (u) => 0.088 * pow(sin(PI * (0.17 + 0.7 * u)), 0.55), tilt: [0.62, 1.12], curl: 0.05 }, { kind: 2, rays: 18, from: 0.7, to: 0.79, len: (u) => 0.08 * pow(sin(PI * (0.17 + 0.7 * u)), 0.55), tilt: [0.68, 1.12], curl: 0.05 }],
+      tail: { t: 0.856, h: 0.025, rays: 19, out: 0.142, mid: 0.082, spread: 0.58, low: 1.02 },
+      pect: { t: 0.248, y: -0.047, len: 0.088, rays: 14 },
+      pelv: { t: 0.5, len: 0.082, rays: 10 }
+    }
+  };
+  function fishMesh(id) {
+    const S = SPECS[id], v = [], ix = [], top = curve(S.body, 1), bot = curve(S.body, 2), wid = curve(S.body, 3), END = S.body[S.body.length - 1][0];
+    const hMax = max(...S.body.map((r) => r[1] - r[2])), put = (p, n, a, b, c, d, e, f2) => v.push(...p, ...n, a, b, c, d, e, f2);
+    const eye = S.eye, G = S.gill, M = S.mouth, pike = id === "snoek";
+    const gillAt = (y) => G.t - G.k * pow((y - G.y) / G.r, 2) * 1.6;
+    const relief = (t, y) => {
+      if (t > G.t + 0.05) return [0, 0];
+      let r = 0, c = 0;
+      const d = t - gillAt(y);
+      const flap = 36e-4 * ss(-0.075, -0.014, d) * (1 - ss(-75e-4, 35e-4, d));
+      r += flap;
+      c += 0.92 * gauss(d - 1e-3, 42e-4) * (0.72 + 0.28 * sin(y * 90)) + 0.35 * ss(0, 4e-3, d) * (1 - ss(4e-3, 0.02, d));
+      const pre = t - (gillAt(y) - G.t * 0.29 + 0.02 * ss(0, -G.r, y - G.y));
+      {
+        const k = ss(G.r * 0.75, -G.r * 0.1, y - G.y);
+        r -= 11e-4 * k * gauss(pre, 5e-3);
+        r += 7e-4 * k * gauss(pre + 8e-3, 7e-3);
+        c += 0.2 * k * gauss(pre, 45e-4);
+      }
+      const sub2 = t - (G.t * 0.8 + (y - G.y) * 0.55);
+      if (y < G.y && y > G.y - G.r) {
+        r -= 8e-4 * gauss(sub2, 3e-3) * ss(-0.02, 0.01, t - G.t * 0.62);
+        c += 0.22 * gauss(sub2, 3e-3) * ss(-0.02, 0.01, t - G.t * 0.62);
+      }
+      const er = hypot(t - eye.t, y - eye.y) / eye.r;
+      r -= 24e-4 * gauss(er - 1.12, 0.17);
+      r += 11e-4 * gauss(er - 1.42, 0.22);
+      c += 0.55 * gauss(er - 1.07, 0.14);
+      const br = hypot((t - eye.t) / 1.9, y - eye.y) / eye.r;
+      if (y < eye.y) {
+        r -= 7e-4 * gauss(br - 1.85, 0.12);
+        c += 0.16 * gauss(br - 1.85, 0.12);
+      }
+      const q = min(1, max(0, t / M.t1)), my = M.y0 + (M.y1 - M.y0) * pow(q, pike ? 0.75 : 1.25), dy = y - my, in1 = 1 - ss(M.t1 * 0.94, M.t1 * 1.08, t), w = 21e-4 * M.lip;
+      r -= 34e-4 * gauss(dy, w * 0.75) * in1;
+      r += 21e-4 * M.lip * (gauss(dy - w * 1.9, w * 1.3) + gauss(dy + w * 1.9, w * 1.3)) * in1 * (pike ? 0.55 : 1);
+      c += 1.1 * gauss(dy, w * 0.62) * in1;
+      const fold2 = hypot((t - M.t1) * 1.4, (y - M.y1) * 0.7);
+      c += 0.3 * gauss(fold2, 5e-3);
+      r -= 1e-3 * gauss(fold2, 6e-3);
+      if (id === "baars") {
+        const mx = y - (my + 0.012 * q), a = t - M.t1;
+        r += 14e-4 * gauss(mx + 4e-3, 6e-3) * ss(0.1, 0.6, q) * in1;
+        c += 0.3 * gauss(a - 3e-3, 22e-4) * ss(0.018, 8e-3, abs(y - M.y1 - 6e-3));
+      }
+      for (const [nt, ny, k] of [[eye.t * (pike ? 0.72 : 0.5), eye.y + eye.r * (pike ? -0.05 : 0.42), 1], [eye.t * (pike ? 0.72 : 0.5) + 65e-4, eye.y + eye.r * (pike ? 0.12 : 0.62), 0.8]]) {
+        const n = hypot(t - nt, y - ny);
+        r += 9e-4 * gauss(n - 4e-3, 18e-4) - 22e-4 * k * gauss(n, 24e-4);
+        c += 0.9 * k * gauss(n, 22e-4);
+      }
+      if (pike) {
+        for (let i = 0; i < 5; i++) {
+          const n = hypot(t - 0.02 - i * 0.018, y + 0.0275 + i * 18e-4);
+          c += 0.7 * gauss(n, 16e-4);
+          r -= 9e-4 * gauss(n, 18e-4);
+        }
+        r += 12e-4 * gauss(y - (eye.y + 0.0105), 4e-3) * ss(0.03, 0.09, t) * ss(0.17, 0.12, t);
+      }
+      return [r, min(1, c)];
+    };
+    const raw = (t, a) => {
+      const u = top(t), b = bot(t), w = wid(t), c = (u + b) / 2 + 0.12 * (u - b) * 0, h = (u - b) / 2, s = sin(a), k = cos(a), e = S.sq(t);
+      return [w * sign(s) * pow(abs(s), e), c + h * sign(k) * pow(abs(k), e), 0.5 - t];
+    };
+    const at = (t, a) => {
+      const p = raw(t, a);
+      if (t > G.t + 0.05) return p;
+      const q = raw(t, a + 0.03), o = raw(t, a - 0.03), l = hypot(q[0] - o[0], q[1] - o[1]) || 1, side = ss(0, 0.3, abs(sin(a))), r = relief(t, p[1])[0] * side;
+      return [p[0] + (o[1] - q[1]) / l * r, p[1] + (q[0] - o[0]) / l * r, p[2]];
+    };
+    const N = 250, K = 88, size = (t) => S.scale * (0.58 + 0.42 * min(1, (top(t) - bot(t)) / hMax));
+    let sx = 0, last2 = 0;
+    for (let i = 0; i <= N; i++) {
+      const t = END * (0.42 * (i / N) + 0.58 * pow(i / N, 1.9));
+      sx += (t - last2) / size(t);
+      last2 = t;
+      const ring = Array.from({ length: K + 1 }, (_, j) => raw(t, j / K * 2 * PI)), arc = [0];
+      for (let j = 1; j <= K; j++) arc.push(arc[j - 1] + hypot(ring[j][0] - ring[j - 1][0], ring[j][1] - ring[j - 1][1]));
+      const side = arc[K / 4];
+      for (let j = 0; j <= K; j++) {
+        const a = j / K * 2 * PI, p = at(t, a), e = 11e-4, q = at(min(END, t + e), a), q0 = at(max(0, t - e), a), u = at(t, a + 0.035), u0 = at(t, a - 0.035);
+        let n = unit(cross(add(q, q0, -1), add(u, u0, -1)));
+        if (n[0] * sin(a) + n[1] * cos(a) < 0) n = [-n[0], -n[1], -n[2]];
+        if (i === 0) n = [0, 0, 1];
+        const up = j <= K / 2 ? side - arc[j] : side - (arc[K] - arc[j]);
+        put(p, n, t, cos(a), 0, sx, up / size(t), relief(t, p[1])[1] * ss(0, 0.3, abs(sin(a))));
+        if (i && j) {
+          const s = i * (K + 1) + j;
+          ix.push(s, s - 1, s - K - 2, s, s - K - 2, s - K - 1);
+        }
+      }
+    }
+    for (const s of [1, -1]) {
+      let lo = 0, hi = PI;
+      for (let i = 0; i < 30; i++) {
+        const m = (lo + hi) / 2;
+        if (raw(eye.t, m)[1] > eye.y) lo = m;
+        else hi = m;
+      }
+      const a = s > 0 ? lo : 2 * PI - lo, c = raw(eye.t, a), f2 = unit(add(raw(eye.t - 4e-3, a), raw(eye.t + 4e-3, a), -1));
+      let n = unit(cross(f2, add(raw(eye.t, a + 0.03), raw(eye.t, a - 0.03), -1)));
+      if (n[0] * s < 0) n = [-n[0], -n[1], -n[2]];
+      n = unit([n[0], n[1] * 0.7, n[2]]);
+      const U = unit(add(f2, n, -(f2[0] * n[0] + f2[1] * n[1] + f2[2] * n[2]))), up0 = cross(n, U), Up = up0[1] < 0 ? [-up0[0], -up0[1], -up0[2]] : up0, s0 = v.length / 12, R = 9, C = 28;
+      for (let i = 0; i <= R; i++) for (let j = 0; j <= C; j++) {
+        const q = i / R * 1.45, b = j / C * 2 * PI, r = sin(q) / sin(1.45), z = (cos(q) - cos(1.45)) * 0.62;
+        const p = add(add(add(c, U, cos(b) * r * eye.r), Up, sin(b) * r * eye.r), n, eye.r * z - 12e-4), k = unit(add(add([n[0] * cos(q), n[1] * cos(q), n[2] * cos(q)], U, sin(q) * 0.62 * cos(b)), Up, sin(q) * 0.62 * sin(b)));
+        put(p, k, eye.t, 0.2, 6, cos(b) * r, sin(b) * r, 0);
+        if (i && j) {
+          const w = s0 + i * (C + 1) + j;
+          ix.push(w, w - 1, w - C - 2, w, w - C - 2, w - C - 1);
+        }
+      }
+    }
+    const fin = (kind, rays, pos) => {
+      const U = max(24, rays * 3), W = 14, s0 = v.length / 12;
+      for (let i = 0; i <= U; i++) for (let j = 0; j <= W; j++) {
+        const u = i / U, t = j / W, e = 0.012, p = pos(u, t), n = unit(cross(add(pos(min(1, u + e), t), pos(max(0, u - e), t), -1), add(pos(u, min(1, t + e)), pos(u, max(0, t - e)), -1)));
+        put(p, n, t, u, kind, u * rays, rays, 0);
+        if (i && j) {
+          const k = s0 + i * (W + 1) + j;
+          ix.push(k, k - 1, k - W - 2, k, k - W - 2, k - W - 1);
+        }
+      }
+    };
+    const fold = (u, t, rays, k = 1) => k * (16e-4 * sin(u * rays * PI * 2) * t * (1 - 0.4 * t) + 7e-3 * sin(u * 5 + 1) * t * t);
+    for (const f2 of S.fins) {
+      const down = f2.kind === 2 ? -1 : 1, edge = down > 0 ? top : bot;
+      fin(f2.kind, f2.rays, (u, t) => {
+        const b = f2.from + (f2.to - f2.from) * u, L = f2.len(u), a = f2.tilt[0] + (f2.tilt[1] - f2.tilt[0]) * u + f2.curl * 2.2 * t;
+        return [fold(u, t, f2.rays), edge(b) - down * 6e-3 + down * (L + 6e-3) * t * cos(a), 0.5 - b - (L + 4e-3) * t * sin(a)];
+      });
+    }
+    {
+      const T = S.tail, mid = (top(T.t) + bot(T.t)) / 2;
+      fin(3, T.rays, (u, t) => {
+        const k = 1 - 2 * u, m = abs(k), low = k < 0 ? T.low : 1, a = k * T.spread * (0.55 + 0.45 * m) * (1 - 0.16 * t), L = (T.mid + (T.out - T.mid) * pow(m, 1.35)) * (1 - 0.16 * ss(0.9, 1, m)) * low;
+        return [fold(u, t, T.rays, 0.8), mid + T.h * k * (0.8 + 0.2 * ss(0, 0.25, t)) + sin(a) * L * t, 0.5 - T.t + 0.045 - cos(a) * (L + 0.045) * t];
+      });
+    }
+    for (const s of [1, -1]) {
+      const side = (t, y) => {
+        let lo = 0, hi = PI;
+        for (let i = 0; i < 24; i++) {
+          const m = (lo + hi) / 2;
+          if (raw(t, m)[1] > y) lo = m;
+          else hi = m;
+        }
+        const p = raw(t, lo);
+        return [p[0] * s, p[1], p[2]];
+      };
+      const P = S.pect;
+      fin(4, P.rays, (u, t) => {
+        const b = side(P.t + 0.012 * u, P.y + 0.012 - 0.024 * u), L = P.len * (0.5 + 0.5 * pow(sin(PI * (0.42 + 0.5 * (1 - u))), 0.8)) * (1 - 0.35 * u), a = -0.32 - 0.5 * u - 0.1 * t;
+        return [b[0] * 0.94 + s * (L * t * (0.24 - 0.1 * t) + fold(u, t, P.rays, 0.7)), b[1] + sin(a) * L * t, b[2] - cos(a) * L * t];
+      });
+      const V = S.pelv, vb = bot(V.t);
+      fin(5, V.rays, (u, t) => {
+        const L = V.len * (1 - 0.42 * pow(u, 0.9)) * (0.75 + 0.25 * ss(0, 0.12, u)), a = -0.72 + 0.36 * u - 0.08 * t, b = V.t + 0.03 * u;
+        return [s * (0.017 - 8e-3 * u + L * t * (0.2 - 0.05 * t) + fold(u, t, V.rays, 0.7) * s), vb + 6e-3 + (bot(b) - vb) + sin(a) * L * t, 0.5 - b - cos(a) * L * t];
+      });
+    }
+    return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 3, 3, 3] };
+  }
 
   // src/view/mesh.ts
   function reeds(seed2 = 5, clump = false) {
@@ -1908,110 +2197,6 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     }
     return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 4] };
   }
-  var interp = (tab2, t, c) => {
-    let i = 0;
-    while (i < tab2.length - 2 && t > tab2[i + 1][0]) i++;
-    const a = tab2[i], b = tab2[i + 1];
-    let u = (t - a[0]) / (b[0] - a[0]);
-    u = Math.max(0, Math.min(1, u));
-    u = u * u * (3 - 2 * u) * 0.5 + u * 0.5;
-    return a[c] + (b[c] - a[c]) * u;
-  };
-  var BODY = [
-    [0, 1e-3, -0.016, 0.014],
-    [0.012, 9e-3, -0.026, 0.026],
-    [0.05, 0.016, -0.034, 0.032],
-    [0.1, 0.03, -0.042, 0.034],
-    [0.15, 0.04, -0.047, 0.04],
-    [0.21, 0.053, -0.058, 0.047],
-    [0.32, 0.064, -0.07, 0.052],
-    [0.46, 0.068, -0.076, 0.054],
-    [0.6, 0.065, -0.07, 0.05],
-    [0.7, 0.056, -0.056, 0.042],
-    [0.79, 0.039, -0.038, 0.028],
-    [0.86, 0.027, -0.027, 0.018],
-    [0.915, 0.025, -0.026, 0.01]
-  ];
-  var pike = () => fishBody(BODY, 0.012);
-  function fishBody(BODY2, blunt, fins) {
-    const v = [], ix = [], N = 64, M = 28;
-    const pt = (t, a) => {
-      const top = interp(BODY2, t, 1), bot = interp(BODY2, t, 2), w = interp(BODY2, t, 3), c = (top + bot) / 2, h = (top - bot) / 2;
-      const s = Math.sin(a), k = Math.cos(a), e = blunt < 0.02 && t < 0.12 ? 0.8 : 0.9;
-      return [w * Math.sign(s) * Math.pow(Math.abs(s), e), c + h * Math.sign(k) * Math.pow(Math.abs(k), e), 0.5 - t];
-    };
-    for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
-      const t = 0.915 * Math.pow(i / N, 1.12), a = j / M * 2 * Math.PI, p = pt(t, a), d = 4e-3;
-      const q = pt(Math.min(t + d, 0.915), a), q0 = pt(Math.max(t - d, 0), a), u = pt(t, a + 0.05), u0 = pt(t, a - 0.05);
-      const A = [0, 1, 2].map((k) => q[k] - q0[k]), B = [0, 1, 2].map((k) => u[k] - u0[k]);
-      let n = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]];
-      const l = Math.hypot(...n) || 1;
-      n = n.map((k) => k / l);
-      if (n[0] * Math.sin(a) + n[1] * Math.cos(a) < 0) n = n.map((k) => -k);
-      v.push(...p, ...n, t, Math.cos(a), 0);
-      if (i && j) {
-        const s = i * (M + 1) + j;
-        ix.push(s, s - 1, s - M - 2, s, s - M - 2, s - M - 1);
-      }
-    }
-    const fin = (base, tip, kind, n) => {
-      const s = v.length / 9, U = 14, W = 6;
-      for (let i = 0; i <= U; i++) for (let j = 0; j <= W; j++) {
-        const a = base(i / U), b = tip(i / U), t = j / W;
-        v.push(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, ...n, t, i / U, kind);
-        if (i && j) {
-          const k = s + i * (W + 1) + j;
-          ix.push(k, k - 1, k - W - 2, k, k - W - 2, k - W - 1);
-        }
-      }
-    };
-    if (fins) {
-      fins(fin);
-      return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 3, 3] };
-    }
-    const bulge = (u) => Math.pow(Math.sin(Math.PI * (0.16 + 0.8 * u)), 0.55);
-    fin((u) => [0, interp(BODY2, 0.69 + 0.135 * u, 1) - 6e-3, 0.5 - 0.69 - 0.135 * u], (u) => [0, interp(BODY2, 0.69 + 0.135 * u, 1) + 0.078 * bulge(u), 0.5 - 0.725 - 0.15 * u], 1, [1, 0, 0]);
-    fin((u) => [0, interp(BODY2, 0.72 + 0.11 * u, 2) + 6e-3, 0.5 - 0.72 - 0.11 * u], (u) => [0, interp(BODY2, 0.72 + 0.11 * u, 2) - 0.066 * bulge(u), 0.5 - 0.76 - 0.12 * u], 2, [1, 0, 0]);
-    fin((u) => [0, 0.024 - 0.05 * u, 0.5 - 0.9], (u) => {
-      const k = Math.abs(u - 0.5) * 2;
-      return [0, (0.5 - u) * 0.21, 0.5 - 0.952 - 0.062 * Math.pow(k, 0.85)];
-    }, 3, [1, 0, 0]);
-    for (const s of [-1, 1]) {
-      fin((u) => [s * 0.034, -0.034 - 0.012 * u, 0.5 - 0.225 - 0.012 * u], (u) => [s * (0.055 + 0.012 * u), -0.05 - 0.055 * u, 0.5 - 0.3 + 0.025 * u], 4, [0.8, 0.5 * s, 0]);
-      fin((u) => [s * 0.026, -0.066, 0.5 - 0.5 - 0.03 * u], (u) => [s * (0.05 - 0.01 * u), -0.112 + 0.025 * u, 0.5 - 0.555 - 0.03 * u], 5, [0.8, 0.5 * s, 0]);
-    }
-    return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 3, 3] };
-  }
-  function whiteFish(id) {
-    const [H, W] = { blankvoorn: [0.27, 0.13], rietvoorn: [0.305, 0.125], baars: [0.275, 0.145], brasem: [0.43, 0.115] }[id];
-    const rows = [[0, 0, -0.05, 0.1], [0.012, 0.07, -0.12, 0.3], [0.04, 0.16, -0.21, 0.52], [0.09, 0.27, -0.32, 0.74], [0.15, 0.37, -0.41, 0.88], [0.24, 0.47, -0.49, 0.98], [0.35, 0.52, -0.51, 1], [0.46, 0.5, -0.48, 0.95], [0.57, 0.41, -0.4, 0.8], [0.67, 0.29, -0.28, 0.6], [0.76, 0.185, -0.185, 0.4], [0.84, 0.13, -0.135, 0.24], [0.885, 0.125, -0.13, 0.14], [0.905, 0.085, -0.09, 0.07], [0.915, 0.02, -0.03, 0.02]];
-    const body2 = rows.map(([t, a, b, w]) => [t, a * H, b * H, w * W / 2]), top = (t) => interp(body2, t, 1), bot = (t) => interp(body2, t, 2);
-    return fishBody(body2, 0.05, (fin) => {
-      const up = (t0, t1, h, back) => fin((u) => [0, top(t0 + (t1 - t0) * u) - 6e-3, 0.5 - t0 - (t1 - t0) * u], (u) => [0, top(t0 + (t1 - t0) * u) + h(u), 0.5 - t0 - (t1 - t0) * u - back * (1 - 0.4 * u)], 1, [1, 0, 0]);
-      const down = (t0, t1, h, back) => fin((u) => [0, bot(t0 + (t1 - t0) * u) + 6e-3, 0.5 - t0 - (t1 - t0) * u], (u) => [0, bot(t0 + (t1 - t0) * u) - h(u), 0.5 - t0 - (t1 - t0) * u - back * (1 - 0.4 * u)], 2, [1, 0, 0]);
-      if (id === "baars") {
-        up(0.27, 0.5, (u) => 0.105 * Math.pow(Math.sin(Math.PI * (0.12 + 0.86 * Math.pow(u, 0.7))), 0.7), 0.035);
-        up(0.53, 0.67, (u) => 0.085 * (1 - 0.65 * u), 0.03);
-        down(0.6, 0.69, (u) => 0.075 * (1 - 0.5 * u), 0.04);
-      } else {
-        const t = id === "rietvoorn" ? 0.51 : id === "brasem" ? 0.45 : 0.44;
-        up(t, t + 0.115, (u) => (id === "brasem" ? 0.15 : 0.125) * (1 - 0.68 * Math.pow(u, 0.8)), 0.055);
-        if (id === "brasem") down(0.56, 0.79, (u) => 0.115 * Math.pow(1 - u, 1.4) + 0.025, 0.045);
-        else down(0.63, 0.74, (u) => 0.085 * (1 - 0.6 * u), 0.045);
-      }
-      const T = id === "brasem" ? 0.155 : 0.125;
-      fin((u) => [0, (0.5 - u) * H * 0.25, 0.5 - 0.876 - 0.022 * (1 - Math.pow(Math.abs(u - 0.5) * 2, 2))], (u) => {
-        const k = Math.abs(u - 0.5) * 2;
-        return [0, Math.sign(0.5 - u) * T * Math.pow(k, 0.72), 0.5 - 0.948 - 0.055 * Math.pow(k, 1.6)];
-      }, 3, [1, 0, 0]);
-      const p5 = id === "baars" ? 0.3 : 0.43;
-      for (const s of [-1, 1]) {
-        const w = (t) => interp(body2, t, 3);
-        fin((u) => [s * w(0.225) * 0.96, bot(0.225) * (0.42 + 0.2 * u), 0.5 - 0.225 - 8e-3 * u], (u) => [s * (w(0.225) + 0.03), bot(0.225) * (0.55 + 0.45 * u) - 0.012, 0.5 - 0.335 + 0.03 * u], 4, [0.85, 0.4 * s, 0]);
-        fin((u) => [s * w(p5) * 0.45, bot(p5) * 0.95, 0.5 - p5 - 0.035 * u], (u) => [s * (w(p5) * 0.5 + 0.022), bot(p5) - 0.062 + 0.02 * u, 0.5 - p5 - 0.075 - 0.02 * u], 5, [0.8, 0.5 * s, 0]);
-      }
-    });
-  }
   function grass() {
     const r = new Rng(8), v = [], ix = [];
     const blade = (x, z, h, w, a, lean, id) => {
@@ -2037,8 +2222,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   // src/view/props.ts
   var TAU = Math.PI * 2;
   var sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  var unit = (a) => {
+  var cross2 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  var unit2 = (a) => {
     const l = Math.hypot(...a) || 1;
     return [a[0] / l, a[1] / l, a[2] / l];
   };
@@ -2051,7 +2236,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       for (let i = 0; i <= U; i++) for (let j = 0; j <= V; j++) {
         const u = i / U, w = j / V, p = f2(u, w), k = mat(u, w, p);
         const a = sub(f2(Math.min(u + e, 1), w), f2(Math.max(u - e, 0), w)), b = sub(f2(u, w + e), f2(u, w - e));
-        let n = unit(cross(b, a));
+        let n = unit2(cross2(b, a));
         if (flip) n = [-n[0], -n[1], -n[2]];
         this.v.push(...p, ...n, ...k.c, k.m ?? 0, k.part ?? 0);
         if (i && j) {
@@ -2063,9 +2248,9 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     tube(path, r, k, seg = 8) {
       const N = path.length - 1, rad = typeof r === "number" ? () => r : r;
       const fr = path.map((_, i) => {
-        const d = unit(sub(path[Math.min(i + 1, N)], path[Math.max(i - 1, 0)]));
-        const s = unit(cross(Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d));
-        return { s, u: cross(d, s) };
+        const d = unit2(sub(path[Math.min(i + 1, N)], path[Math.max(i - 1, 0)]));
+        const s = unit2(cross2(Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d));
+        return { s, u: cross2(d, s) };
       });
       const s0 = this.v.length / 11;
       path.forEach((p, i) => {
@@ -2715,12 +2900,12 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   }
 
   // src/view/trees.ts
-  var add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-  var unit2 = (a) => {
+  var add2 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  var unit3 = (a) => {
     const l = Math.hypot(...a) || 1;
     return [a[0] / l, a[1] / l, a[2] / l];
   };
-  var cross2 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  var cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   var KINDS = ["eik", "eik2", "els", "populier", "knotwilg", "knotwilg2", "berk", "struik", "den", "spar"];
   var SPRIG = { eik: 3, eik2: 3, els: 0, populier: 2, knotwilg: 1, knotwilg2: 1, berk: 2, struik: 0, den: 1, spar: 1 };
   function tree(kind) {
@@ -2733,12 +2918,12 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       const N = path.length - 1, s0 = v.length / 12;
       let s = [1, 0, 0];
       path.forEach((p, i) => {
-        const d = unit2(add(path[Math.min(i + 1, N)], path[Math.max(i - 1, 0)], -1));
-        s = unit2(add(s, d, -(s[0] * d[0] + s[1] * d[1] + s[2] * d[2])));
-        const u = cross2(d, s), R = rad(i / N);
+        const d = unit3(add2(path[Math.min(i + 1, N)], path[Math.max(i - 1, 0)], -1));
+        s = unit3(add2(s, d, -(s[0] * d[0] + s[1] * d[1] + s[2] * d[2])));
+        const u = cross3(d, s), R = rad(i / N);
         for (let j = 0; j <= sides; j++) {
-          const a = j / sides * 6.2832, n = add([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a)), rough = 1 + (R > 0.08 ? 0.1 * Math.sin(a * 5 + i) + 0.07 * Math.sin(a * 11 + i * 2) : 0);
-          push(add(p, n, R * rough), n, j / sides, p[1], 0, bark, 1, 0);
+          const a = j / sides * 6.2832, n = add2([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a)), rough = 1 + (R > 0.08 ? 0.1 * Math.sin(a * 5 + i) + 0.07 * Math.sin(a * 11 + i * 2) : 0);
+          push(add2(p, n, R * rough), n, j / sides, p[1], 0, bark, 1, 0);
           if (i && j) {
             const q = s0 + i * (sides + 1) + j;
             ix.push(q, q - 1, q - sides - 2, q, q - sides - 2, q - sides - 1);
@@ -2749,19 +2934,19 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     const grow = (p, d, len, segs, rise, wob) => {
       const out2 = [p];
       for (let i = 0; i < segs; i++) {
-        d = unit2([d[0] + r.range(-wob, wob), d[1] + rise + r.range(-wob, wob) * 0.6, d[2] + r.range(-wob, wob)]);
-        p = add(p, d, len / segs);
+        d = unit3([d[0] + r.range(-wob, wob), d[1] + rise + r.range(-wob, wob) * 0.6, d[2] + r.range(-wob, wob)]);
+        p = add2(p, d, len / segs);
         out2.push(p);
       }
       return out2;
     };
     const on = (path, t) => {
-      const x = clamp(t, 0, 0.999) * (path.length - 1), i = Math.floor(x), d = add(path[i + 1], path[i], -1);
-      return { p: add(path[i], d, x - i), d: unit2(d) };
+      const x = clamp(t, 0, 0.999) * (path.length - 1), i = Math.floor(x), d = add2(path[i + 1], path[i], -1);
+      return { p: add2(path[i], d, x - i), d: unit3(d) };
     };
     const fork = (d, a, spin) => {
-      const s = unit2(cross2(Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d)), u = cross2(d, s);
-      return unit2(add([d[0] * Math.cos(a), d[1] * Math.cos(a), d[2] * Math.cos(a)], add([s[0] * Math.cos(spin), s[1] * Math.cos(spin), s[2] * Math.cos(spin)], u, Math.sin(spin)), Math.sin(a)));
+      const s = unit3(cross3(Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d)), u = cross3(d, s);
+      return unit3(add2([d[0] * Math.cos(a), d[1] * Math.cos(a), d[2] * Math.cos(a)], add2([s[0] * Math.cos(spin), s[1] * Math.cos(spin), s[2] * Math.cos(spin)], u, Math.sin(spin)), Math.sin(a)));
     };
     const tuft = (path, n, from, size) => {
       for (let i = 0; i < n; i++) {
@@ -2772,7 +2957,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     if (kind === "eik" || kind === "eik2" || kind === "els") {
       const els = kind === "els", stems = els ? 3 : 1;
       for (let s = 0; s < stems; s++) {
-        const lean = s * 2.1, trunk = grow([els ? 0.25 * Math.cos(lean) : 0, -0.15, els ? 0.25 * Math.sin(lean) : 0], unit2([els ? 0.16 * Math.cos(lean) : 0.03, 1, els ? 0.16 * Math.sin(lean) : 0.02]), els ? 8.6 : 6.6, 12, 0.02, els ? 0.05 : 0.09), R = els ? 0.13 : 0.31;
+        const lean = s * 2.1, trunk = grow([els ? 0.25 * Math.cos(lean) : 0, -0.15, els ? 0.25 * Math.sin(lean) : 0], unit3([els ? 0.16 * Math.cos(lean) : 0.03, 1, els ? 0.16 * Math.sin(lean) : 0.02]), els ? 8.6 : 6.6, 12, 0.02, els ? 0.05 : 0.09), R = els ? 0.13 : 0.31;
         limb(trunk, (t) => R * (1 - 0.78 * t) * (1 + 0.55 * Math.exp(-t * 26)), 14);
         const n = els ? 13 : 15;
         let spin = r.range(0, 6);
@@ -2809,7 +2994,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         tuft(b, berk ? 3 : 5, 0.35, berk ? 0.38 : 0.5);
       }
     } else if (kind === "den") {
-      const trunk = grow([0, -0.15, 0], unit2([0.03, 1, 0.01]), 10.3, 16, 0.02, 0.045);
+      const trunk = grow([0, -0.15, 0], unit3([0.03, 1, 0.01]), 10.3, 16, 0.02, 0.045);
       limb(trunk, (t) => 0.17 * (1 - 0.72 * t) * (1 + 0.4 * Math.exp(-t * 34)), 12);
       let spin = 0;
       for (let i = 0; i < 26; i++) {
@@ -2843,7 +3028,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       }
     } else if (kind === "struik") {
       for (let i = 0; i < 17; i++) {
-        const a = i * 2.4, b = grow([0.3 * Math.cos(a), -0.1, 0.3 * Math.sin(a)], unit2([Math.cos(a) * r.range(0.15, 0.75), 1, Math.sin(a) * r.range(0.15, 0.75)]), r.range(2.1, 3.7), 7, 0.01, 0.1);
+        const a = i * 2.4, b = grow([0.3 * Math.cos(a), -0.1, 0.3 * Math.sin(a)], unit3([Math.cos(a) * r.range(0.15, 0.75), 1, Math.sin(a) * r.range(0.15, 0.75)]), r.range(2.1, 3.7), 7, 0.01, 0.1);
         limb(b, (x) => 0.032 * (1 - 0.8 * x), 6);
         for (let j = 0; j < 6; j++) {
           const w = on(b, 0.15 + 0.14 * j), c = grow(w.p, fork(w.d, 0.8, r.range(0, 6.28)), 0.95, 4, 0.04, 0.13);
@@ -2852,14 +3037,14 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         }
       }
     } else {
-      const two = kind === "knotwilg2", h = two ? 1.9 : 2.3, trunk = grow([0, -0.15, 0], unit2([two ? 0.14 : -0.07, 1, 0.04]), h, 9, 0, 0.07), top = trunk[trunk.length - 1];
+      const two = kind === "knotwilg2", h = two ? 1.9 : 2.3, trunk = grow([0, -0.15, 0], unit3([two ? 0.14 : -0.07, 1, 0.04]), h, 9, 0, 0.07), top = trunk[trunk.length - 1];
       limb(trunk, (t) => 0.33 * (1 - 0.22 * Math.sin(Math.PI * t)) * (1 + 0.45 * Math.exp(-t * 9)) + 0.13 * Math.pow(t, 6), 18);
       for (let k = 0; k < 15; k++) {
-        const a = k * 2.4, y = r.range(-0.12, 0.2), q = [top[0] + Math.cos(a) * 0.3, top[1] + y, top[2] + Math.sin(a) * 0.3], up = unit2([Math.cos(a), 0.6, Math.sin(a)]);
-        limb([-0.24, -0.16, -0.08, -0.02, 0.03, 0.06].map((h2) => add(q, up, h2)), (t) => 0.145 * Math.sqrt(Math.max(5e-3, 1 - Math.pow(t, 3))), 10);
+        const a = k * 2.4, y = r.range(-0.12, 0.2), q = [top[0] + Math.cos(a) * 0.3, top[1] + y, top[2] + Math.sin(a) * 0.3], up = unit3([Math.cos(a), 0.6, Math.sin(a)]);
+        limb([-0.24, -0.16, -0.08, -0.02, 0.03, 0.06].map((h2) => add2(q, up, h2)), (t) => 0.145 * Math.sqrt(Math.max(5e-3, 1 - Math.pow(t, 3))), 10);
       }
       for (let i = 0; i < 62; i++) {
-        const a = i * 2.4, o = Math.sqrt((i + 0.5) / 62), b = grow([top[0] + 0.36 * o * Math.cos(a), top[1] + 0.12, top[2] + 0.36 * o * Math.sin(a)], unit2([Math.cos(a) * o * 0.95, 1.05 - 0.45 * o, Math.sin(a) * o * 0.95]), r.range(two ? 2 : 2.7, two ? 3.1 : 4.1), 8, -0.012 * o, 0.045);
+        const a = i * 2.4, o = Math.sqrt((i + 0.5) / 62), b = grow([top[0] + 0.36 * o * Math.cos(a), top[1] + 0.12, top[2] + 0.36 * o * Math.sin(a)], unit3([Math.cos(a) * o * 0.95, 1.05 - 0.45 * o, Math.sin(a) * o * 0.95]), r.range(two ? 2 : 2.7, two ? 3.1 : 4.1), 8, -0.012 * o, 0.045);
         limb(b, (x) => 0.024 * (1 - 0.8 * x), 5);
         tuft(b, 15, 0.14, 0.46);
       }
@@ -2870,15 +3055,15 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     for (const l of leaves) for (const k of [0, 1, 2]) mid[k] += l.p[k] / leaves.length;
     const shadeAlong = (p, d) => {
       let s = 0;
-      for (let i = 1; i <= 7; i++) s += grid.get(key(add(p, d, i * cell))) ?? 0;
+      for (let i = 1; i <= 7; i++) s += grid.get(key(add2(p, d, i * cell))) ?? 0;
       return Math.exp(-s * 0.13);
     };
     const tile = SPRIG[kind];
     for (const l of leaves) {
-      const out2 = unit2([l.p[0] - mid[0], (l.p[1] - mid[1]) * 0.75 + 0.25, l.p[2] - mid[2]]), ao = 0.5 * shadeAlong(l.p, [0, 1, 0]) + 0.5 * shadeAlong(l.p, out2), tone = r.range(0.72, 1), ph = r.next(), spin = r.range(0, 3.14);
+      const out2 = unit3([l.p[0] - mid[0], (l.p[1] - mid[1]) * 0.75 + 0.25, l.p[2] - mid[2]]), ao = 0.5 * shadeAlong(l.p, [0, 1, 0]) + 0.5 * shadeAlong(l.p, out2), tone = r.range(0.72, 1), ph = r.next(), spin = r.range(0, 3.14);
       for (const turn of [0, 1.57]) {
-        const side = fork(l.d, 1.5708, spin + turn), face = cross2(l.d, side), n = unit2(add([face[0] * 0.55, face[1] * 0.55, face[2] * 0.55], out2)), s0 = v.length / 12, a = l.size / 2;
-        for (const [x, y] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) push(add(add(l.p, side, x * a), l.d, y * l.size - 0.06), n, (tile % 2 + (x + 1) / 2) / 2, (Math.floor(tile / 2) + y) / 2, 1, ao, tone, ph);
+        const side = fork(l.d, 1.5708, spin + turn), face = cross3(l.d, side), n = unit3(add2([face[0] * 0.55, face[1] * 0.55, face[2] * 0.55], out2)), s0 = v.length / 12, a = l.size / 2;
+        for (const [x, y] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) push(add2(add2(l.p, side, x * a), l.d, y * l.size - 0.06), n, (tile % 2 + (x + 1) / 2) / 2, (Math.floor(tile / 2) + y) / 2, 1, ao, tone, ph);
         ix.push(s0, s0 + 1, s0 + 2, s0 + 1, s0 + 3, s0 + 2);
       }
     }
@@ -2974,12 +3159,12 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   };
   var turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
   var TIE = { spinner: [0, 0.0378], lepel: [16e-4, 0.042], plug: [-1e-3, 0.0553], shad: [0.0167, 0.0495], maden: [0, 0.0122], mais: [0, 0.0122], worm: [0, 0.0122] };
-  var add2 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  var add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
   var norm = (a) => {
     const l = Math.hypot(...a) || 1;
     return [a[0] / l, a[1] / l, a[2] / l];
   };
-  var cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  var cross4 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   var Prog = class {
     p;
     loc = /* @__PURE__ */ new Map();
@@ -3007,8 +3192,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       else if (v.length === 3) this.gl.uniform3f(l, v[0], v[1], v[2]);
       else this.gl.uniform4f(l, v[0], v[1], v[2], v[3]);
     }
-    sampler(name, unit3) {
-      this.gl.uniform1i(this.gl.getUniformLocation(this.p, name), unit3);
+    sampler(name, unit4) {
+      this.gl.uniform1i(this.gl.getUniformLocation(this.p, name), unit4);
     }
   };
   var STANDS = {
@@ -3170,6 +3355,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       this.copy = new Prog(gl, QUAD_VS, COPY_FS);
       this.pBench = new Prog(gl, QUAD_VS, BENCH_FS);
       this.pRain = new Prog(gl, QUAD_VS, RAIN_FS);
+      this.pMat = new Prog(gl, QUAD_VS, MAT_FS);
       this.empty = gl.createVertexArray();
       [this.light, this.light2] = [0, 1].map(() => {
         const b = gl.createBuffer();
@@ -3181,7 +3367,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       this.reed = this.upload(reeds());
       this.clump = this.upload(reeds(11, true));
       this.grass = this.upload(grass());
-      this.fish = this.upload(pike());
+      this.fish = this.upload(fishMesh("snoek"));
       this.hull = this.upload(rowboat());
       this.oarV = this.upload(oar());
       this.reel = this.upload(reel(false));
@@ -3597,7 +3783,14 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         this.drops.push({ p: [x + Math.cos(a) * 0.18 * size, 0.02, z + Math.sin(a) * 0.18 * size], v: [Math.cos(a) * (0.4 + 1.3 * s) * size, (1.2 + 3 * Math.random()) * Math.sqrt(size), Math.sin(a) * (0.4 + 1.3 * s) * size], life: 0.6 + 0.7 * Math.random() });
       }
     }
+    /** De gevangen vis ligt op de onthaakmat. */
+    mat = false;
+    lies = 0;
+    nums = null;
+    pMat;
     reset() {
+      this.mat = false;
+      this.lies = 0;
       this.trophy = 0;
       this.drops = [];
       this.uwShift = 0.34;
@@ -3628,6 +3821,89 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     /** `look` is de gekozen kijkrichting; `sail` = varen in plaats van vissen. */
+    /** Vangst van dichtbij: recht van boven, vis op zijn zij, kop links. */
+    drawCatch(g, time, dt, W, H) {
+      const gl = this.gl, sp = SPECS[g.species], L = g.fish.length / 100, land = W > H, ky = 1 / 0.36, kx = ky * H / W, half = (t, k) => {
+        let v = sp.body[0][k];
+        for (let i = 1; i < sp.body.length; i++) {
+          const [a, b] = [sp.body[i - 1], sp.body[i]];
+          if (t <= b[0]) return a[k] + (b[k] - a[k]) * (t - a[0]) / (b[0] - a[0]);
+          v = b[k];
+        }
+        return v;
+      };
+      this.lies += dt;
+      const F = norm([0, -1, 0.3]), R = [1, 0, 0], U = cross4(F, R), ease = 1 - Math.pow(1 - Math.min(1, this.lies / 2.6), 3), D = L * 0.565 * kx * (land ? 2.05 : 1) * (1.07 - 0.07 * ease), deep2 = Math.max(...sp.body.map((q) => q[1] - q[2])), aim = add3(add3([0, 0, 0], U, land ? 0 : -D / ky * 0.4), R, land ? D / kx * 0.52 : 0), E = add3(aim, F, -D);
+      const cam = (p2) => {
+        gl.useProgram(p2.p);
+        p2.set("E", ...E);
+        p2.set("R", ...R);
+        p2.set("U", ...U);
+        p2.set("F", ...F);
+        p2.set("K", kx, ky);
+        p2.set("T", time);
+        p2.set("mir", 0);
+        p2.set("hdr", 0);
+      };
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, W, H);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      if (!this.nums) {
+        const c2 = document.createElement("canvas");
+        c2.width = 1022;
+        c2.height = 256;
+        const x = c2.getContext("2d");
+        x.fillStyle = "#000";
+        x.fillRect(0, 0, 1022, 256);
+        x.fillStyle = "#fff";
+        x.font = "500 104px Barlow, system-ui, sans-serif";
+        x.textAlign = "center";
+        x.textBaseline = "middle";
+        for (let i = 0; i < 14; i++) x.fillText(String((i + 1) * 10), i % 7 * 146 + 73, Math.floor(i / 7) * 128 + 68, 138);
+        this.nums = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE6);
+        gl.bindTexture(gl.TEXTURE_2D, this.nums);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c2);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      gl.activeTexture(gl.TEXTURE6);
+      gl.bindTexture(gl.TEXTURE_2D, this.nums);
+      gl.activeTexture(gl.TEXTURE0);
+      const m = this.pMat, my = Math.max(0.15, L * (deep2 * 0.5 + 0.13) + 0.05), low = Math.min(...sp.body.map((q) => q[2])) * L, cz = low - 0.022 - 0.085 * L - 0.054 + my;
+      cam(m);
+      m.sampler("nums", 6);
+      m.set("fish", L, 0, cz);
+      m.set("matSize", Math.max(0.3, L * 0.56 + 0.05), my);
+      m.set("surf", g.stand.boat || place.pier ? 1 : 0);
+      for (const [name, k] of [["ups", 1], ["lows", 2]]) gl.uniform1fv(gl.getUniformLocation(m.p, name), Float32Array.from({ length: 20 }, (_, i) => {
+        const t = i / 19, e = sp.body[sp.body.length - 1][0];
+        return t < e ? half(t, k) : (k === 1 ? 1 : -1) * (0.04 + (t - e) * 0.32);
+      }));
+      gl.bindVertexArray(this.empty);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const c = time * 0.17 % 1, flick = c < 0.09 ? Math.sin(c / 0.09 * Math.PI) * (0.6 + 0.4 * Math.sin(c * 260)) : 0, body2 = this.product(g.species), p = this.p.fish, w = Math.max(...sp.body.map((q) => q[3]));
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      cam(p);
+      p.set("kind", KIND[g.species]);
+      p.set("P", 0, L * w * 0.8, 0);
+      p.set("A", L, -Math.PI / 2, 0, 3);
+      p.set("W", -1.35 - 0.2 * flick, 0.012 + 0.15 * flick, 0.7);
+      p.set("roll", -Math.PI / 2);
+      p.set("show", 1);
+      p.set("gill", sp.gill.t, 45e-4 * (0.5 + 0.5 * Math.sin(time * 2.6)));
+      gl.bindVertexArray(body2.vao);
+      gl.drawElements(gl.TRIANGLES, body2.n, gl.UNSIGNED_INT, 0);
+      p.set("gill", 0.2, 0);
+      gl.bindVertexArray(null);
+      gl.disable(gl.BLEND);
+    }
     draw(g, boat2, look2, sail2, head, time, dt) {
       this.shine(pack(this.scene, this.dim(time), this.scene.rain * (0.82 + 0.18 * Math.sin(time * 0.21))));
       dt = clamp(dt, 1e-3, 0.05);
@@ -3638,6 +3914,10 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       if (this.cv.width !== W || this.cv.height !== H) {
         this.cv.width = W;
         this.cv.height = H;
+      }
+      if (this.mat && g.phase === "einde") {
+        this.drawCatch(g, time, dt, W, H);
+        return;
       }
       const fight = g.phase === "dril", on = fight || g.phase === "aanbeet" || g.phase === "einde", pole = g instanceof Pole ? g : null, watch = !!pole && (g.phase === "binnenvissen" || g.phase === "aanbeet"), obj = watch ? { x: pole.float.x, y: 0, z: pole.float.z } : on ? g.pos : g.lure, speed = Math.hypot(g.pos.vx, g.pos.vy, g.pos.vz), ready = g.phase === "klaar";
       this.crank += g.winding / 0.75 * 6.2832 * dt;
@@ -3670,7 +3950,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       step(this.roll, side + (sail2 ? 0.012 * Math.sin(boat2.oar[0] * 6.28) : 0) + 0.011 * Math.sin(time * 1.13) + 7e-3 * Math.sin(time * 1.9 + 1), 9, 0.25, dt);
       step(this.pitchB, 8e-3 * Math.sin(time * 0.83 + 2) + (sail2 ? 0.012 * Math.cos(boat2.oar[0] * 6.28) : 0), 9, 0.3, dt);
       const heave = 0.012 * Math.sin(time * 1.05), hx = [bc, 0, -bs], hz = [bs, 0, bc];
-      const BZ = norm(add2(hz, [0, 1, 0], this.pitchB.x)), BX = norm(add2(hx, [0, 1, 0], this.roll.x)), BY = cross3(BZ, BX), bp = [boat2.x, heave, boat2.z];
+      const BZ = norm(add3(hz, [0, 1, 0], this.pitchB.x)), BX = norm(add3(hx, [0, 1, 0], this.roll.x)), BY = cross4(BZ, BX), bp = [boat2.x, heave, boat2.z];
       const inBoat = g.stand.boat, R0 = g.reach(obj), far = ready ? 10 : clamp(R0, 2, 30), land = cw > ch, toward = Math.atan2(obj.x - g.stand.x, obj.z - g.stand.z);
       const tf = watch ? (land ? 20 : 26) * clamp(7.5 / Math.max(R0, 1), 0.55, 1) : pole && fight ? land ? 40 : 50 : sail2 ? land ? 52 : 66 : ready && !this.throwing ? land ? 38 : 47 : (land ? 46 : 58) - 6 * clamp((far - 6) / 16, 0, 1);
       this.fov += (tf - this.fov) * Math.min(1, (watch ? 2.4 : 1.6) * dt);
@@ -3682,8 +3962,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       const hy = this.yaw + head.yaw, rel = turnTo(boat2.yaw, hy), tiltP = inBoat ? 0.55 * (this.pitchB.x * Math.cos(rel) + this.roll.x * Math.sin(rel)) : 0, tiltR = inBoat ? 0.55 * (this.roll.x * Math.cos(rel) - this.pitchB.x * Math.sin(rel)) : 0;
       const pitch = -0.115 - (inBoat ? 0.03 : 0) - 0.2 * this.stow + this.lift + 4e-3 * Math.sin(time * 0.5) + tiltP + head.pitch;
       const fwd = [Math.sin(this.yaw), 0, Math.cos(this.yaw)], rt = [fwd[2], 0, -fwd[0]], sy = Math.sin(hy), cy = Math.cos(hy), sp = Math.sin(pitch), cp = Math.cos(pitch), side0 = [cy, 0, -sy];
-      const B = add2([g.stand.x, 0, g.stand.z], fwd, inBoat ? 0.5 - 0.55 * this.stow : 0), E = add2([B[0], eyeH + 8e-3 * Math.sin(time * 0.8), B[2]], fwd, -0.5), F = [sy * cp, sp, cy * cp], U0 = [-sy * sp, cp, -cy * sp];
-      const R = norm(add2(side0, U0, tiltR)), U = norm(add2(U0, side0, -tiltR)), ky = 1 / Math.tan(this.fov * Math.PI / 360), kx = ky * H / W;
+      const B = add3([g.stand.x, 0, g.stand.z], fwd, inBoat ? 0.5 - 0.55 * this.stow : 0), E = add3([B[0], eyeH + 8e-3 * Math.sin(time * 0.8), B[2]], fwd, -0.5), F = [sy * cp, sp, cy * cp], U0 = [-sy * sp, cp, -cy * sp];
+      const R = norm(add3(side0, U0, tiltR)), U = norm(add3(U0, side0, -tiltR)), ky = 1 / Math.tan(this.fov * Math.PI / 360), kx = ky * H / W;
       let mir = 0;
       const cam = (p) => {
         gl.useProgram(p.p);
@@ -3721,7 +4001,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         t.sampler("sprig", 5);
         if (!mir) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
         for (const q of this.stand3d) {
-          const p = add2([BANK.x, 0, BANK.z], q.at), m = this.trees.get(q.kind), away = add2(p, E, -1), front = away[0] * F[0] + away[2] * F[2];
+          const p = add3([BANK.x, 0, BANK.z], q.at), m = this.trees.get(q.kind), away = add3(p, E, -1), front = away[0] * F[0] + away[2] * F[2];
           if (!m || front < -7 * q.size) continue;
           t.set("at", ...p, q.size);
           t.set("turn", Math.cos(q.turn), Math.sin(q.turn));
@@ -3781,10 +4061,10 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         p.set("kind", KIND[g.species]);
         const shake = fight && g.move === "kopschudden";
         if (this.trophy > 0) {
-          const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), pole ? 0.46 : 0.9), c = add2(add2(E, F, d), U, d * (land ? 0.12 : 0.27) - (1 - e) * 1.2);
+          const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), pole ? 0.46 : 0.9), c = add3(add3(E, F, d), U, d * (land ? 0.12 : 0.27) - (1 - e) * 1.2);
           const yw = -Math.PI / 2 + hy + 0.22 * Math.sin(time * 0.6);
           face = [Math.sin(yw), 0, Math.cos(yw)];
-          mouth = add2(c, face, L * 0.485);
+          mouth = add3(c, face, L * 0.485);
           p.set("P", ...c);
           p.set("A", L, yw, 0.03 * Math.sin(time * 0.9), 0);
           p.set("W", time * 2, 0.035, 4);
@@ -3795,7 +4075,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
           if (Math.hypot(v.vx, v.vz) > 0.08) this.heading += turnTo(this.heading, Math.atan2(v.vx, v.vz)) * Math.min(1, 5 * dt);
           const air = v.y < 0, pt = pole && air ? clamp(0.3 - v.y * 3, 0, 1.4) : clamp(-v.vy * 0.28, -0.8, 0.9);
           face = [Math.sin(this.heading) * Math.cos(pt), Math.sin(pt), Math.cos(this.heading) * Math.cos(pt)];
-          if (on) mouth = add2([v.x, -v.y, v.z], face, L * 0.485);
+          if (on) mouth = add3([v.x, -v.y, v.z], face, L * 0.485);
           p.set("P", v.x, -v.y, v.z);
           p.set("A", L, this.heading, pt, 1);
           p.set("W", this.swim, shake ? 0.17 : 0.05 + 0.04 * Math.min(speed, 2), 5);
@@ -3810,15 +4090,15 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         this.tipWas = null;
       } else if (this.trophy < 0.3) this.rodAndLine(g, obj, cam, dt, time, W, H, mouth, B, fwd, rt, eyeH - 1.75);
       else if (mouth) {
-        const z = norm(add2(face, [0, -0.8, 0]));
-        this.placeLure(g, cam, add2(add2(mouth, z, pole ? -4e-3 : g.bait.cm * 42e-4), F, pole ? -6e-3 : -0.022), z, 1, 0, 0);
+        const z = norm(add3(face, [0, -0.8, 0]));
+        this.placeLure(g, cam, add3(add3(mouth, z, pole ? -4e-3 : g.bait.cm * 42e-4), F, pole ? -6e-3 : -0.022), z, 1, 0, 0);
       }
       if (this.drops.length) {
         const a = new Float32Array(this.drops.length * 4);
         this.drops.forEach((d, i) => {
           d.life -= dt;
           d.v[1] -= 9.81 * dt;
-          d.p = add2(d.p, d.v, dt);
+          d.p = add3(d.p, d.v, dt);
           a.set([...d.p, d.life * (0.5 + i % 7 / 7)], i * 4);
         });
         cam(this.p.drop);
@@ -3856,10 +4136,10 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       };
       mesh(this.hull, at, X, Y, Z);
       for (const i of [0, 1]) {
-        const s = i ? 1 : -1, k = boat2.oar[i], pin = add2(add2(add2(at, X, s * 0.735), Y, 0.535), Z, 0.06);
+        const s = i ? 1 : -1, k = boat2.oar[i], pin = add3(add3(add3(at, X, s * 0.735), Y, 0.535), Z, 0.06);
         const sweep = sail2 ? k < 0.45 ? 0.62 - 1.24 * (k / 0.45) : -0.62 + 1.24 * ((k - 0.45) / 0.55) : -1.12, dip = sail2 ? k < 0.45 ? -0.34 : -0.34 + 0.42 * Math.sin(Math.PI * (k - 0.45) / 0.55) : 0.02;
-        const out2 = norm(add2(add2([X[0] * s * Math.cos(sweep), X[1] * s * Math.cos(sweep), X[2] * s * Math.cos(sweep)], Z, Math.sin(sweep)), Y, dip)), y = norm(add2(Y, out2, -(Y[0] * out2[0] + Y[1] * out2[1] + Y[2] * out2[2])));
-        mesh(this.oarV, pin, cross3(y, out2), y, out2);
+        const out2 = norm(add3(add3([X[0] * s * Math.cos(sweep), X[1] * s * Math.cos(sweep), X[2] * s * Math.cos(sweep)], Z, Math.sin(sweep)), Y, dip)), y = norm(add3(Y, out2, -(Y[0] * out2[0] + Y[1] * out2[1] + Y[2] * out2[2])));
+        mesh(this.oarV, pin, cross4(y, out2), y, out2);
       }
     }
     /** Start de voorwaartse zwaai; het aas laat los zodra de hengel ver genoeg naar voren is. */
@@ -3895,11 +4175,11 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     rodAndLine(g, obj, cam, dt, time, W, H, mouth, B, fwd, rt, low) {
       const gl = this.gl, out2 = g.phase !== "klaar", pole = g instanceof Pole ? g : null, watch = !!pole && (g.phase === "binnenvissen" || g.phase === "aanbeet");
       this.pose(g, dt);
-      const el2 = this.el.x, lean = this.lean.x, len = pole ? pole.len : g.tackle.thumb ? 2.7 : 2.95, h0 = this.hand, hand = add2(add2([B[0], h0[1] + low, B[2]], rt, h0[0]), fwd, h0[2]);
+      const el2 = this.el.x, lean = this.lean.x, len = pole ? pole.len : g.tackle.thumb ? 2.7 : 2.95, h0 = this.hand, hand = add3(add3([B[0], h0[1] + low, B[2]], rt, h0[0]), fwd, h0[2]);
       const sa = Math.sin(this.aim), ca = Math.cos(this.aim), dir = norm([sa * Math.cos(el2) + ca * lean, Math.sin(el2), ca * Math.cos(el2) - sa * lean]);
       const end = out2 ? [obj.x, -obj.y, obj.z] : [...this.bob];
       if (g.phase === "vlucht") {
-        this.start ??= add2(this.launch, end, -1);
+        this.start ??= add3(this.launch, end, -1);
         const k = Math.exp(-g.phaseTime * 7);
         for (let i = 0; i < 3; i++) end[i] += this.start[i] * k;
       }
@@ -3908,21 +4188,21 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         end[1] = 0;
         end[2] = pole.float.z;
       }
-      const pull = norm(add2(end, add2(hand, dir, len), -1));
+      const pull = norm(add3(end, add3(hand, dir, len), -1));
       const jit = g.phase === "aanbeet" && !pole ? 0.05 * Math.sin(time * 38) : 0, b = this.bend.x + jit;
       const N = 40, pts = [hand];
       let p = hand;
       for (let i = 1; i <= N; i++) {
         const t = i / N, k = b * Math.pow(t, 2.4);
-        p = add2(p, norm(add2(dir, pull, k)), len / N);
+        p = add3(p, norm(add3(dir, pull, k)), len / N);
         pts.push(p);
       }
       const v = [], seg = 10;
       const ringAt = (c, d, r, t, kind) => {
-        const s = norm(cross3([0, 1, 0], d)), u = cross3(d, s);
+        const s = norm(cross4([0, 1, 0], d)), u = cross4(d, s);
         return Array.from({ length: seg + 1 }, (_, j) => {
-          const a = j / seg * 6.2832, n = add2([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a));
-          return [...add2(c, n, r), ...n, t, kind];
+          const a = j / seg * 6.2832, n = add3([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a));
+          return [...add3(c, n, r), ...n, t, kind];
         });
       };
       const loft = (a, c) => {
@@ -3931,24 +4211,24 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       const rad = (t) => pole ? 0.0135 * Math.pow(1 - t, 0.85) + 13e-4 : t < 0.265 ? 0.0118 : 62e-4 * Math.pow(1 - t, 0.8) + 11e-4;
       let prev = null;
       if (pole) {
-        const e = add2(hand, dir, -0.55);
+        const e = add3(hand, dir, -0.55);
         prev = ringAt(e, dir, rad(0) * 1.02, 0, 0);
-        for (let j = 0; j < seg; j++) v.push(...e, ...norm(add2([0, 0, 0], dir, -1)), 0, 0, ...prev[j + 1], ...prev[j]);
+        for (let j = 0; j < seg; j++) v.push(...e, ...norm(add3([0, 0, 0], dir, -1)), 0, 0, ...prev[j + 1], ...prev[j]);
       }
       pts.forEach((q2, i) => {
-        const d = norm(add2(pts[Math.min(i + 1, N)], pts[Math.max(i - 1, 0)], -1)), r = ringAt(q2, d, rad(i / N), i / N, 0);
+        const d = norm(add3(pts[Math.min(i + 1, N)], pts[Math.max(i - 1, 0)], -1)), r = ringAt(q2, d, rad(i / N), i / N, 0);
         if (prev) loft(prev, r);
         prev = r;
       });
       const eyes = [];
       if (pole) eyes.push(pts[N]);
       else for (const [i, R0] of [[15, 0.02], [19, 0.014], [23, 0.01], [27, 75e-4], [31, 6e-3], [36, 5e-3], [40, 4e-3]]) {
-        const q2 = pts[i], d = norm(add2(pts[Math.min(i + 1, N)], pts[i - 1], -1)), s = norm(cross3([0, 1, 0], d)), u = cross3(d, s), c = add2(q2, u, (g.tackle.thumb ? 1 : -1) * (R0 * (g.tackle.thumb ? 0.6 : 1) + 7e-3));
+        const q2 = pts[i], d = norm(add3(pts[Math.min(i + 1, N)], pts[i - 1], -1)), s = norm(cross4([0, 1, 0], d)), u = cross4(d, s), c = add3(q2, u, (g.tackle.thumb ? 1 : -1) * (R0 * (g.tackle.thumb ? 0.6 : 1) + 7e-3));
         eyes.push(c);
         let pr = null;
         for (let k = 0; k <= 14; k++) {
-          const a = k / 14 * 6.2832, rd = add2([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a)), tg = add2([-s[0] * Math.sin(a), -s[1] * Math.sin(a), -s[2] * Math.sin(a)], u, Math.cos(a));
-          const r = ringAt(add2(c, rd, g.tackle.thumb ? R0 * 0.6 : R0), tg, 11e-4, 0, 1);
+          const a = k / 14 * 6.2832, rd = add3([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a)), tg = add3([-s[0] * Math.sin(a), -s[1] * Math.sin(a), -s[2] * Math.sin(a)], u, Math.cos(a));
+          const r = ringAt(add3(c, rd, g.tackle.thumb ? R0 * 0.6 : R0), tg, 11e-4, 0, 1);
           if (pr) loft(pr, r);
           pr = r;
         }
@@ -3959,7 +4239,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       gl.bindBuffer(gl.ARRAY_BUFFER, this.tube.buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STREAM_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, v.length / 8);
-      const at = add2(hand, dir, 0.63), rs = norm(cross3([0, 1, 0], dir)), ru = cross3(dir, rs), osc = 6e-3 * Math.sin(this.crank * 0.8);
+      const at = add3(hand, dir, 0.63), rs = norm(cross4([0, 1, 0], dir)), ru = cross4(dir, rs), osc = 6e-3 * Math.sin(this.crank * 0.8);
       cam(this.p.prop);
       const q = this.p.prop;
       q.sampler("env", 0);
@@ -3973,7 +4253,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       q.set("Q", top ? CAST_AXIS : AXIS, top ? 0 : CRANK, 0);
       if (!pole) gl.bindVertexArray(rv.vao);
       if (!pole) gl.drawElements(gl.TRIANGLES, rv.n, gl.UNSIGNED_INT, 0);
-      const roll = top ? add2(add2(add2(at, ru, CAST_AXIS + 15e-4), dir, 0.0295), rs, 0.012 * Math.sin(this.crank * 0.8)) : add2(add2(add2(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), dir, 0.055);
+      const roll = top ? add3(add3(add3(at, ru, CAST_AXIS + 15e-4), dir, 0.0295), rs, 0.012 * Math.sin(this.crank * 0.8)) : add3(add3(add3(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), dir, 0.055);
       const tip = eyes[eyes.length - 1], gone = g.phase === "einde", b0 = g.bait, half = b0.cm * 52e-4;
       let lp, lz, water2 = 0, big = 1;
       if (!out2) {
@@ -3989,23 +4269,23 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         }
         const len0 = this.lineLen;
         for (let i = 1, h = dt / n; i <= n; i++) {
-          const top2 = add2(from, add2(tip, from, -1), i / n), k = 1 - 0.9 * h;
-          this.bobV = add2([this.bobV[0] * k, this.bobV[1] * k, this.bobV[2] * k], [0.05 * Math.sin(time * 0.7), -9.81, 0.03 * Math.sin(time * 1.1)], h);
-          const free = add2(this.bob, this.bobV, h), d = add2(free, top2, -1), r = Math.hypot(...d);
-          const held2 = r > len0 ? add2(top2, norm(d), len0) : free, v2 = add2(held2, this.bob, -1);
+          const top2 = add3(from, add3(tip, from, -1), i / n), k = 1 - 0.9 * h;
+          this.bobV = add3([this.bobV[0] * k, this.bobV[1] * k, this.bobV[2] * k], [0.05 * Math.sin(time * 0.7), -9.81, 0.03 * Math.sin(time * 1.1)], h);
+          const free = add3(this.bob, this.bobV, h), d = add3(free, top2, -1), r = Math.hypot(...d);
+          const held2 = r > len0 ? add3(top2, norm(d), len0) : free, v2 = add3(held2, this.bob, -1);
           this.bobV = [v2[0] / h, v2[1] / h, v2[2] / h];
           this.bob = held2;
         }
         this.launch = this.bob;
-        lz = norm(add2(tip, this.bob, -1));
+        lz = norm(add3(tip, this.bob, -1));
         if (pole) big = 2;
-        lp = add2(this.bob, lz, -half);
+        lp = add3(this.bob, lz, -half);
       } else if (mouth) {
-        lz = norm(add2(tip, mouth, -1));
-        lp = add2(mouth, lz, half * 0.4);
+        lz = norm(add3(tip, mouth, -1));
+        lp = add3(mouth, lz, half * 0.4);
         water2 = 1;
       } else {
-        const t = norm(add2(tip, end, -1)), u = clamp(g.lure.u, 0, 1), far = g.reach(obj);
+        const t = norm(add3(tip, end, -1)), u = clamp(g.lure.u, 0, 1), far = g.reach(obj);
         lp = end;
         water2 = 1;
         big = g.phase === "vlucht" ? clamp(far / 4, 1, 5) : clamp(far / 9, 1, 2.2);
@@ -4016,13 +4296,13 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         this.bob = watch ? [g.lure.x, -g.lure.y, g.lure.z] : [...lp];
         this.bobV = [0, 0, 0];
         this.bobSet = true;
-        this.lineLen = Math.min(Math.hypot(...add2(tip, this.bob, -1)), pole.line + 0.6);
+        this.lineLen = Math.min(Math.hypot(...add3(tip, this.bob, -1)), pole.line + 0.6);
         if (watch) {
           lz = [0, 1, 0];
           big = 1;
           lp = this.bob;
         } else if (g.phase === "vlucht") {
-          lz = norm(add2(tip, lp, -1));
+          lz = norm(add3(tip, lp, -1));
           big = 1.6;
         }
       }
@@ -4039,17 +4319,17 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         if (watch) {
           const a = f2.lean * 1.5, w = 4e-3 * Math.sin(time * 1.9 + f2.x) + 2e-3 * Math.sin(time * 3.3);
           at2 = [f2.x, w - f2.dip, f2.z];
-          up = norm(add2([rt[0] * Math.sin(a), Math.cos(a), rt[2] * Math.sin(a)], fwd, 0.1 * Math.sin(a) + 0.03 * Math.sin(time * 1.3)));
+          up = norm(add3([rt[0] * Math.sin(a), Math.cos(a), rt[2] * Math.sin(a)], fwd, 0.1 * Math.sin(a) + 0.03 * Math.sin(time * 1.3)));
           wet = 1;
         } else {
-          up = norm(add2(tip, end, -1));
-          at2 = add2(end, up, Math.min(pole.deep, 0.75 * Math.hypot(...add2(tip, end, -1))));
+          up = norm(add3(tip, end, -1));
+          at2 = add3(end, up, Math.min(pole.deep, 0.75 * Math.hypot(...add3(tip, end, -1))));
         }
-        const k = watch ? 1.9 : 1.35, sx = norm(cross3(Math.abs(up[1]) > 0.95 ? [0, 0, -1] : [0, 1, 0], up)), draw = (m, p2, k2) => {
+        const k = watch ? 1.9 : 1.35, sx = norm(cross4(Math.abs(up[1]) > 0.95 ? [0, 0, -1] : [0, 1, 0], up)), draw = (m, p2, k2) => {
           cam(q);
           q.set("P", ...p2);
           q.set("X", ...sx);
-          q.set("Y", ...cross3(up, sx));
+          q.set("Y", ...cross4(up, sx));
           q.set("Z", ...up);
           q.set("S", k2, wet, 13, 0);
           q.set("G", 0, 0, 0, 0);
@@ -4058,7 +4338,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
           gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
         };
         draw(this.floatV, at2, k);
-        if (!watch) draw(this.shotV, add2(end, up, 0.17), 1.3);
+        if (!watch) draw(this.shotV, add3(end, up, 0.17), 1.3);
         if (watch) {
           end[0] = at2[0];
           end[1] = Math.max(at2[1], 2e-3);
@@ -4068,18 +4348,18 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       if (out2 && !gone) {
         const sag = watch ? 0.55 * (1 - g.rod) : pole ? g.phase === "vlucht" ? 0.1 : 0.25 * clamp(1 - g.tension, 0, 1) : g.phase === "vlucht" ? 0.9 : 1.1 * Math.pow(clamp(1 - g.tension / 5, 0, 1), 1.5) * clamp(g.reach(obj) / 18, 0.05, 1);
         for (let i = 1; i <= 36; i++) {
-          const t = i / 36, q2 = add2(tip, add2(end, tip, -1), t);
+          const t = i / 36, q2 = add3(tip, add3(end, tip, -1), t);
           q2[1] -= sag * 4 * t * (1 - t) * 0.5;
           if (q2[1] < 0 && obj.y > 0) q2[1] *= 0.75;
           path.push(q2);
         }
       } else if (!gone) for (let i = 1; i <= 16; i++) {
-        path.push(add2(tip, add2(end, tip, -1), i / 16));
+        path.push(add3(tip, add3(end, tip, -1), i / 16));
       }
       else path.push([tip[0] + 0.02 * Math.sin(time * 1.4), tip[1] - 0.3, tip[2]]);
       const lv = [];
       for (let i = 1; i < path.length; i++) {
-        const a = path[i - 1], c = path[i], e = add2(c, add2(c, a, -1));
+        const a = path[i - 1], c = path[i], e = add3(c, add3(c, a, -1));
         const A0 = [...a, ...c, -1, 0], A1 = [...a, ...c, 1, 0], C0 = [...c, ...e, -1, 0], C1 = [...c, ...e, 1, 0];
         lv.push(...A0, ...A1, ...C0, ...A1, ...C1, ...C0);
       }
@@ -4101,7 +4381,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       const rel = (g.pos.x - o.x) * R[0] + (g.pos.z - o.z) * R[2], dist = Math.hypot(g.pos.x - o.x, g.pos.z - o.z), close = dist < 2.2, side = rel < -0.02 ? 1 : -1, flee = g.mood === "weigert" ? Math.sign(g.pos.vx * R[0] + g.pos.vz * R[2]) || side : side;
       this.uwShift += ((close ? -side * (tall ? 0.2 : 0.36) : tall ? 0.12 : 0.34) - this.uwShift) * 0.06;
       this.uwYaw += ((flee > 0 ? 0 : Math.PI) - this.uwYaw) * 0.09;
-      const near = g.pole ? 0.62 : 1, E = add2(add2([at[0], Math.min(at[1] + 0.05, -0.06), at[2]], F, (tall ? -1.12 : -0.92) * near), R, this.uwShift * near), base = Math.atan2(R[0], R[2]);
+      const near = g.pole ? 0.62 : 1, E = add3(add3([at[0], Math.min(at[1] + 0.05, -0.06), at[2]], F, (tall ? -1.12 : -0.92) * near), R, this.uwShift * near), base = Math.atan2(R[0], R[2]);
       const cam = (p) => {
         gl.useProgram(p.p);
         p.set("E", ...E);
@@ -4132,7 +4412,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         cam(this.p.fish);
         const p = this.p.fish;
         p.set("kind", KIND[g.species]);
-        p.set("P", ...add2(add2([at[0], -g.pos.y, at[2]], R, rel + back), F, clamp(lat, -0.4, 3) + 0.05));
+        p.set("P", ...add3(add3([at[0], -g.pos.y, at[2]], R, rel + back), F, clamp(lat, -0.4, 3) + 0.05));
         p.set("A", L, base + this.uwYaw, clamp(-g.pos.vy * 0.3, -0.5, 0.5), 2);
         p.set("W", this.swim, 0.05 + 0.04 * Math.min(sp, 2), 5);
         p.set("roll", 0);
@@ -4141,8 +4421,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         gl.drawElements(gl.TRIANGLES, body2.n, gl.UNSIGNED_INT, 0);
       }
       const u = clamp(g.lure.u, 0, 1), tilt = g.lure.vy > 0.2 && u < 0.35 ? g.bait.id === "shad" ? -0.35 : 0.5 : g.bait.id === "plug" && u > 0.3 ? -0.3 : 0.12;
-      const eye = this.placeLure(g, cam, at, g.pole ? [0, 1, 0] : norm([-R[0], tilt, -R[2]]), g.pole ? 1.3 : 1.7, 2, clamp(u + Math.abs(g.lure.vy) * 0.8, 0, 1)), way = g.pole ? [0, 1, 0] : [-R[0], 0.32, -R[2]], b = add2(eye, norm(way), 2.5), lv = [];
-      for (const [p, m] of [[eye, -1], [eye, 1], [b, -1], [eye, 1], [b, 1], [b, -1]]) lv.push(...p, ...add2(p, way, 0.1), m, 0);
+      const eye = this.placeLure(g, cam, at, g.pole ? [0, 1, 0] : norm([-R[0], tilt, -R[2]]), g.pole ? 1.3 : 1.7, 2, clamp(u + Math.abs(g.lure.vy) * 0.8, 0, 1)), way = g.pole ? [0, 1, 0] : [-R[0], 0.32, -R[2]], b = add3(eye, norm(way), 2.5), lv = [];
+      for (const [p, m] of [[eye, -1], [eye, 1], [b, -1], [eye, 1], [b, 1], [b, -1]]) lv.push(...p, ...add3(p, way, 0.1), m, 0);
       cam(this.p.line);
       this.p.line.set("px", 2 / w, 2 / h);
       this.p.line.set("strain", 0);
@@ -4178,7 +4458,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         case "rietvoorn":
         case "baars":
         case "brasem":
-          return this.good(id, () => whiteFish(id));
+          return this.good(id, () => fishMesh(id));
         case "blik":
           return this.good("blik", tin);
         case "bakje":
@@ -4212,7 +4492,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     /** Tekent een product passend in een bol met straal `r` rond `at`. */
     putProduct(id, cam, at, r, yaw, time) {
       const gl = this.gl, m = this.product(id), q = POSE[id], a = q.yaw + yaw, c = [(m.lo[0] + m.hi[0]) / 2, (m.lo[1] + m.hi[1]) / 2, (m.lo[2] + m.hi[2]) / 2], k = r / halfSize(m);
-      const Z = q.up ? [0, 1, 0] : [Math.sin(a), 0, Math.cos(a)], X0 = [Math.cos(a), 0, -Math.sin(a)], ct = Math.cos(q.tilt), st = Math.sin(q.tilt), X = [X0[0] * ct, st, X0[2] * ct], Y = q.up ? cross3(Z, X0) : [-X0[0] * st, ct, -X0[2] * st];
+      const Z = q.up ? [0, 1, 0] : [Math.sin(a), 0, Math.cos(a)], X0 = [Math.cos(a), 0, -Math.sin(a)], ct = Math.cos(q.tilt), st = Math.sin(q.tilt), X = [X0[0] * ct, st, X0[2] * ct], Y = q.up ? cross4(Z, X0) : [-X0[0] * st, ct, -X0[2] * st];
       if (q.stand) at = [at[0], (m.hi[1] - m.lo[1]) / 2 * k + at[1], at[2]];
       if (isFish(id)) {
         const p = this.p.fish;
@@ -4227,7 +4507,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         const p = this.p.prop, cast = id === "baitcaster", molen = id === "molen" || id === "werphengel" || cast;
         cam(p);
         p.sampler("env", 0);
-        p.set("P", ...add2(add2(add2(at, X, -c[0] * k), Y, -c[1] * k), Z, -c[2] * k));
+        p.set("P", ...add3(add3(add3(at, X, -c[0] * k), Y, -c[1] * k), Z, -c[2] * k));
         p.set("X", ...X);
         p.set("Y", ...Y);
         p.set("Z", ...Z);
@@ -4258,7 +4538,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       this.spin += (this.spinV + 0.42) * dt;
       this.pop = Math.max(0, this.pop - dt * 1.7);
       const q = POSE[id], big = id === "boot" ? 0.56 : id === "werphengel" || id === "baitcaster" ? 0.5 : id === "carbon" ? 0.55 : id === "blik" || id === "bakje" ? 0.38 : id === "molen" ? 0.4 : id === "staal" || id === "lijn" ? 0.33 : id === "anker" || id === "diepte" ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? (m.hi[1] - m.lo[1]) / 2 / halfSize(m) * big : 0.33;
-      const e = 1 - Math.pow(1 - this.enter, 3), tv = Math.max(0.4, 0.29 * H / W), E = [0, 0.66, 2.05], F = norm([nx * tv * (W / H) * 2, mid - ny * tv * 2.15 - E[1], -2.05]), R = norm([F[2], 0, -F[0]]), U = cross3(F, R), ky = 1 / tv, kx = ky * H / W;
+      const e = 1 - Math.pow(1 - this.enter, 3), tv = Math.max(0.4, 0.29 * H / W), E = [0, 0.66, 2.05], F = norm([nx * tv * (W / H) * 2, mid - ny * tv * 2.15 - E[1], -2.05]), R = norm([F[2], 0, -F[0]]), U = cross4(F, R), ky = 1 / tv, kx = ky * H / W;
       const cam = (p) => {
         gl.useProgram(p.p);
         p.set("E", ...E);
@@ -4303,7 +4583,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       gl.enable(gl.DEPTH_TEST);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const F = norm([0, -0.16, -1]), R = [-1, 0, 0], U = cross3(F, R), tan = 0.17, E = [-F[0] * 6, -F[1] * 6, -F[2] * 6], ky = 1 / tan, kx = ky * H / W;
+      const F = norm([0, -0.16, -1]), R = [-1, 0, 0], U = cross4(F, R), tan = 0.17, E = [-F[0] * 6, -F[1] * 6, -F[2] * 6], ky = 1 / tan, kx = ky * H / W;
       const cam = (p) => {
         gl.useProgram(p.p);
         p.set("E", ...E);
@@ -4351,11 +4631,11 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       const gl = this.gl, id = g.bait.id, show2 = g.phase === "klaar", a = this.lureSpin;
       const roll = show2 ? g.pole ? a * 0.35 : a * 1.1 : id === "lepel" ? 1.25 * Math.sin(a * 0.55) * act : id === "plug" ? 0.35 * Math.sin(a * 0.9) * act : 0;
       const wob = id === "plug" && !show2 ? 0.28 * act * Math.sin(a * 0.9 + 1) : 0;
-      let x = norm(cross3(Math.abs(z[1]) > 0.95 ? [0, 0, -1] : [0, 1, 0], z));
-      let y = cross3(z, x);
-      z = norm(add2(z, x, wob));
-      x = norm(cross3(y, z));
-      const c = Math.cos(roll), s = Math.sin(roll), X = add2([x[0] * c, x[1] * c, x[2] * c], y, s), Y = add2([y[0] * c, y[1] * c, y[2] * c], x, -s);
+      let x = norm(cross4(Math.abs(z[1]) > 0.95 ? [0, 0, -1] : [0, 1, 0], z));
+      let y = cross4(z, x);
+      z = norm(add3(z, x, wob));
+      x = norm(cross4(y, z));
+      const c = Math.cos(roll), s = Math.sin(roll), X = add3([x[0] * c, x[1] * c, x[2] * c], y, s), Y = add3([y[0] * c, y[1] * c, y[2] * c], x, -s);
       cam(this.p.prop);
       const p = this.p.prop;
       p.sampler("env", 0);
@@ -4370,7 +4650,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       gl.bindVertexArray(this.lures[id].vao);
       gl.drawElements(gl.TRIANGLES, this.lures[id].n, gl.UNSIGNED_INT, 0);
       const [ty, tz] = TIE[id];
-      return add2(add2(at, Y, ty * scale), z, tz * scale);
+      return add3(add3(at, Y, ty * scale), z, tz * scale);
     }
   };
 
@@ -5062,6 +5342,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     document.querySelectorAll("button.on").forEach((b) => b.classList.remove("on"));
   }
   function fresh() {
+    if (view?.mat) cv.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" });
     view?.fit(has(career, "molen"), has(career, "lijn"));
     if (!rodsOf(career).includes(rod)) rod = rodsOf(career).at(-1);
     if (!stockOf(career, bait.id) || !fits(bait)) bait = standard();
@@ -5392,24 +5673,15 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   function ended() {
     const r = game.result;
     if (!r) return;
-    const won = r.cause === "geland", cm = Math.round(r.length), white = r.species !== "snoek", rule = white ? 60 : RULE;
-    text("head", won && white ? NAMES[r.species] : HEAD2[r.cause]);
-    if (won) ruler(document.querySelector(".ruler"), rule);
+    const won = r.cause === "geland", cm = Math.round(r.length);
+    text("head", won ? NAMES[r.species] : HEAD2[r.cause]);
     text("tip", won ? "" : r.tip);
     show("tip", !won);
-    show("mat", won);
     show("size", won);
     const { career: next, news } = settle(career, { result: r, rod, lure: bait.id, boat: stand.boat, day: today() });
     keep(next);
     showLures();
-    if (won) {
-      const p = $("catch"), w = `${cm / rule * 100}%`;
-      p.style.width = "0";
-      setTimeout(() => {
-        p.style.width = w;
-      }, 60);
-      $("size").replaceChildren(`${cm} cm`, el("small", weight(r.mass)));
-    }
+    if (won) $("size").replaceChildren(`${cm} cm`, el("small", weight(r.mass)));
     const line = (n) => el("li", "", n.kind, el("span", n.kind === "level" ? `${n.text}, er is meer te koop` : n.text), ..."amount" in n ? [sum(n.amount, "+")] : []);
     $("log").replaceChildren(...news.map(line));
     $("log").hidden = !news.length;
@@ -5452,7 +5724,6 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     svg.replaceChildren(p);
     return svg;
   }
-  ruler(document.querySelector(".ruler"));
   var TABS = ["winkel", "opdrachten", "vangstboek", "profiel"];
   var tab = "winkel";
   var item = ITEMS.find((i) => !has(career, i.id)) ?? ITEMS[0];
@@ -5836,6 +6107,17 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     view.under = under;
     if (charging) view.charge = charge;
     view.draw(game, boat, look, sail, gaze, clock, dt);
+    if (game.phase === "einde" && game.result?.cause === "geland" && !view.mat) {
+      veil.width = cv.width;
+      veil.height = cv.height;
+      veil.getContext("2d")?.drawImage(cv, 0, 0);
+      veil.style.transition = "none";
+      veil.style.opacity = "1";
+      void veil.offsetWidth;
+      veil.style.transition = "opacity .7s ease-in-out";
+      veil.style.opacity = "0";
+      view.mat = true;
+    }
     const strain = clamp(ready ? charge * (busy ? 1 : 0) : game.phase === "einde" ? 0 : game.tension / game.strength, 0, 1), rb = $("reel"), ring = $("ring");
     if (rb.dataset.is !== `${ready}${game.pole}`) {
       rb.dataset.is = `${ready}${game.pole}`;

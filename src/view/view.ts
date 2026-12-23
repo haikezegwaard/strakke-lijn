@@ -3,7 +3,8 @@ import type { Game } from '../sim/game.ts';
 import { clamp } from '../sim/rng.ts';
 import { Scaler } from './scaler.ts';
 import * as S from './shaders.ts';
-import { grass, pike, reeds, whiteFish, type Mesh } from './mesh.ts';
+import { fishMesh, SPECS } from './fish.ts';
+import { grass, reeds, type Mesh } from './mesh.ts';
 import { Pole, poleAngle } from '../sim/pole.ts';
 import type { RodId } from '../sim/tackle.ts';
 import type { SpeciesId } from '../sim/white.ts';
@@ -128,9 +129,9 @@ export class View {
       env: new Prog(gl, S.QUAD_VS, S.ENV_FS), water: new Prog(gl, S.QUAD_VS, S.waterFs()), sky: new Prog(gl, S.QUAD_VS, S.SKY_FS), reed: new Prog(gl, S.REED_VS, S.REED_FS), bill: new Prog(gl, S.BILL_VS, S.BILL_FS),
       tube: new Prog(gl, S.TUBE_VS, S.TUBE_FS), line: new Prog(gl, S.LINE_VS, S.LINE_FS), fish: new Prog(gl, S.FISH_VS, S.FISH_FS), drop: new Prog(gl, S.DROP_VS, S.DROP_FS), prop: new Prog(gl, S.PROP_VS, S.PROP_FS), uw: new Prog(gl, S.QUAD_VS, S.underFs()), tree: new Prog(gl, S.TREE_VS, S.TREE_FS),
     };
-    this.sprigProg = new Prog(gl, S.SPRIG_VS, S.SPRIG_FS); this.copy = new Prog(gl, S.QUAD_VS, S.COPY_FS); this.pBench = new Prog(gl, S.QUAD_VS, S.BENCH_FS); this.pRain = new Prog(gl, S.QUAD_VS, S.RAIN_FS); this.empty = gl.createVertexArray()!;
+    this.sprigProg = new Prog(gl, S.SPRIG_VS, S.SPRIG_FS); this.copy = new Prog(gl, S.QUAD_VS, S.COPY_FS); this.pBench = new Prog(gl, S.QUAD_VS, S.BENCH_FS); this.pRain = new Prog(gl, S.QUAD_VS, S.RAIN_FS); this.pMat = new Prog(gl, S.QUAD_VS, S.MAT_FS); this.empty = gl.createVertexArray()!;
     [this.light, this.light2] = [0, 1].map(() => { const b = gl.createBuffer()!; gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferData(gl.UNIFORM_BUFFER, 160, gl.DYNAMIC_DRAW); return b; }); this.shine(pack(this.scene));
-    this.reed = this.upload(reeds()); this.clump = this.upload(reeds(11, true)); this.grass = this.upload(grass()); this.fish = this.upload(pike()); this.hull = this.upload(rowboat()); this.oarV = this.upload(oar()); this.reel = this.upload(reel(false)); this.bills = this.upload(this.plant());
+    this.reed = this.upload(reeds()); this.clump = this.upload(reeds(11, true)); this.grass = this.upload(grass()); this.fish = this.upload(fishMesh('snoek')); this.hull = this.upload(rowboat()); this.oarV = this.upload(oar()); this.reel = this.upload(reel(false)); this.bills = this.upload(this.plant());
     this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()), maden: this.upload(hookBait('maden')), mais: this.upload(hookBait('mais')), worm: this.upload(hookBait('worm')) }; this.floatV = this.upload(float()); this.shotV = this.upload(shot());
     this.tube = this.stream([3, 3, 2]); this.line = this.stream([3, 3, 2]); this.drop = this.stream([4]);
     const tex = (w: number, h: number, wrap: number) => {
@@ -305,7 +306,9 @@ export class View {
       this.drops.push({ p: [x + Math.cos(a) * 0.18 * size, 0.02, z + Math.sin(a) * 0.18 * size], v: [Math.cos(a) * (0.4 + 1.3 * s) * size, (1.2 + 3 * Math.random()) * Math.sqrt(size), Math.sin(a) * (0.4 + 1.3 * s) * size], life: 0.6 + 0.7 * Math.random() });
     }
   }
-  reset() { this.trophy = 0; this.drops = []; this.uwShift = 0.34; this.bobSet = false; this.tipWas = null; this.start = null; this.lineLen = 0.7; this.charge = 0; this.throwing = false; }
+  /** De gevangen vis ligt op de onthaakmat. */
+  mat = false; private lies = 0; private nums: WebGLTexture | null = null; private pMat!: Prog;
+  reset() { this.mat = false; this.lies = 0; this.trophy = 0; this.drops = []; this.uwShift = 0.34; this.bobSet = false; this.tipWas = null; this.start = null; this.lineLen = 0.7; this.charge = 0; this.throwing = false; }
 
   private mirrorSize(w: number, h: number) {
     const gl = this.gl, m = this.refl; if (m.w === w && m.h === h) return; m.w = w; m.h = h;
@@ -316,12 +319,32 @@ export class View {
   }
 
   /** `look` is de gekozen kijkrichting; `sail` = varen in plaats van vissen. */
+  /** Vangst van dichtbij: recht van boven, vis op zijn zij, kop links. */
+  private drawCatch(g: Game, time: number, dt: number, W: number, H: number) {
+    const gl = this.gl, sp = SPECS[g.species], L = g.fish.length / 100, land = W > H, ky = 1 / 0.36, kx = (ky * H) / W, half = (t: number, k: number) => { let v = sp.body[0][k]; for (let i = 1; i < sp.body.length; i++) { const [a, b] = [sp.body[i - 1], sp.body[i]]; if (t <= b[0]) return a[k] + ((b[k] - a[k]) * (t - a[0])) / (b[0] - a[0]); v = b[k]; } return v; }; this.lies += dt;
+    const F = norm([0, -1, 0.3]), R: V3 = [1, 0, 0], U = cross(F, R), ease = 1 - Math.pow(1 - Math.min(1, this.lies / 2.6), 3), D = L * 0.565 * kx * (land ? 2.05 : 1) * (1.07 - 0.07 * ease), deep = Math.max(...sp.body.map(q => q[1] - q[2])), aim = add(add([0, 0, 0], U, land ? 0 : (-D / ky) * 0.40), R, land ? (D / kx) * 0.52 : 0), E = add(aim, F, -D);
+    const cam = (p: Prog) => { gl.useProgram(p.p); p.set('E', ...E); p.set('R', ...R); p.set('U', ...U); p.set('F', ...F); p.set('K', kx, ky); p.set('T', time); p.set('mir', 0); p.set('hdr', 0); };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
+    if (!this.nums) { // cijfers van de meetlat, echt gezet
+      const c = document.createElement('canvas'); c.width = 1022; c.height = 256; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 1022, 256); x.fillStyle = '#fff'; x.font = '500 104px Barlow, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let i = 0; i < 14; i++) x.fillText(String((i + 1) * 10), (i % 7) * 146 + 73, Math.floor(i / 7) * 128 + 68, 138);
+      this.nums = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.nums); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.nums); gl.activeTexture(gl.TEXTURE0);
+    const m = this.pMat, my = Math.max(0.15, L * (deep * 0.5 + 0.13) + 0.05), low = Math.min(...sp.body.map(q => q[2])) * L, cz = low - 0.022 - 0.085 * L - 0.054 + my; cam(m); m.sampler('nums', 6); m.set('fish', L, 0, cz); m.set('matSize', Math.max(0.3, L * 0.56 + 0.05), my); m.set('surf', g.stand.boat || place.pier ? 1 : 0);
+    for (const [name, k] of [['ups', 1], ['lows', 2]] as const) gl.uniform1fv(gl.getUniformLocation(m.p, name), Float32Array.from({ length: 20 }, (_, i) => { const t = i / 19, e = sp.body[sp.body.length - 1][0]; return t < e ? half(t, k) : (k === 1 ? 1 : -1) * (0.04 + (t - e) * 0.32); }));
+    gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // Hij ademt, en slaat af en toe met zijn staart
+    const c = (time * 0.17) % 1, flick = c < 0.09 ? Math.sin((c / 0.09) * Math.PI) * (0.6 + 0.4 * Math.sin(c * 260)) : 0, body = this.product(g.species), p = this.p.fish, w = Math.max(...sp.body.map(q => q[3]));
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); cam(p); p.set('kind', KIND[g.species]); p.set('P', 0, L * w * 0.8, 0); p.set('A', L, -Math.PI / 2, 0, 3); p.set('W', -1.35 - 0.2 * flick, 0.012 + 0.15 * flick, 0.7); p.set('roll', -Math.PI / 2); p.set('show', 1); p.set('gill', sp.gill.t, 0.0045 * (0.5 + 0.5 * Math.sin(time * 2.6)));
+    gl.bindVertexArray(body.vao); gl.drawElements(gl.TRIANGLES, body.n, gl.UNSIGNED_INT, 0); p.set('gill', 0.2, 0); gl.bindVertexArray(null); gl.disable(gl.BLEND);
+  }
   draw(g: Game, boat: Boat, look: number, sail: boolean, head: { yaw: number; pitch: number }, time: number, dt: number) {
     this.shine(pack(this.scene, this.dim(time), this.scene.rain * (0.82 + 0.18 * Math.sin(time * 0.21))));
     dt = clamp(dt, 0.001, 0.05); // een stap van nul zou de slinger door nul laten delen
     const gl = this.gl, cw = this.cv.clientWidth, ch = this.cv.clientHeight; this.scaler.frame(dt); const sc = this.scaler.scale;
     const W = Math.max(1, Math.round(cw * sc)), H = Math.max(1, Math.round(ch * sc)); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
 
+    if (this.mat && g.phase === 'einde') { this.drawCatch(g, time, dt, W, H); return; }
     const fight = g.phase === 'dril', on = fight || g.phase === 'aanbeet' || g.phase === 'einde', pole = g instanceof Pole ? g : null, watch = !!pole && (g.phase === 'binnenvissen' || g.phase === 'aanbeet'), obj = watch ? { x: pole!.float.x, y: 0, z: pole!.float.z } : on ? g.pos : g.lure, speed = Math.hypot(g.pos.vx, g.pos.vy, g.pos.vz), ready = g.phase === 'klaar';
     this.crank += (g.winding / 0.75) * 6.2832 * dt; this.rotor = this.crank * 5.2; this.spool -= (g.slip * dt) / 0.021;
     const wet = g.phase === 'binnenvissen';
@@ -566,7 +589,7 @@ export class View {
   private product(id: Product): Vao {
     switch (id) {
       case 'spinner': case 'lepel': case 'plug': case 'shad': case 'maden': case 'mais': case 'worm': return this.lures[id];
-      case 'blankvoorn': case 'rietvoorn': case 'baars': case 'brasem': return this.good(id, () => whiteFish(id));
+      case 'blankvoorn': case 'rietvoorn': case 'baars': case 'brasem': return this.good(id, () => fishMesh(id));
       case 'blik': return this.good('blik', tin); case 'bakje': return this.good('bakje', tub); case 'werphengel': return this.good('werphengel', castingRod); case 'baitcaster': return this.good('baitcaster', baitcastRod); case 'bamboe': return this.good('bamboe', bambooRod); case 'carbon': return this.good('carbon', carbonRod);
       case 'boot': return this.hull; case 'riem': return this.oarV; case 'snoek': return this.fish;
       case 'molen': return this.good('molen11', () => reel(true, true)); case 'lijn': return this.good('lijn', lineSpool); case 'staal': return this.good('staal', leader); case 'anker': return this.good('anker', anchor); default: return this.good('diepte', sounder);
