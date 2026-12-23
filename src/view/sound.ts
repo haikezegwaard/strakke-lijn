@@ -16,6 +16,15 @@ export function lineSounds(slip: number, winding: number, dt: number) {
   if (slipAcc > 1) { slipAcc %= 1; tick(2100 + 60 * slip, 0.05, 0.018); }
   if (reelAcc > 1) { reelAcc %= 1; tick(320, 0.012, 0.02); }
 }
+/** Zoevende hengel tijdens de worp. */
+export function swish(power: number) {
+  if (!ctx || ctx.state !== 'running') return;
+  const n = Math.floor(ctx.sampleRate * 0.5), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), t = ctx.currentTime;
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin((Math.PI * i) / n), 2);
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = b; f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(350, t); f.frequency.linearRampToValueAtTime(900 + 1100 * power, t + 0.22); f.frequency.linearRampToValueAtTime(400, t + 0.5); g.gain.value = 0.1 + 0.25 * power;
+  s.connect(f).connect(g).connect(ctx.destination); s.start();
+}
 export function splash(size: number) {
   if (!ctx || ctx.state !== 'running') return;
   const n = Math.floor(ctx.sampleRate * 0.45), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);

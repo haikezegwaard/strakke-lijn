@@ -178,18 +178,13 @@ void main(){
   o=vec4(finish(c)+(h21(gl_FragCoord.xy+fract(T)*91.)-.5)*.022,1.);
 }`;
 
-/** Onscherpe achtergrond voor het aas van dichtbij. */
-export const BLUR_FS = `${HEAD}${COMMON}${ENVMAP}
-in vec2 uv; out vec4 o; uniform sampler2D env;
-void main(){ float s=uv.y*.30-.02; vec3 q=textureLod(env,envUv(.12+(uv.x-.5)*.5,abs(s)),6.).rgb; q*=q*4.; if(s<0.) q*=.7; vec2 v=uv-.5; q*=.62*(1.-.8*dot(v,v)); o=vec4(finish(q),1.); }`;
-
 /** Onderwaterbeeld: camera opzij van het kunstaas. */
 export const UW_FS = `${HEAD}${COMMON}${UWFOG}
 in vec2 uv; out vec4 o; uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform sampler2D noi;
 float bed(float z){ return .35+2.85*clamp(z/14.,0.,1.)-.5*clamp((z-36.)/8.,0.,1.); }
 void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); vec3 fog=uwFog(E.y+d.y*1.6); vec3 c=fog;
-  if(d.y>.001){ float t=-E.y/d.y; vec3 p=E+d*t; float w=texture(noi,p.xz*.5+T*.03).b+texture(noi,p.xz*.83-T*.04).b; c=mix(fog,vec3(1.1,.95,.62)*(.35+.9*smoothstep(.75,1.25,w)),exp(-t*.75)); }
-  else { float t=(-bed(E.z)-E.y)/d.y; vec3 p=E+d*t; float g=fbm(p.xz*5.,5); vec3 b=mix(vec3(.05,.042,.022),vec3(.20,.165,.09),g)*(.7+.6*vn(p.xz*40.)); float ca=pow(1.-abs(texture(noi,p.xz*.4+T*.03).b-texture(noi,p.xz*.35-T*.025).b),8.); c=mix(fog,b*(.6+ca),exp(-t*.6)); }
+  if(d.y>0.){ float t=-E.y/max(d.y,1e-4); vec3 p=E+d*t; float w=texture(noi,p.xz*.5+T*.03).b+texture(noi,p.xz*.83-T*.04).b; c=mix(fog,vec3(1.1,.95,.62)*(.35+.9*smoothstep(.75,1.25,w)),exp(-t*.75)); }
+  else { float t=(bed(E.z)+E.y)/max(-d.y,1e-4); vec3 p=E+d*t; float g=fbm(p.xz*5.,5); vec3 b=mix(vec3(.05,.042,.022),vec3(.20,.165,.09),g)*(.7+.6*vn(p.xz*40.)); float ca=pow(1.-abs(texture(noi,p.xz*.4+T*.03).b-texture(noi,p.xz*.35-T*.025).b),8.); c=mix(fog,b*(.6+ca),exp(-t*.6)); }
   // Waterplanten op drie afstanden
   for(int i=2;i>=0;i--){ float D=1.1+.75*float(i); float t=D/max(-d.x,.05); vec3 p=E+d*t; float h=p.y+bed(p.z); float zone=smoothstep(18.8,19.6,p.z)*smoothstep(25.4,24.6,p.z);
     if(zone<=0.||h<0.) continue; for(int k=0;k<2;k++){ float q=p.z*7.+float(i)*3.7+float(k)*.47; q+=.35*sin(h*2.6+T*.8+float(i)*2.)*h; float id=floor(q); float H=(.55+.85*h21(vec2(id,float(i*2+k))))*zone; float wv=.5+.28*sin(h*17.+id*5.); 

@@ -2,7 +2,7 @@ import { DT, Game, kg, type Cause } from '../sim/game.ts';
 import { clamp } from '../sim/rng.ts';
 import { LURES } from '../sim/lures.ts';
 import { View } from './view.ts';
-import { lineSounds, splash, wake } from './sound.ts';
+import { lineSounds, splash, swish, wake } from './sound.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const cv = $<HTMLCanvasElement>('view');
@@ -28,8 +28,12 @@ function press(which: 'reel' | 'rod', down: boolean) {
   if (down) wake();
   (which === 'reel' ? reel : rod).classList.toggle('on', down);
   if (which === 'reel' && game.phase === 'klaar') {
+    if (view?.throwing) return;
     if (down) { charging = true; charge = 0; }
-    else if (charging) { charging = false; game.cast(charge); held.reel = false; }
+    else if (charging) {
+      const p = Math.max(charge, 0.15), g = game; charging = false; swish(p);
+      view!.cast(p, () => { if (g === game) g.cast(p); });
+    }
     return;
   }
   held[which] = down;
@@ -46,15 +50,15 @@ addEventListener('keydown', e => {
   if (e.target !== drag && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { drag.valueAsNumber += e.key === 'ArrowLeft' ? -1 : 1; showDrag(); }
 });
 addEventListener('keyup', e => { if (KEYS[e.key]) press(KEYS[e.key], false); });
-addEventListener('blur', () => { held.reel = held.rod = charging = false; reel.classList.remove('on'); rod.classList.remove('on'); });
+addEventListener('blur', () => { if (charging && view) view.charge = 0; held.reel = held.rod = charging = false; reel.classList.remove('on'); rod.classList.remove('on'); });
 drag.addEventListener('input', showDrag);
 for (const l of LURES) {
   const b = document.createElement('button'); b.textContent = l.name; b.id = `aas-${l.id}`;
   b.addEventListener('click', () => { bait = game.bait = l; showLures(); });
   $('lures').append(b);
 }
-let under = true;
-$('uw').addEventListener('click', () => { if (game.phase === 'klaar') return; under = !under; $('uw').setAttribute('aria-pressed', String(under));  });
+let under = false;
+$('uw').addEventListener('click', () => { under = !under; $('uw').setAttribute('aria-pressed', String(under)); $('uw').textContent = under ? 'Boven water' : 'Onder water'; });
 function showLures() { for (const l of LURES) $(`aas-${l.id}`).setAttribute('aria-pressed', String(l === bait)); }
 showLures();
 function showDrag() {
@@ -68,7 +72,7 @@ $('again').addEventListener('click', () => {
 
 function say(): string {
   const g = game;
-  if (g.phase === 'klaar') return charging ? 'Loslaten om te werpen' : bait.hint;
+  if (g.phase === 'klaar') return view?.throwing ? '' : charging ? 'Loslaten om te werpen' : bait.hint;
   if (g.phase === 'binnenvissen') {
     if (g.mood === 'merkt') return 'Er beweegt iets bij de planten';
     if (g.mood === 'volgt') return `Hij volgt je ${bait.name.toLowerCase()}`;
@@ -123,10 +127,9 @@ function frame(ms: number) {
   wasY = game.pos.y;
   lineSounds(game.phase === 'dril' ? game.slip : 0, game.winding, dt);
 
-  const sees = game.phase === 'binnenvissen' || game.phase === 'aanbeet', uw = $('uw'), pick = game.phase === 'klaar' && !charging; uw.hidden = !sees && !pick;
-  uw.classList.toggle('pick', pick); const lbl = pick || under ? '' : 'Onder water'; if (uw.textContent !== lbl) uw.textContent = lbl;
-  const box = pick || (sees && under) ? uw.getBoundingClientRect() : null;
-  view!.inset = box && box.width ? { x: box.left, y: box.top, w: box.width, h: box.height } : null;
+  const uw = $('uw'); uw.hidden = game.phase !== 'binnenvissen' && game.phase !== 'aanbeet';
+  view!.under = under;
+  if (charging) view!.charge = charge;
   view!.draw(game, clock, dt);
 
   const ready = game.phase === 'klaar';
@@ -134,7 +137,7 @@ function frame(ms: number) {
   const strain = ready ? charge : game.phase === 'einde' ? 0 : game.tension / game.strength;
   const fill = $('fill'); fill.style.transform = `scaleX(${clamp(strain, 0, 1)})`;
   fill.style.background = ready ? '#f4d36b' : strain > 0.75 ? '#e5432d' : strain > 0.5 ? '#ff7a2f' : '#7fc29b';
-  $('mark').hidden = ready; $('lures').hidden = !ready || charging; $('sliprow').hidden = ready;
+  $('mark').hidden = ready; $('lures').hidden = !ready || charging || view!.throwing; $('sliprow').hidden = ready;
   const at = game.phase === 'dril' || game.phase === 'aanbeet' ? game.pos : game.lure;
   $('dist').textContent = ready || game.phase === 'einde' ? '' : `${Math.round(at.x)} m`;
   $('state').textContent = game.phase === 'dril' ? `${kg(game.tension)} kg op de lijn` : '';
