@@ -40,6 +40,8 @@ export class Game {
   /** Slijtage van een dunne onderlijn tussen de tanden; bij 1 is hij door. */
   fray = 0; private maxDrag = 0;
   result: Result | null = null;
+  /** Pruik: zoveel seconden ben je nog aan het ontwarren. */
+  tangle = 0; private grace = 0;
   private moveLeft = 0; private slack = 0; private leapt = false; private turn = 0; private speedAvg = 0; private boredom = 0; private nearest = 99;
 
   constructor(seed: number, bait: Lure = LURES[0], pond: Pond = new Pond(seed), stand: Stand = { ...BANK, boat: false }, tackle: Tackle = SPINNING) {
@@ -73,14 +75,14 @@ export class Game {
       const o = this.phase === 'dril' ? this.pos : this.lure, want = Math.atan2(o.x - this.stand.x, o.z - this.stand.z), d = want - this.aim;
       this.aim += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, 3 * dt);
     }
-    if (this.phase === 'vlucht') this.fly(dt);
+    if (this.phase === 'vlucht') this.fly(input, dt);
     else if (this.phase === 'binnenvissen') this.retrieve(input, dt);
     else if (this.phase === 'aanbeet') this.bite(input);
     else if (this.phase === 'dril') this.fight(input, dt);
   }
 
-  private fly(dt: number) {
-    const l = this.lure, k = 1 - 0.12 * dt;
+  private fly(input: Input, dt: number) {
+    const l = this.lure, brake = this.tackle.thumb && input.reel && this.phaseTime > 0.15, k = 1 - (brake ? 3.2 : 0.12) * dt;
     l.vy += 9.81 * dt; l.vx *= k; l.vz *= k;
     const nx = l.x + l.vx * dt, nz = l.z + l.vz * dt;
     // Boven de rietkraag aan de overkant valt het aas recht omlaag, net in het water
@@ -89,7 +91,7 @@ export class Game {
     if (l.y < 0) return;
     if (shore(l.x, l.z) < 0.5) { const t = 2.6; l.x = this.stand.x + Math.sin(this.aim) * t; l.z = this.stand.z + Math.cos(this.aim) * t; }
     Object.assign(l, { y: 0, vx: 0, vy: 0, vz: 0, u: 0 }); this.lineOut = this.span(l);
-    this.seek();
+    this.seek(); if (this.tackle.thumb && !brake) this.grace = 0.3;
     if (Math.hypot(l.x - this.pos.x, l.z - this.pos.z) < 1.5) this.interest -= this.fish.wariness;
     this.setPhase('binnenvissen');
   }
@@ -105,7 +107,10 @@ export class Game {
   private retrieve(input: Input, dt: number) {
     if (this.mood === 'rust') this.seek();
     const l = this.lure, f = this.fish, b = this.bait, p = this.pos;
-    const v = input.reel ? this.tackle.lureSpeed : 0, lift = input.rodUp ? 0.35 : 0;
+    // Duim te laat op de spoel: die draait door en de lijn springt in de knoop
+    if (this.grace > 0) { if (input.reel) this.grace = 0; else if ((this.grace -= dt) <= 0) this.tangle = this.rng.range(3, 5.5); }
+    this.tangle = Math.max(0, this.tangle - dt);
+    const v = input.reel && !this.tangle ? this.tackle.lureSpeed : 0, lift = input.rodUp ? 0.35 : 0;
     this.winding = v; l.u += (v - l.u) * Math.min(1, 7 * dt);
     const t = this.tip(), th = Math.hypot(t.x - l.x, t.z - l.z) || 1;
     l.vx = ((t.x - l.x) / th) * l.u; l.vz = ((t.z - l.z) / th) * l.u;

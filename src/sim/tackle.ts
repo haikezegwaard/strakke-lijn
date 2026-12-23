@@ -22,12 +22,21 @@ export interface Tackle {
   stick: number;
   /** Stalen onderlijn: een snoek bijt er niet doorheen. */
   steel: boolean;
+  /** Baitcaster: de spoel draait mee tijdens de worp en moet je met je duim remmen. */
+  thumb?: boolean;
 }
+/** Van eerste hengel tot topstuk. */
+export type RodId = 'bamboe' | 'carbon' | 'werphengel' | 'baitcaster';
+export const RODS: RodId[] = ['bamboe', 'carbon', 'werphengel', 'baitcaster'];
+export const isPole = (r: RodId) => r === 'bamboe' || r === 'carbon';
 
 export const SPINNING: Tackle = {
   breakN: 60, stretch: 0.03, rodSoft: 26, rodStiff: 420, rodLength: 2.4,
   lureSpeed: 0.95, reelSpeed: 1.9, reelStallN: 34, stick: 1.15, steel: true,
 };
+
+/** Baitcaster op een korte, stevige hengel met zware lijn. */
+export const BAITCASTER: Tackle = { breakN: 105, stretch: 0.03, rodSoft: 36, rodStiff: 560, rodLength: 2.2, lureSpeed: 1.1, reelSpeed: 2.5, reelStallN: 60, stick: 1.04, steel: true, thumb: true };
 
 /** Hengelstand 0 = wijst naar de vis, 1 = rechtop. */
 export function rodStiffness(t: Tackle, rod: number): number {

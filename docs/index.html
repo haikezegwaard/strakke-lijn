@@ -30,7 +30,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .ready #bait{grid-area:1/1}.ready #reel{grid-area:1/2}.ready #swap2{grid-area:1/3;justify-self:end}.ready #knob{grid-area:1/3;justify-self:end}.pole.live #reel{grid-area:1/2;justify-self:center}.ready.pole #swap2{position:fixed;left:16px;top:78px}.ready.pole #swap2>span+span{display:none}.pole #dragv{font-size:16px;inset:29px 0 auto}
 .live #rod{grid-area:1/1}.live #knob{grid-area:1/2}.live #reel{grid-area:1/3;justify-self:end}
 /* Kunstaas: één klein beeld, de rest pas als je erom vraagt */
-#lures>div{display:flex;gap:4px}#lures>div+div{margin-top:4px}
+#lures>div{display:flex;gap:4px}#hengel-carbon img,#plank-carbon:not(.far) img{filter:brightness(2.4)}#rods img{padding:1px}#rods{padding-bottom:5px;margin-bottom:5px;border-bottom:1px solid #f6efdf24}
 #lures{margin-bottom:20px;padding:6px;border-radius:20px;background:#131a1680}
 #lures button{position:relative;flex:1;height:58px;border-radius:15px}#lures img{width:100%;height:100%;object-fit:contain;padding:5px;opacity:.85}#lures [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink)}#lures [aria-pressed=true] img{opacity:1}
 #lures .none img{filter:grayscale(.6);opacity:.38}#lures em{position:absolute;right:8px;bottom:4px;font-style:normal;font-size:13px;line-height:1.2;text-shadow:0 1px 3px #000}#lures .none em{display:none}
@@ -93,7 +93,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 <button id="money" hidden aria-label="Winkel"><svg class="ic"><use href="#i-bag"/></svg><span class="sum"><i class="coin"></i><span id="cash">0</span></span></button>
 <div id="ctl" hidden>
   <div id="say" role="status"></div>
-  <div id="lures" role="group" aria-label="Aas kiezen" hidden><div id="baits"></div><div id="casts"></div></div>
+  <div id="lures" role="group" aria-label="Aas kiezen" hidden><div id="rods"></div><div id="baits"></div><div id="casts"></div></div>
   <div class="deck ready" id="fishing">
     <button id="bait" class="rb" aria-expanded="false"><span><img id="baitart" alt=""></span><span>Aas</span></button>
     <button id="rod" class="rb" hidden><span><svg class="ic"><use href="#i-rod"/></svg></span><span>Hengel op</span></button>
@@ -147,6 +147,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
   var sizeFit = (lureCm, fishCm) => Math.max(0.6, 1 - 0.55 * Math.abs(lureCm / (fishCm * 0.13) - 1));
 
   // src/sim/tackle.ts
+  var RODS = ["bamboe", "carbon", "werphengel", "baitcaster"];
+  var isPole = (r) => r === "bamboe" || r === "carbon";
   var SPINNING = {
     breakN: 60,
     stretch: 0.03,
@@ -159,21 +161,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     stick: 1.15,
     steel: true
   };
-  function rodStiffness(t, rod) {
-    return t.rodSoft * Math.pow(t.rodStiff / t.rodSoft, Math.pow(1 - rod, 2));
+  var BAITCASTER = { breakN: 105, stretch: 0.03, rodSoft: 36, rodStiff: 560, rodLength: 2.2, lureSpeed: 1.1, reelSpeed: 2.5, reelStallN: 60, stick: 1.04, steel: true, thumb: true };
+  function rodStiffness(t, rod2) {
+    return t.rodSoft * Math.pow(t.rodStiff / t.rodSoft, Math.pow(1 - rod2, 2));
   }
-  function rodBend(t, rod, f2) {
-    const k = rodStiffness(t, rod);
+  function rodBend(t, rod2, f2) {
+    const k = rodStiffness(t, rod2);
     const max = t.rodLength * 0.55;
     return max * (f2 / k) / (max + f2 / k);
   }
-  function tensionFor(t, rod, ext, lineOut) {
+  function tensionFor(t, rod2, ext, lineOut) {
     if (ext <= 0) return 0;
     const lineK = t.breakN / (t.stretch * Math.max(lineOut, 1));
     let lo = 0, hi = t.breakN * 4;
     for (let i = 0; i < 26; i++) {
       const f2 = (lo + hi) / 2;
-      if (rodBend(t, rod, f2) + f2 / lineK > ext) hi = f2;
+      if (rodBend(t, rod2, f2) + f2 / lineK > ext) hi = f2;
       else lo = f2;
     }
     return (lo + hi) / 2;
@@ -360,6 +363,9 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     fray = 0;
     maxDrag = 0;
     result = null;
+    /** Pruik: zoveel seconden ben je nog aan het ontwarren. */
+    tangle = 0;
+    grace = 0;
     moveLeft = 0;
     slack = 0;
     leapt = false;
@@ -419,13 +425,13 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
         const o = this.phase === "dril" ? this.pos : this.lure, want = Math.atan2(o.x - this.stand.x, o.z - this.stand.z), d = want - this.aim;
         this.aim += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, 3 * dt);
       }
-      if (this.phase === "vlucht") this.fly(dt);
+      if (this.phase === "vlucht") this.fly(input, dt);
       else if (this.phase === "binnenvissen") this.retrieve(input, dt);
       else if (this.phase === "aanbeet") this.bite(input);
       else if (this.phase === "dril") this.fight(input, dt);
     }
-    fly(dt) {
-      const l = this.lure, k = 1 - 0.12 * dt;
+    fly(input, dt) {
+      const l = this.lure, brake = this.tackle.thumb && input.reel && this.phaseTime > 0.15, k = 1 - (brake ? 3.2 : 0.12) * dt;
       l.vy += 9.81 * dt;
       l.vx *= k;
       l.vz *= k;
@@ -447,6 +453,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       Object.assign(l, { y: 0, vx: 0, vy: 0, vz: 0, u: 0 });
       this.lineOut = this.span(l);
       this.seek();
+      if (this.tackle.thumb && !brake) this.grace = 0.3;
       if (Math.hypot(l.x - this.pos.x, l.z - this.pos.z) < 1.5) this.interest -= this.fish.wariness;
       this.setPhase("binnenvissen");
     }
@@ -470,7 +477,12 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     retrieve(input, dt) {
       if (this.mood === "rust") this.seek();
       const l = this.lure, f2 = this.fish, b = this.bait, p = this.pos;
-      const v = input.reel ? this.tackle.lureSpeed : 0, lift = input.rodUp ? 0.35 : 0;
+      if (this.grace > 0) {
+        if (input.reel) this.grace = 0;
+        else if ((this.grace -= dt) <= 0) this.tangle = this.rng.range(3, 5.5);
+      }
+      this.tangle = Math.max(0, this.tangle - dt);
+      const v = input.reel && !this.tangle ? this.tackle.lureSpeed : 0, lift = input.rodUp ? 0.35 : 0;
       this.winding = v;
       l.u += (v - l.u) * Math.min(1, 7 * dt);
       const t = this.tip(), th = Math.hypot(t.x - l.x, t.z - l.z) || 1;
@@ -486,18 +498,18 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       this.tension = 0.6 + 1.6 * l.u;
       this.speedAvg += (l.u - this.speedAvg) * Math.min(1, dt / 1.4);
       const falling = l.u < 0.4 && l.vy > 0.2 && l.y < deep2 - 0.12;
-      const change = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
+      const change2 = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
       const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz);
       const seen = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep2 - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
       if (this.mood !== "weigert") {
-        const gain = seen * alive * height * f2.hunger * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f2.length) * (0.2 + 1.1 * change);
+        const gain = seen * alive * height * f2.hunger * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f2.length) * (0.2 + 1.1 * change2);
         this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f2.wariness * (seen > 0 ? 1 : 0)) * dt, -0.5, 1.2);
       }
       if (seen > 0.3 && this.mood === "rust" && this.interest > 0.02) this.mood = "merkt";
       if (this.mood === "merkt" && this.interest > 0.16) this.mood = "volgt";
       if (this.mood === "volgt") {
-        this.boredom += dt * (0.55 + f2.wariness) * (change > 0.35 ? 0.35 : 1);
-        const lunge = this.interest > 0.42 || this.interest > 0.28 && change > 0.55;
+        this.boredom += dt * (0.55 + f2.wariness) * (change2 > 0.35 ? 0.35 : 1);
+        const lunge = this.interest > 0.42 || this.interest > 0.28 && change2 > 0.55;
         const want = lunge ? 3.4 : clamp((d - 0.9) * 1.6, 0, 1.6), k = Math.min(1, 5 * dt), q = want / (d || 1);
         p.vx += (dx * q - p.vx) * k;
         p.vy += (dy * q - p.vy) * k;
@@ -716,9 +728,11 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
 
   // src/sim/pole.ts
   var STOK = { breakN: 13, stretch: 0.2, rodSoft: 9, rodStiff: 70, rodLength: 5, lureSpeed: 0, reelSpeed: 0, reelStallN: 1, stick: 1, steel: false };
-  var POLE = 5.3;
-  var LINE = 4.8;
-  var poleAngle = (rod) => 0.2 + 1.1 * rod;
+  var POLES = {
+    bamboe: { len: 5.3, line: 4.8, tackle: STOK },
+    carbon: { len: 7.2, line: 6.6, tackle: { ...STOK, breakN: 19, rodSoft: 11, rodStiff: 95, rodLength: 6.8 } }
+  };
+  var poleAngle = (rod2) => 0.2 + 1.1 * rod2;
   var Pole = class extends Game {
     pole = true;
     /** Afstand van dobber tot haak in meters: zelf af te stellen. */
@@ -742,18 +756,23 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     up = 0;
     quiet = 0;
     away = { x: 0, z: 0 };
-    constructor(seed2, bait2, pond3, stand2, tackle = STOK) {
-      super(seed2, bait2, pond3, stand2, tackle);
+    len;
+    line;
+    constructor(seed2, bait2, pond3, stand2, kind = "bamboe") {
+      const p = POLES[kind];
+      super(seed2, bait2, pond3, stand2, p.tackle);
+      this.len = p.len;
+      this.line = p.line;
       this.rod = 0;
     }
     tip() {
-      const a = poleAngle(this.rod), f2 = 0.25 + POLE * Math.cos(a);
-      return { x: this.stand.x + Math.sin(this.aim) * f2, y: -(1.35 + POLE * Math.sin(a)), z: this.stand.z + Math.cos(this.aim) * f2 };
+      const a = poleAngle(this.rod), f2 = 0.25 + this.len * Math.cos(a);
+      return { x: this.stand.x + Math.sin(this.aim) * f2, y: -(1.35 + this.len * Math.sin(a)), z: this.stand.z + Math.cos(this.aim) * f2 };
     }
     /** Verste plek waar dobber en haak bij deze afstelling kunnen komen. */
     get far() {
-      const l = Math.max(LINE - this.deep, 2.5);
-      return 0.25 + POLE * Math.cos(poleAngle(0)) + Math.sqrt(l * l - 5.76) - 0.15;
+      const a = poleAngle(0), h = 1.35 + this.len * Math.sin(a), l = Math.max(this.line - this.deep, h + 0.15);
+      return 0.1 + this.len * Math.cos(a) + Math.sqrt(l * l - h * h);
     }
     /** Zo diep hangt het aas ten opzichte van de bodem: 1 = op de bodem. */
     get level() {
@@ -766,7 +785,8 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     cast(power, aim = this.aim) {
       if (this.phase !== "klaar") return;
       this.aim = aim;
-      let d = 4.3 + (this.far - 4.3) * clamp(power, 0, 1);
+      const near = this.len - 1;
+      let d = near + (this.far - near) * clamp(power, 0, 1);
       const s = Math.sin(aim), c = Math.cos(aim);
       while (d > 2.6 && shore(this.stand.x + s * d, this.stand.z + c * d) < 0.8) d -= 0.2;
       this.from = { x: this.stand.x + s * 2, z: this.stand.z + c * 2 };
@@ -805,7 +825,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       l.y = 0.02;
       this.float = { x: this.to.x, z: this.to.z, dip: 0.02, lean: 1 };
       this.dipV = 0;
-      this.lineOut = LINE;
+      this.lineOut = this.line;
       this.setPhase("binnenvissen");
     }
     /** Dobber in de gaten houden: aas zakt, vis komt kijken, tikt en neemt. */
@@ -945,7 +965,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       }
       const ph = this.time * 6.283, run = this.move === "vlucht" ? 1 : this.move === "kopschudden" ? 0.4 + 0.5 * Math.sin(ph * 4) : 0.12, air = p.y < 0;
       let fx = power * run * this.dirX, fz = power * run * this.dirZ, fy = power * (this.move === "vlucht" ? 0.3 : 0.1);
-      const tip = this.tip(), d = Math.max(Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z), 0.1), T = tensionFor(this.tackle, this.rod, d - LINE, LINE), pull = T / d;
+      const tip = this.tip(), d = Math.max(Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z), 0.1), T = tensionFor(this.tackle, this.rod, d - this.line, this.line), pull = T / d;
       if (air) {
         fx = 0;
         fz = 0;
@@ -989,7 +1009,10 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       this.loose = T < 0.06 ? this.loose + dt : Math.max(0, this.loose - 3 * dt);
       if (this.loose > 0.8) this.hold -= 0.3 * dt;
       if (air) this.hold -= clamp(f2.mass - 0.12, 0, 2) * 1.1 * dt;
-      if (T > 6.5) this.hold -= (T - 6.5) * 0.035 * dt;
+      {
+        const soft = this.tackle.breakN / 2;
+        if (T > soft) this.hold -= (T - soft) * 0.035 * dt;
+      }
       if (T > this.tackle.breakN) return this.end("lijnbreuk");
       if (this.hold <= 0) return this.end(this.loose > 0.8 ? "slap" : "uitgescheurd");
       const R = this.reach(p);
@@ -1022,13 +1045,15 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
   var ITEMS = [
     { id: "mais", name: "Blik mais", text: "Zoete korrels voor grotere voorn en brasem.", price: 4, level: 0 },
     { id: "worm", name: "Bakje wormen", text: "Baars kan er niet afblijven, brasem ook niet.", price: 7, level: 0 },
-    { id: "werphengel", name: "Werphengel", text: "Met molen en spinner: tot 30 meter ver, op snoek.", price: 60, level: 0 },
+    { id: "carbon", name: "Carbon stok", text: "Twee meter langer: dieper water en grotere vis.", price: 30, level: 0 },
+    { id: "werphengel", name: "Werphengel", text: "Met molen en spinner: tot 30 meter ver, op snoek.", price: 60, level: 0, needs: "carbon" },
     { id: "lepel", lure: "lepel", name: "Lepel", text: "Werpt het verst en schommelt als hij zakt.", price: 15, level: 0, needs: "werphengel" },
     { id: "shad", lure: "shad", name: "Shad", text: "Voor langs de bodem, vooral voor grotere snoek.", price: 18, level: 0, needs: "werphengel" },
     { id: "plug", lure: "plug", name: "Plug", text: "Duikt bij het inhalen en blijft boven de planten.", price: 25, level: 0, needs: "werphengel" },
     { id: "staal", name: "Stalen onderlijn", text: "Een grote snoek kan hem niet doorbijten.", price: 40, level: 1, needs: "werphengel" },
     { id: "lijn", name: "Sterkere lijn", text: "Breekt bij 8,7 in plaats van 6,1 kg.", price: 45, level: 1, needs: "werphengel" },
     { id: "molen", name: "Soepele molen", text: "Slip zonder schokken, en hij haalt sneller binnen.", price: 85, level: 1, needs: "werphengel" },
+    { id: "baitcaster", name: "Baitcaster", text: "Rem met je duim en leg je aas precies neer.", price: 160, level: 2, needs: "werphengel" },
     { id: "boot", name: "Roeiboot", text: "Roei zelf naar de beste stekken op de plas.", price: 400, level: 2 },
     { id: "anker", name: "Anker", text: "Blijf op je stek liggen, ook met wind.", price: 50, level: 2, needs: "boot" },
     { id: "diepte", name: "Dieptemeter", text: "Toont de diepte onder de boot.", price: 90, level: 2, needs: "boot" }
@@ -1047,12 +1072,13 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     return item2.lure ? { ...c, money: c.money - item2.price, stock: { ...c.stock, [item2.lure]: stockOf(c, item2.lure) + 1 } } : { ...c, money: c.money - item2.price, owned: [...c.owned, id] };
   }
   var rewardWhite = (cm) => Math.round(1 + 3.2 * Math.pow(cm / 25, 1.9));
-  var tackleOf = (c) => ({
+  var rodsOf = (c) => RODS.filter((r) => r === "bamboe" || has(c, r));
+  var tackleOf = (c, rod2 = "werphengel") => rod2 === "baitcaster" ? { ...BAITCASTER, steel: has(c, "staal") } : {
     ...SPINNING,
     steel: has(c, "staal"),
     breakN: has(c, "lijn") ? 85 : SPINNING.breakN,
     ...has(c, "molen") ? { stick: 1.03, reelSpeed: 2.3, reelStallN: 44 } : {}
-  });
+  };
   var reward = (cm) => Math.round(10 + 90 * Math.pow(clamp((cm - 45) / 55, 0, 1.3), 2.1));
   var kinds = (c) => WHITES.filter((w) => c.top[w.id]).length;
   var QUESTS = [
@@ -1070,6 +1096,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     { id: "shad", art: "shad", text: "Vang een snoek op de shad", pay: 25, met: (o) => o.lure === "shad" },
     { id: "sprong", art: "snoek", text: "Land een snoek die is gesprongen", pay: 30, met: (o) => o.result.jumps > 0 },
     { id: "boot", art: "boot", text: "Vang een snoek vanuit de boot", pay: 40, needs: "boot", met: (o) => o.boat },
+    { id: "duim", art: "baitcaster", text: "Vang een snoek met de baitcaster", pay: 40, needs: "baitcaster", met: (o) => o.rod === "baitcaster" },
     { id: "meter", art: "snoek", text: "Vang een snoek van een meter", pay: 100, met: (o) => o.result.length >= 100 }
   ];
   function openQuests(c) {
@@ -1585,6 +1612,7 @@ void main(){ vec3 n=normalize(nn),v=normalize(E-w); vec3 c; float t=q.x;
   if(stok>.5){ // bamboe: knopen op steeds kleinere afstand, gelakt
     float g=pow(t,.86)*19.,f=fract(g),kn=smoothstep(.055,.0,min(f,1.-f)); float fib=vn(vec2(atan(n.x,n.y)*9.,t*70.))*.6+vn(vec2(atan(n.x,n.y)*26.,t*240.))*.4;
     vec3 b=mix(vec3(.50,.29,.095),vec3(.72,.47,.18),fib)*(.8+.4*h21(vec2(floor(g),3.)))*(1.-.62*kn); b=mix(b,vec3(.13,.05,.018),smoothstep(.09,.055,t)); if(abs(t-.345)<.011||abs(t-.665)<.008) b=vec3(.42,.30,.12);
+    if(stok>1.5){ float s7=t*7.,j=fract(s7); float a=atan(n.x,n.y); b=mix(vec3(.013,.014,.017),vec3(.026,.028,.033),step(0.,sin(t*520.+a*6.)*sin(t*520.-a*6.))); if(t<.085) b=vec3(.017)*(.7+.6*step(.5,fract(t*190.))); if(t>.1){ b=mix(b,vec3(.34,.022,.012),step(.93,j)); b=mix(b,vec3(.62,.42,.13),step(.915,j)*step(j,.93)); } c=b*(vec3(.7,.75,.8)*sky+SUNC*max(dot(n,SUN),0.))+SUNC*sp*1.9+vec3(.45,.47,.5)*rim*.55; } else
     c=b*(vec3(.46,.49,.53)*sky+SUNC*max(dot(n,SUN),0.)*.9+.08)+SUNC*sp*1.1+vec3(.45,.46,.46)*rim*.35; }
   else if(q.y<.5){ vec3 b=vec3(.014,.015,.017); float weave=.75+.5*step(.5,fract(t*160.)); 
     if(t<.18||(t>.262&&t<.285)){ float g=fbm(vec2(t*420.,atan(n.x,n.y)*5.),4); b=mix(vec3(.30,.19,.10),vec3(.52,.36,.21),g); b*=step(.012,abs(t-.28)) ; c=b*(vec3(.4,.43,.46)*sky+SUNC*max(dot(n,SUN),0.)*.8); }
@@ -2314,10 +2342,10 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     const b = new Builder(), r = reel(false), n = r.data.length;
     for (let i = 0; i < n; i++) b.v.push(r.data[i]);
     for (const i of r.index) b.ix.push(i);
-    const cork = (t) => ({ c: mix([0.4, 0.25, 0.13], [0.56, 0.38, 0.21], Math.abs(Math.sin(t * 90)) * 0.8), m: 2 }), blank = { c: [0.03, 0.032, 0.038] }, wrap = { c: [0.4, 0.07, 0.025] };
-    b.lathe([[-0.262, 0], [-0.258, 0.014], [-0.24, 0.0145], [-0.235, 0.0125], [-0.08, 0.0118]], (t) => cork(t), 0, 0, 24);
+    const cork2 = (t) => ({ c: mix([0.4, 0.25, 0.13], [0.56, 0.38, 0.21], Math.abs(Math.sin(t * 90)) * 0.8), m: 2 }), blank = { c: [0.03, 0.032, 0.038] }, wrap = { c: [0.4, 0.07, 0.025] };
+    b.lathe([[-0.262, 0], [-0.258, 0.014], [-0.24, 0.0145], [-0.235, 0.0125], [-0.08, 0.0118]], (t) => cork2(t), 0, 0, 24);
     b.lathe([[-0.08, 0.0125], [0.075, 0.0125]], { c: [0.03, 0.03, 0.032] }, 0, 0, 24);
-    b.lathe([[0.075, 0.0132], [0.09, 0.0128], [0.15, 0.0108], [0.156, 7e-3]], (t) => cork(t), 0, 0, 24);
+    b.lathe([[0.075, 0.0132], [0.09, 0.0128], [0.15, 0.0108], [0.156, 7e-3]], (t) => cork2(t), 0, 0, 24);
     b.lathe([[0.155, 62e-4], [0.34, 54e-4], [0.341, 0]], blank, 0, 0, 14);
     const eye = (y, z, R) => {
       b.ring([0, y - R - 6e-3, z], R, 11e-4, { c: STEEL, m: 1 });
@@ -2330,6 +2358,111 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       for (const z of y < 0.05 ? [-0.12, 0.15] : [-0.16, 0.02, 0.18]) eye(y, z, R * (1 - 0.2 * z));
       b.lathe([[-0.262, r0 + 1e-3], [-0.235, r0 + 8e-4]], wrap, 0, y, 12);
     }
+    return b.done();
+  }
+  function across(to, make, y, z) {
+    const m = new Builder();
+    make(m);
+    const s = to.v.length / 11, v = m.v;
+    for (let i = 0; i < v.length; i += 11) {
+      const r = v.slice(i, i + 11);
+      for (const o of [0, 3]) [r[o], r[o + 1], r[o + 2]] = [r[o + 2], r[o], r[o + 1]];
+      r[1] += y;
+      r[2] += z;
+      to.v.push(...r);
+    }
+    for (const i of m.ix) to.ix.push(s + i);
+  }
+  var CAST_AXIS = 0.043;
+  function castReel() {
+    const b = new Builder(), wine = [0.3, 0.014, 0.018], alu = { c: [0.72, 0.72, 0.73], m: 1 }, black = [0.02, 0.02, 0.022], y = CAST_AXIS;
+    b.grid(14, 14, (u, v) => {
+      const a = v * TAU, q = 0.036 - 0.072 * u, r = Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * u)), 0.4);
+      return [9e-3 * r * Math.cos(a), 0.0135 + 3e-3 * r * Math.sin(a), q];
+    }, () => alu, true);
+    b.grid(6, 24, (u, v) => {
+      const a = v * TAU;
+      return [0.0125 * Math.cos(a), 0.014 + 9e-3 * u, 0.013 * Math.sin(a) * (1 + 0.25 * u)];
+    }, () => alu, true);
+    for (const s of [-1, 1]) across(b, (m) => m.lathe(s > 0 ? [[0.0195, 0.0245], [0.021, 0.0262], [0.0245, 0.0262], [0.026, 0.025], [0.0275, 0.0235], [0.031, 0.018], [0.0325, 9e-3], [0.0328, 0]] : [[-0.0328, 0], [-0.0325, 9e-3], [-0.031, 0.018], [-0.0275, 0.0235], [-0.026, 0.025], [-0.0245, 0.0262], [-0.021, 0.0262], [-0.0195, 0.0245]], (t) => (s > 0 ? t : 1 - t) < 0.42 ? alu : { c: wine }, 0, 0, 56), y, 0);
+    across(b, (m) => {
+      m.lathe([[-0.0195, 0.0215], [-0.0175, 0.0215], [-0.017, 0.0165]], { ...alu }, 0, 0, 44);
+      m.lathe([[0.017, 0.0165], [0.0175, 0.0215], [0.0195, 0.0215]], { ...alu }, 0, 0, 44);
+      m.lathe([[-0.0172, 0.0172], [0, 0.0182], [0.0172, 0.0172]], (t) => ({ c: Math.sin(t * 190) > 0 ? [0.5, 0.53, 0.09] : [0.34, 0.37, 0.05], m: 2 }), 0, 0, 44);
+    }, y, 0);
+    for (const a of [0.55, 2.55, -2.1]) b.tube([[-0.021, y + 0.0238 * Math.sin(a), 0.0238 * Math.cos(a)], [0.021, y + 0.0238 * Math.sin(a), 0.0238 * Math.cos(a)]], 19e-4, alu, 10);
+    b.tube([[-0.02, y - 6e-3, 0.0295], [0.02, y - 6e-3, 0.0295]], 21e-4, alu, 10);
+    b.ring([0, y + 15e-4, 0.0295], 34e-4, 11e-4, alu);
+    b.ball([0, y - 55e-4, 0.0295], [42e-4, 32e-4, 34e-4], { c: black }, 8);
+    b.tube([[-0.017, y - 8e-3, -0.0268], [0.017, y - 8e-3, -0.0268]], 36e-4, { c: black, m: 2 }, 12);
+    across(b, (m) => m.lathe([[0.032, 7e-3], [0.039, 62e-4], [0.043, 58e-4], [0.0435, 0]], { ...alu, part: 3 }, 0, 0, 20), y, 0);
+    for (let k = 0; k < 5; k++) {
+      const a = k * TAU / 5;
+      b.tube([[0.0365, y, 0], [0.0365, y + 0.0135 * Math.sin(a), 0.0135 * Math.cos(a)]], (t) => 21e-4 + 8e-4 * t, { ...alu, part: 3 }, 8);
+      b.ball([0.0365, y + 0.0145 * Math.sin(a), 0.0145 * Math.cos(a)], [26e-4, 33e-4, 33e-4], { ...alu, part: 3 }, 8);
+    }
+    b.tube([[0.0415, y - 0.036, 0], [0.0425, y, 0], [0.0415, y + 0.036, 0]], (t) => 32e-4 + 12e-4 * Math.sin(t * Math.PI), { ...alu, part: 3 }, 10);
+    for (const s of [-1, 1]) {
+      b.tube([[0.0415, y + s * 0.036, 0], [0.0475, y + s * 0.036, 0]], 17e-4, { ...alu, part: 3 }, 8);
+      b.ball([0.0545, y + s * 0.036, 0], [95e-4, 68e-4, 68e-4], { c: [0.44, 0.29, 0.16], m: 2, part: 3 }, 12);
+    }
+    return b.done();
+  }
+  var cork = (t) => ({ c: mix([0.4, 0.25, 0.13], [0.56, 0.38, 0.21], Math.abs(Math.sin(t * 90)) * 0.8), m: 2 });
+  function baitcastRod() {
+    const b = new Builder(), r = castReel(), n = r.data.length;
+    for (let i = 0; i < n; i++) b.v.push(r.data[i]);
+    for (const i of r.index) b.ix.push(i);
+    const blank = { c: [0.03, 0.032, 0.038] }, wrap = { c: [0.32, 0.02, 0.025] };
+    b.lathe([[-0.272, 0], [-0.268, 0.0138], [-0.235, 0.0142], [-0.23, 0.012], [-0.06, 0.0118]], cork, 0, 0, 24);
+    b.lathe([[-0.06, 0.0128], [0.05, 0.0126]], { c: [0.03, 0.03, 0.032] }, 0, 0, 24);
+    b.lathe([[0.05, 0.0125], [0.1, 0.0105], [0.106, 7e-3]], cork, 0, 0, 24);
+    b.lathe([[0.105, 66e-4], [0.34, 56e-4], [0.341, 0]], blank, 0, 0, 14);
+    b.tube([[0, -9e-3, -0.022], [0, -0.024, -0.028], [0, -0.033, -0.022]], (t) => 52e-4 - 2e-3 * t, { c: [0.03, 0.03, 0.032] }, 12);
+    const eye = (y, z, R) => {
+      b.ring([0, y + R + 6e-3, z], R, 11e-4, { c: STEEL, m: 1 });
+      for (const s of [-1, 1]) b.tube([[s * R * 0.8, y + R + 6e-3, z], [0, y + 3e-3, z + 0.013]], 8e-4, { c: STEEL, m: 1 }, 6);
+      b.lathe([[z + 6e-3, 62e-4], [z + 0.021, 6e-3]], wrap, 0, y, 12);
+    };
+    eye(0, 0.21, 8e-3);
+    b.lathe([[-0.27, 0], [-0.269, 54e-4], [0.34, 19e-4], [0.341, 0]], blank, 0, -0.05, 12);
+    b.lathe([[-0.271, 66e-4], [-0.24, 63e-4]], wrap, 0, -0.05, 12);
+    for (const [z, R] of [[-0.17, 65e-4], [-0.02, 55e-4], [0.12, 46e-4], [0.24, 4e-3]]) eye(-0.05, z, R);
+    return b.done();
+  }
+  function bambooRod() {
+    const b = new Builder();
+    for (const [y, r0, r1, sd] of [[-0.021, 0.0125, 0.0105, 1], [6e-3, 98e-4, 72e-4, 2.3], [0.027, 66e-4, 34e-4, 3.7]]) {
+      const node = (z) => Math.pow(Math.max(0, 1 - Math.abs(((z + 0.31) * 9 + sd) % 1 - 0.5) / 0.09), 1);
+      b.grid(120, 18, (u, v) => {
+        const z = -0.3 + 0.62 * u, a = v * TAU, r = (r0 + (r1 - r0) * u) * (1 + 0.09 * node(z));
+        return [r * Math.cos(a), y + r * Math.sin(a), z];
+      }, (u, v, p) => {
+        const k = node(p[2]), g = 0.85 + 0.15 * Math.sin(v * 40 + Math.sin(u * 9) * 2);
+        return { c: mix([0.62 * g, 0.38 * g, 0.13 * g], [0.2, 0.09, 0.03], k * 0.85) };
+      }, true);
+      b.lathe([[-0.303, 0], [-0.302, r0 * 1.12], [-0.262, r0 * 1.1]], { c: GOLD, m: 1 }, 0, y, 22);
+      b.lathe([[0.295, r1 * 1.12], [0.322, r1 * 1.12], [0.323, 0]], { c: GOLD, m: 1 }, 0, y, 22);
+    }
+    return b.done();
+  }
+  function carbonRod() {
+    const b = new Builder(), weave = (t, a) => ({ c: Math.sin(t * 230 + a * 6) * Math.sin(t * 230 - a * 6) > 0 ? [0.018, 0.019, 0.022] : [0.04, 0.042, 0.048] });
+    b.lathe([[-0.34, 0], [-0.338, 0.0145], [-0.325, 0.0152], [-0.31, 0.0145]], { c: [0.02, 0.02, 0.02], m: 2 }, 0, 0, 26);
+    const part = (z0, z1, r0, r1) => {
+      b.grid(70, 36, (u, v) => {
+        const a = v * TAU, r = r0 + (r1 - r0) * u;
+        return [r * Math.cos(a), r * Math.sin(a), z0 + (z1 - z0) * u];
+      }, (u, v) => weave(u, v * TAU), true);
+      b.lathe([[z1 - 0.024, r1 + 6e-4], [z1 - 2e-3, r1 + 6e-4], [z1, 0]], { c: [0.5, 0.035, 0.02] }, 0, 0, 24);
+      b.lathe([[z1 - 0.029, r1 + 7e-4], [z1 - 0.024, r1 + 7e-4]], { c: GOLD, m: 1 }, 0, 0, 24);
+    };
+    part(-0.31, 0.03, 0.0142, 0.0128);
+    part(0.03, 0.14, 0.0106, 0.0102);
+    part(0.14, 0.23, 81e-4, 77e-4);
+    part(0.23, 0.3, 57e-4, 53e-4);
+    b.lathe([[0.3, 32e-4], [0.36, 27e-4], [0.361, 0]], { c: [0.03, 0.03, 0.034] }, 0, 0, 14);
+    b.lathe([[-0.29, 0.0149], [-0.13, 0.0143]], (t) => ({ c: Math.sin(t * 150) > 0.2 ? [0.03, 0.03, 0.03] : [0.05, 0.05, 0.052], m: 2 }), 0, 0, 26);
     return b.done();
   }
 
@@ -2521,6 +2654,9 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     blik: { yaw: 0.75, tilt: 0, stand: true },
     bakje: { yaw: 0.3, tilt: 0, stand: true },
     werphengel: { yaw: 1.25, tilt: 0.06, stand: false },
+    baitcaster: { yaw: 1.05, tilt: 0.12, stand: false },
+    bamboe: { yaw: 1.25, tilt: 0.05, stand: false },
+    carbon: { yaw: 1.2, tilt: 0.05, stand: false },
     blankvoorn: { yaw: Math.PI / 2, tilt: 0, stand: false },
     rietvoorn: { yaw: Math.PI / 2, tilt: 0, stand: false },
     baars: { yaw: Math.PI / 2, tilt: 0, stand: false },
@@ -3000,7 +3136,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const heave = 0.012 * Math.sin(time * 1.05), hx = [bc, 0, -bs], hz = [bs, 0, bc];
       const BZ = norm(add2(hz, [0, 1, 0], this.pitchB.x)), BX = norm(add2(hx, [0, 1, 0], this.roll.x)), BY = cross3(BZ, BX), bp = [boat2.x, heave, boat2.z];
       const inBoat = g.stand.boat, R0 = g.reach(obj), far = ready ? 10 : clamp(R0, 2, 30), land = cw > ch, toward = Math.atan2(obj.x - g.stand.x, obj.z - g.stand.z);
-      const tf = watch ? land ? 20 : 26 : pole && fight ? land ? 40 : 50 : sail2 ? land ? 52 : 66 : ready && !this.throwing ? land ? 38 : 47 : (land ? 46 : 58) - 6 * clamp((far - 6) / 16, 0, 1);
+      const tf = watch ? (land ? 20 : 26) * clamp(7.5 / Math.max(R0, 1), 0.55, 1) : pole && fight ? land ? 40 : 50 : sail2 ? land ? 52 : 66 : ready && !this.throwing ? land ? 38 : 47 : (land ? 46 : 58) - 6 * clamp((far - 6) / 16, 0, 1);
       this.fov += (tf - this.fov) * Math.min(1, (watch ? 2.4 : 1.6) * dt);
       const wantYaw = ready || g.phase === "vlucht" ? look2 + 0.2 * this.charge : this.trophy > 0 ? this.yaw : toward + turnTo(toward, look2) * 0.2 * (fight ? 0 : 1);
       this.yaw += turnTo(this.yaw, wantYaw) * Math.min(1, (ready ? 12 : fight ? 2.6 : 2.2) * dt);
@@ -3192,8 +3328,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     /** Houding van hengel en handen als geveerde beweging, zodat niets verspringt. */
     pose(g, dt) {
       const pole = g.pole, ready = g.phase === "klaar", back = this.charge, whip = this.throwing || g.phase === "vlucht";
-      const el2 = pole ? this.throwing ? 0.3 : ready ? 1.1 + 0.2 * back : g.phase === "vlucht" ? 0.24 : poleAngle(g.rod) : this.throwing ? 0.42 : ready ? 1.5 + 0.37 * back : g.phase === "vlucht" ? 0.44 : 0.27 + 0.3 * g.rod;
-      const hand = pole ? ready && !this.throwing ? [0.27, 1.2 - 0.1 * back, 0.05 + 0.1 * back] : [0.2, 1.35, 0.25] : this.throwing ? [0.2, 1.42, 0.02] : ready ? [0.2 + 0.03 * back, 0.95 + 0.3 * back, 0.02 + 0.22 * back] : g.phase === "vlucht" ? [0.19, 1.4, -0.08] : [0.185, 1.38, -0.2];
+      const el2 = pole ? this.throwing ? 0.3 : ready ? 1.1 + 0.05 * (g.len - 5.3) + 0.2 * back : g.phase === "vlucht" ? 0.24 : poleAngle(g.rod) : this.throwing ? 0.42 : ready ? 1.5 + 0.37 * back : g.phase === "vlucht" ? 0.44 : 0.27 + 0.3 * g.rod;
+      const hand = pole ? ready && !this.throwing ? [0.27, 1.2 - 0.1 * back, 0.05 + 0.1 * back] : [0.2, 1.35, 0.25] : this.throwing ? [0.2, 1.42, 0.02] : ready ? [(g.tackle.thumb ? 0.125 : 0.2) + 0.03 * back, 0.95 + 0.3 * back, 0.02 + 0.22 * back] : g.phase === "vlucht" ? [0.19, 1.4, -0.08] : [0.185, 1.38, -0.2];
       const h = dt / 8, k = pole ? this.throwing ? 90 + 90 * this.power : ready ? 26 : 110 : this.throwing ? 260 + 420 * this.power : g.phase === "dril" ? 160 : back > 0 ? 55 : 32;
       for (let i = 0; i < 8; i++) {
         step(this.el, el2, k, 1, h);
@@ -3216,7 +3352,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     rodAndLine(g, obj, cam, dt, time, W, H, mouth, B, fwd, rt, low) {
       const gl = this.gl, out = g.phase !== "klaar", pole = g instanceof Pole ? g : null, watch = !!pole && (g.phase === "binnenvissen" || g.phase === "aanbeet");
       this.pose(g, dt);
-      const el2 = this.el.x, lean = this.lean.x, len = pole ? POLE : 2.95, h0 = this.hand, hand = add2(add2([B[0], h0[1] + low, B[2]], rt, h0[0]), fwd, h0[2]);
+      const el2 = this.el.x, lean = this.lean.x, len = pole ? pole.len : g.tackle.thumb ? 2.7 : 2.95, h0 = this.hand, hand = add2(add2([B[0], h0[1] + low, B[2]], rt, h0[0]), fwd, h0[2]);
       const sa = Math.sin(this.aim), ca = Math.cos(this.aim), dir = norm([sa * Math.cos(el2) + ca * lean, Math.sin(el2), ca * Math.cos(el2) - sa * lean]);
       const end = out ? [obj.x, -obj.y, obj.z] : [...this.bob];
       if (g.phase === "vlucht") {
@@ -3264,18 +3400,18 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const eyes = [];
       if (pole) eyes.push(pts[N]);
       else for (const [i, R0] of [[15, 0.02], [19, 0.014], [23, 0.01], [27, 75e-4], [31, 6e-3], [36, 5e-3], [40, 4e-3]]) {
-        const q2 = pts[i], d = norm(add2(pts[Math.min(i + 1, N)], pts[i - 1], -1)), s = norm(cross3([0, 1, 0], d)), u = cross3(d, s), c = add2(q2, u, -(R0 + 7e-3));
+        const q2 = pts[i], d = norm(add2(pts[Math.min(i + 1, N)], pts[i - 1], -1)), s = norm(cross3([0, 1, 0], d)), u = cross3(d, s), c = add2(q2, u, (g.tackle.thumb ? 1 : -1) * (R0 * (g.tackle.thumb ? 0.6 : 1) + 7e-3));
         eyes.push(c);
         let pr = null;
         for (let k = 0; k <= 14; k++) {
           const a = k / 14 * 6.2832, rd = add2([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a)), tg = add2([-s[0] * Math.sin(a), -s[1] * Math.sin(a), -s[2] * Math.sin(a)], u, Math.cos(a));
-          const r = ringAt(add2(c, rd, R0), tg, 11e-4, 0, 1);
+          const r = ringAt(add2(c, rd, g.tackle.thumb ? R0 * 0.6 : R0), tg, 11e-4, 0, 1);
           if (pr) loft(pr, r);
           pr = r;
         }
       }
       cam(this.p.tube);
-      this.p.tube.set("stok", pole ? 1 : 0);
+      this.p.tube.set("stok", pole ? pole.len > 6 ? 2 : 1 : 0);
       gl.bindVertexArray(this.tube.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.tube.buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STREAM_DRAW);
@@ -3290,14 +3426,15 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       q.set("Z", ...dir);
       q.set("S", 1, 0, 0, 0);
       q.set("G", this.rotor, this.crank, this.spool, osc);
-      q.set("Q", AXIS, CRANK, 0);
-      if (!pole) gl.bindVertexArray(this.reel.vao);
-      if (!pole) gl.drawElements(gl.TRIANGLES, this.reel.n, gl.UNSIGNED_INT, 0);
-      const roll = add2(add2(add2(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), dir, 0.055);
+      const top = !!g.tackle.thumb, rv = top ? this.good("castreel", castReel) : this.reel;
+      q.set("Q", top ? CAST_AXIS : AXIS, top ? 0 : CRANK, 0);
+      if (!pole) gl.bindVertexArray(rv.vao);
+      if (!pole) gl.drawElements(gl.TRIANGLES, rv.n, gl.UNSIGNED_INT, 0);
+      const roll = top ? add2(add2(add2(at, ru, CAST_AXIS + 15e-4), dir, 0.0295), rs, 0.012 * Math.sin(this.crank * 0.8)) : add2(add2(add2(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), dir, 0.055);
       const tip = eyes[eyes.length - 1], gone = g.phase === "einde", b0 = g.bait, half = b0.cm * 52e-4;
       let lp, lz, water2 = 0, big = 1;
       if (!out) {
-        const want = pole ? clamp(tip[1] - 1.42 - low + 0.45 * (pole.deep - 0.8), 1, LINE) : this.charge > 0 || this.throwing ? 0.6 : clamp(tip[1] - 1.87 - low, 0.6, 3), was = this.lineLen;
+        const want = pole ? clamp(tip[1] - 1.42 - low + 0.45 * (Math.min(pole.deep, 1.6) - 0.8), 1, pole.line) : this.charge > 0 || this.throwing ? 0.6 : clamp(tip[1] - 1.87 - low, 0.6, 3), was = this.lineLen;
         this.lineLen += clamp(want - was, -3.4 * dt, 1.6 * dt);
         if (!pole) this.crank += Math.max(0, was - this.lineLen) / 0.75 * 6.2832;
         const from = this.tipWas ?? tip, n = 14;
@@ -3309,10 +3446,10 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         }
         const len0 = this.lineLen;
         for (let i = 1, h = dt / n; i <= n; i++) {
-          const top = add2(from, add2(tip, from, -1), i / n), k = 1 - 0.9 * h;
+          const top2 = add2(from, add2(tip, from, -1), i / n), k = 1 - 0.9 * h;
           this.bobV = add2([this.bobV[0] * k, this.bobV[1] * k, this.bobV[2] * k], [0.05 * Math.sin(time * 0.7), -9.81, 0.03 * Math.sin(time * 1.1)], h);
-          const free = add2(this.bob, this.bobV, h), d = add2(free, top, -1), r = Math.hypot(...d);
-          const held2 = r > len0 ? add2(top, norm(d), len0) : free, v2 = add2(held2, this.bob, -1);
+          const free = add2(this.bob, this.bobV, h), d = add2(free, top2, -1), r = Math.hypot(...d);
+          const held2 = r > len0 ? add2(top2, norm(d), len0) : free, v2 = add2(held2, this.bob, -1);
           this.bobV = [v2[0] / h, v2[1] / h, v2[2] / h];
           this.bob = held2;
         }
@@ -3336,7 +3473,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         this.bob = watch ? [g.lure.x, -g.lure.y, g.lure.z] : [...lp];
         this.bobV = [0, 0, 0];
         this.bobSet = true;
-        this.lineLen = Math.min(Math.hypot(...add2(tip, this.bob, -1)), LINE + 0.6);
+        this.lineLen = Math.min(Math.hypot(...add2(tip, this.bob, -1)), pole.line + 0.6);
         if (watch) {
           lz = [0, 1, 0];
           big = 1;
@@ -3505,6 +3642,12 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
           return this.good("bakje", tub);
         case "werphengel":
           return this.good("werphengel", castingRod);
+        case "baitcaster":
+          return this.good("baitcaster", baitcastRod);
+        case "bamboe":
+          return this.good("bamboe", bambooRod);
+        case "carbon":
+          return this.good("carbon", carbonRod);
         case "boot":
           return this.hull;
         case "riem":
@@ -3538,7 +3681,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         p.set("roll", 0);
         p.set("show", 1);
       } else {
-        const p = this.p.prop, molen = id === "molen" || id === "werphengel";
+        const p = this.p.prop, cast = id === "baitcaster", molen = id === "molen" || id === "werphengel" || cast;
         cam(p);
         p.sampler("env", 0);
         p.set("P", ...add2(add2(add2(at, X, -c[0] * k), Y, -c[1] * k), Z, -c[2] * k));
@@ -3547,7 +3690,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         p.set("Z", ...Z);
         p.set("S", k, 0, 0, 0);
         p.set("G", molen ? time * 1.6 : id === "spinner" || id === "shad" ? time * 5 : 0, molen ? time * 0.31 : id === "shad" ? 0.5 : 0, 0, 0);
-        p.set("Q", molen ? AXIS : 0, molen ? CRANK : 0, 0);
+        p.set("Q", cast ? CAST_AXIS : molen ? AXIS : 0, molen && !cast ? CRANK : 0, 0);
       }
       gl.bindVertexArray(m.vao);
       gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
@@ -3570,7 +3713,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       this.spinV *= Math.exp(-2.2 * dt);
       this.spin += (this.spinV + 0.42) * dt;
       this.pop = Math.max(0, this.pop - dt * 1.7);
-      const q = POSE[id], big = id === "boot" ? 0.56 : id === "werphengel" ? 0.5 : id === "blik" || id === "bakje" ? 0.38 : id === "molen" ? 0.4 : id === "staal" || id === "lijn" ? 0.33 : id === "anker" || id === "diepte" ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? (m.hi[1] - m.lo[1]) / 2 / halfSize(m) * big : 0.33;
+      const q = POSE[id], big = id === "boot" ? 0.56 : id === "werphengel" || id === "baitcaster" ? 0.5 : id === "carbon" ? 0.55 : id === "blik" || id === "bakje" ? 0.38 : id === "molen" ? 0.4 : id === "staal" || id === "lijn" ? 0.33 : id === "anker" || id === "diepte" ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? (m.hi[1] - m.lo[1]) / 2 / halfSize(m) * big : 0.33;
       const e = 1 - Math.pow(1 - this.enter, 3), tv = Math.max(0.4, 0.29 * H / W), E = [0, 0.66, 2.05], F = norm([nx * tv * (W / H) * 2, mid - ny * tv * 2.15 - E[1], -2.05]), R = norm([F[2], 0, -F[0]]), U = cross3(F, R), ky = 1 / tv, kx = ky * H / W;
       const cam = (p) => {
         gl.useProgram(p.p);
@@ -3709,6 +3852,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const mais = id === "blik";
       return water(`${bed}<path d="M58 0V26" stroke="#fff6dc" stroke-width=".9"/><path d="M58 9v16" stroke="#d8452a" stroke-width="3" stroke-linecap="round"/><path d="M58 25V80" stroke="#fff6dc" stroke-width=".9"/><image href="${photo2(mais ? "mais" : "worm")}" x="47" y="72" width="22" height="16"/><image href="${photo2(mais ? "brasem" : "baars")}" x="74" y="${mais ? 46 : 50}" width="66" height="40"/>`, mais ? "Brasem komt op mais af" : "Baars komt op een worm af");
     }
+    if (id === "carbon") return water(`<path d="M0 34Q40 40 60 60T110 86L150 90V86a10 10 0 0 1-10 10H10A10 10 0 0 1 0 86z" fill="#4a3c24"/><path d="M0 10L62 5" stroke="#c98f3c" stroke-width="2.600" stroke-linecap="round"/><path d="M62 5L70 50" stroke="#fff6dc" stroke-width=".8"/><path d="M0 14L104 4" stroke="#191b1f" stroke-width="2.600" stroke-linecap="round"/><path d="M104 4L114 78" stroke="#fff6dc" stroke-width=".8"/><path d="M66.500 21v7M107 21v7" stroke="#d8452a" stroke-width="3" stroke-linecap="round"/><image href="${photo2("blankvoorn")}" x="70" y="42" width="24" height="12"/><image href="${photo2("brasem")}" x="112" y="58" width="38" height="26"/>`, "Carbon reikt verder, tot in dieper water");
+    if (id === "baitcaster") return `<svg viewBox="0 0 150 96" role="img" aria-label="Je legt je aas precies naast de planten"><rect width="150" height="96" rx="10" fill="#3f7467"/>${[[104, 22, 9], [119, 30, 8], [112, 42, 8], [128, 44, 9], [132, 18, 8], [98, 34, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#86a53f"/><path d="M${x} ${y}l${r} -3v5z" fill="#3f7467"/>`).join("")}<path d="M14 86Q36 30 84 40" fill="none" stroke="#fff3cf" stroke-width="2.400" stroke-dasharray="1 5.500" stroke-linecap="round"/><circle cx="84" cy="41" r="9" fill="none" stroke="#fff3cf" stroke-width="1.600"/><circle cx="84" cy="41" r="2.600" fill="#d8321f"/></svg>`;
     if (id === "werphengel") return `<svg viewBox="0 0 150 96" role="img" aria-label="Je komt veel verder dan met de stok"><defs><clipPath id="pl"><path d="${pond}"/></clipPath></defs><rect width="150" height="96" rx="10" fill="#8d9a54"/><path d="${pond}" fill="#3f7467" stroke="#d9c58d" stroke-width="2.5"/><g clip-path="url(#pl)"><circle cx="75" cy="83" r="50" fill="#fff3cf" opacity=".22"/><circle cx="75" cy="83" r="50" fill="none" stroke="#fff3cf" stroke-width="1.6" stroke-dasharray="1 4.500" stroke-linecap="round"/><circle cx="75" cy="83" r="12" fill="#fff3cf" opacity=".5"/></g><image href="${photo2("snoek")}" x="52" y="38" width="46" height="14"/><circle cx="75" cy="82" r="3.500" fill="#d8321f" stroke="#fff" stroke-width="1.400"/></svg>`;
     if (id === "boot") return `<svg viewBox="0 0 150 96" role="img" aria-label="Met de boot kom je op de hele plas"><rect width="150" height="96" rx="10" fill="#8d9a54"/><path d="${pond}" fill="#3f7467" stroke="#d9c58d" stroke-width="2.5"/>${WEEDS.map(([x, z, r]) => `<circle cx="${75 + x * 0.86}" cy="${48 - z * 0.86}" r="${r * 0.62}" fill="#86a53f"/>`).join("")}<path d="M75 78Q60 60 74 52T104 60Q116 44 96 34T62 26Q46 30 50 44" fill="none" stroke="#fff3cf" stroke-width="2.4" stroke-dasharray="1 5.5" stroke-linecap="round"/><circle cx="75" cy="79" r="4.5" fill="#d8321f" stroke="#fff" stroke-width="1.6"/><image href="${photo2("boot")}" x="30" y="34" width="38" height="28"/></svg>`;
     if (id === "anker") return water(`${bed}<path d="M92 17Q100 46 122 84" stroke="#f0dcae" stroke-width="2" fill="none"/><path d="M116 80l7 7 7-6M123 87v-9" stroke="#dfe5e6" stroke-width="2.6" fill="none" stroke-linecap="round"/><image href="${photo2("boot")}" x="30" y="-12" width="72" height="52"/><g stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M8 6h20q5 0 5-4M10 12h15"/></g>`, "Boot blijft liggen aan het anker");
@@ -3832,7 +3977,10 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     }
     startCards();
   }
-  var standard = () => has(career, "werphengel") ? LURES[0] : BAITS[0];
+  var ROD = { bamboe: "Bamboe stok", carbon: "Carbon stok", werphengel: "Werphengel", baitcaster: "Baitcaster" };
+  var rod = rodsOf(career).at(-1);
+  var standard = () => isPole(rod) ? BAITS[0] : LURES[0];
+  var fits = (l) => isBait(l.id) === isPole(rod);
   var view = null;
   var bait = standard();
   var SHOTS = [
@@ -3854,6 +4002,9 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     ["blik", 220, 160],
     ["bakje", 220, 160],
     ["werphengel", 320, 160],
+    ["baitcaster", 320, 160],
+    ["carbon", 320, 160],
+    ["bamboe", 320, 160],
     ["blankvoorn", 400, 160],
     ["rietvoorn", 400, 170],
     ["baars", 400, 170],
@@ -3875,8 +4026,9 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   var deep = 0.8;
   var slipN = 11;
   function rig() {
-    if (!isBait(bait.id)) return new Game(seed(), bait, pond2, stand, tackleOf(career));
-    const p = new Pole(seed(), bait, pond2, stand);
+    if (rod === "werphengel" || rod === "baitcaster") return new Game(seed(), bait, pond2, stand, tackleOf(career, rod));
+    const p = new Pole(seed(), bait, pond2, stand, rod);
+    deep = Math.min(deep, rod === "carbon" ? 2.6 : 2);
     p.deep = deep;
     return p;
   }
@@ -3917,7 +4069,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   }
   function fresh() {
     view?.fit(has(career, "molen"), has(career, "lijn"));
-    if (!stockOf(career, bait.id)) bait = standard();
+    if (!rodsOf(career).includes(rod)) rod = rodsOf(career).at(-1);
+    if (!stockOf(career, bait.id) || !fits(bait)) bait = standard();
     game = rig();
     showLures();
     showDrag();
@@ -4029,6 +4182,24 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     gaze.release(e.timeStamp - finger.t > 70);
     finger = null;
   });
+  var change = () => {
+    aimed = true;
+    click();
+    const y = view?.yaw ?? look;
+    fresh();
+    if (view) view.yaw = y;
+  };
+  for (const r of RODS) {
+    const b = document.createElement("button");
+    b.id = `hengel-${r}`;
+    b.setAttribute("aria-label", ROD[r]);
+    b.append(photo(r));
+    b.addEventListener("click", () => {
+      rod = r;
+      change();
+    });
+    $("rods").append(b);
+  }
   for (const l of ALL_BAIT) {
     const b = document.createElement("button");
     b.id = `aas-${l.id}`;
@@ -4039,12 +4210,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         return;
       }
       bait = l;
-      aimed = true;
       tray = false;
-      click();
-      const y = view?.yaw ?? look;
-      fresh();
-      if (view) view.yaw = y;
+      change();
     });
     $(isBait(l.id) ? "baits" : "casts").append(b);
   }
@@ -4056,7 +4223,14 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     const art = photos[bait.id];
     if (art) $("baitart").src = art;
     $("bait").setAttribute("aria-label", `Aas: ${bait.name}. Tik om te wisselen`);
-    show("casts", has(career, "werphengel"));
+    const mine = rodsOf(career);
+    show("rods", mine.length > 1);
+    for (const r of RODS) {
+      show(`hengel-${r}`, mine.includes(r));
+      $(`hengel-${r}`).setAttribute("aria-pressed", String(r === rod));
+    }
+    show("baits", isPole(rod));
+    show("casts", !isPole(rod));
     for (const l of ALL_BAIT) {
       const n = stockOf(career, l.id), b = $(`aas-${l.id}`), e = b.querySelector("em");
       b.setAttribute("aria-pressed", String(l === bait));
@@ -4074,7 +4248,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     showDrag();
   }
   function showDrag() {
-    const p = game.pole, lo = p ? 30 : 3, hi = p ? 200 : 55;
+    const p = game.pole, lo = p ? 30 : 3, hi = p ? rod === "carbon" ? 260 : 200 : 55;
     if (Number(drag.max) !== hi) {
       drag.min = String(lo);
       drag.max = String(hi);
@@ -4180,7 +4354,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   function say() {
     const g = game;
     if (sail) return boat.anchor ? "Het anker ligt uit: haal het eerst op" : boat.speed < 0.15 && !held.ahead ? aimed ? "Roei naar een stek en laat je het laatste stuk drijven" : "Sleep om rond te kijken" : "";
-    if (g.phase === "klaar") return view?.throwing ? "" : charging ? career.total < 3 ? game.pole ? "Langer vasthouden is verder" : "Loslaten om te werpen" : "" : !overWater() ? "Draai naar het water" : tray ? bait.name : aimed || career.total > 2 ? "" : "Sleep om te richten";
+    if (g.phase === "klaar") return view?.throwing ? "" : charging ? career.total < 3 ? game.pole ? "Langer vasthouden is verder" : "Loslaten om te werpen" : "" : !overWater() ? "Draai naar het water" : tray ? `${ROD[rod]}, ${bait.name.toLowerCase()}` : aimed || career.total > 2 ? "" : "Sleep om te richten";
     if (g instanceof Pole) {
       const learn = career.total < 3, f2 = g.float;
       if (g.phase === "binnenvissen") {
@@ -4199,7 +4373,9 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       if (g.phase === "dril") return g.tension > 8 ? "Te veel druk: laat even zakken" : learn ? "Houd vast om hem binnen te halen" : "";
       if (g.phase === "vlucht" || g.phase === "einde") return "";
     }
+    if (g.phase === "vlucht") return g.tackle.thumb && !held.reel && g.lure.vy > -1 ? "Duim op de spoel" : "";
     if (g.phase === "binnenvissen") {
+      if (g.tangle) return "Pruik in je lijn: even ontwarren";
       if (g.mood === "merkt") return "Er beweegt iets onder water";
       if (g.mood === "volgt") return `Hij volgt je ${bait.name.toLowerCase()}`;
       if (g.mood === "weigert") return "Hij vertrouwt het niet";
@@ -4226,7 +4402,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     show("tip", !won);
     show("mat", won);
     show("size", won);
-    const { career: next, news } = settle(career, { result: r, lure: bait.id, boat: stand.boat, day: today() });
+    const { career: next, news } = settle(career, { result: r, rod, lure: bait.id, boat: stand.boat, day: today() });
     keep(next);
     showLures();
     if (won) {
@@ -4349,7 +4525,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     b.className = "pill";
     if (own) b.replaceChildren(icon("check"), el("span", "Van jou"));
     else if (low) b.replaceChildren(icon("lock"), el("span", LEVELS[item.level].name));
-    else if (needs) b.replaceChildren(icon("lock"), el("span", item.needs === "werphengel" ? "Voor de werphengel" : `Eerst de ${ITEMS.find((i) => i.id === item.needs).name.toLowerCase()}`));
+    else if (needs) b.replaceChildren(icon("lock"), el("span", item.needs === "werphengel" && item.id !== "baitcaster" ? "Voor de werphengel" : `Eerst de ${ITEMS.find((i) => i.id === item.needs).name.toLowerCase()}`));
     else if (career.money < item.price) {
       const bar = el("i");
       bar.style.width = `${career.money / item.price * 100}%`;
@@ -4365,8 +4541,14 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     coin();
     if (view) view.pop = 1;
     {
-      const l = ALL_BAIT.find((l2) => l2.id === (item.id === "werphengel" ? "spinner" : item.id));
-      if (l && game.phase === "klaar") bait = l;
+      const r = RODS.find((r2) => r2 === item.id), l = ALL_BAIT.find((l2) => l2.id === item.id);
+      if (game.phase === "klaar") {
+        if (r) rod = r;
+        if (l) {
+          bait = l;
+          if (!fits(l)) rod = rodsOf(career).filter((q) => isPole(q) === isBait(l.id)).at(-1);
+        }
+      }
     }
     try {
       navigator.vibrate?.(30);
@@ -4423,6 +4605,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       }
       keep(start());
       sure = false;
+      rod = "bamboe";
       bait = standard();
       if (stand.boat) go(false);
       shop("winkel", "mais");
@@ -4557,7 +4740,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       rb.dataset.is = `${ready}${game.pole}`;
       rb.classList.toggle("cast", ready || game.pole);
       rb.classList.toggle("wind", !ready && !game.pole);
-      rb.setAttribute("aria-label", ready ? "Werpen" : game.pole ? "Hengel op" : "Inhalen");
+      rb.setAttribute("aria-label", ready ? "Werpen" : game.pole ? "Hengel op" : game.tackle.thumb && game.phase === "vlucht" ? "Duim op de spoel" : "Inhalen");
     }
     text("reelcap", busy ? "" : ready ? "Werpen" : game.pole ? "Hengel op" : "Inhalen");
     ring.setAttribute("stroke-dasharray", `${(strain * 100).toFixed(1)} 100`);
@@ -4571,7 +4754,11 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     text("say", playing ? say() : "");
   }
   function boot(d) {
-    if (d?.career) keep(revive(d.career));
+    if (d?.career) {
+      keep(revive(d.career));
+      rod = rodsOf(career).at(-1);
+      fresh();
+    }
     hot?.snapshot?.(() => ({ career }));
   }
   if (hot?.ready) hot.ready(boot);

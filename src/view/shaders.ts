@@ -287,6 +287,7 @@ void main(){ vec3 n=normalize(nn),v=normalize(E-w); vec3 c; float t=q.x;
   if(stok>.5){ // bamboe: knopen op steeds kleinere afstand, gelakt
     float g=pow(t,.86)*19.,f=fract(g),kn=smoothstep(.055,.0,min(f,1.-f)); float fib=vn(vec2(atan(n.x,n.y)*9.,t*70.))*.6+vn(vec2(atan(n.x,n.y)*26.,t*240.))*.4;
     vec3 b=mix(vec3(.50,.29,.095),vec3(.72,.47,.18),fib)*(.8+.4*h21(vec2(floor(g),3.)))*(1.-.62*kn); b=mix(b,vec3(.13,.05,.018),smoothstep(.09,.055,t)); if(abs(t-.345)<.011||abs(t-.665)<.008) b=vec3(.42,.30,.12);
+    if(stok>1.5){ float s7=t*7.,j=fract(s7); float a=atan(n.x,n.y); b=mix(vec3(.013,.014,.017),vec3(.026,.028,.033),step(0.,sin(t*520.+a*6.)*sin(t*520.-a*6.))); if(t<.085) b=vec3(.017)*(.7+.6*step(.5,fract(t*190.))); if(t>.1){ b=mix(b,vec3(.34,.022,.012),step(.93,j)); b=mix(b,vec3(.62,.42,.13),step(.915,j)*step(j,.93)); } c=b*(vec3(.7,.75,.8)*sky+SUNC*max(dot(n,SUN),0.))+SUNC*sp*1.9+vec3(.45,.47,.5)*rim*.55; } else
     c=b*(vec3(.46,.49,.53)*sky+SUNC*max(dot(n,SUN),0.)*.9+.08)+SUNC*sp*1.1+vec3(.45,.46,.46)*rim*.35; }
   else if(q.y<.5){ vec3 b=vec3(.014,.015,.017); float weave=.75+.5*step(.5,fract(t*160.)); 
     if(t<.18||(t>.262&&t<.285)){ float g=fbm(vec2(t*420.,atan(n.x,n.y)*5.),4); b=mix(vec3(.30,.19,.10),vec3(.52,.36,.21),g); b*=step(.012,abs(t-.28)) ; c=b*(vec3(.4,.43,.46)*sky+SUNC*max(dot(n,SUN),0.)*.8); }

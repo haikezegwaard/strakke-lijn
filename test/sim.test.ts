@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Boat } from '../src/sim/boat.ts';
 import { Pond, shore } from '../src/sim/pond.ts';
 import { brute, good, lazy, play, playFrom, type Bot } from './bots.ts';
-import { dragForce, tensionFor, SPINNING } from '../src/sim/tackle.ts';
+import { BAITCASTER, dragForce, tensionFor, SPINNING } from '../src/sim/tackle.ts';
 import { DT, Game } from '../src/sim/game.ts';
 import { LURES } from '../src/sim/lures.ts';
 import { pikeMass } from '../src/sim/pike.ts';
@@ -80,4 +80,10 @@ test('vanuit de boot kun je naar alle kanten vangen, en verstoring kost beet', (
     if (g.result?.time) quiet ? hit++ : spooked++;
   }
   assert.ok(n > 4 && hit / n > 0.6, `${hit}/${n}`); assert.ok(spooked < hit, `verstoord ${spooked}, rustig ${hit}`);
+});
+
+test('baitcaster: duim remt de worp, te laat geeft een pruik', () => {
+  const cast = (thumb: (g: Game) => boolean) => { const g = new Game(4, LURES[0], new Pond(4), undefined, BAITCASTER); g.cast(0.8, 0); while (g.phase === 'vlucht') g.step({ reel: thumb(g), rodUp: false, drag: 11 }); const d = g.reach(g.lure); for (let i = 0; i < 120; i++) g.step({ reel: thumb(g), rodUp: false, drag: 11 }); return { d, tangle: g.tangle }; };
+  const late = cast(() => false), good = cast(g => g.phase === 'vlucht' ? g.lure.y > -0.6 && g.lure.vy > 0 : true), early = cast(g => g.phaseTime > 0.6);
+  assert.ok(late.tangle > 2); assert.equal(good.tangle, 0); assert.equal(early.tangle, 0); assert.ok(early.d < good.d - 4, `${early.d} ${good.d}`); assert.ok(good.d > late.d * 0.85);
 });

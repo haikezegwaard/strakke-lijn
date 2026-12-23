@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, DT, type Result } from '../src/sim/game.ts';
 import { LURES } from '../src/sim/lures.ts';
 import { Pond, BANK } from '../src/sim/pond.ts';
-import { blocked, buy, has, ITEMS, levelOf, openQuests, revive, reward, settle, start, stockOf, tackleOf, type Career, type LureId } from '../src/sim/career.ts';
+import { blocked, buy, has, ITEMS, levelOf, openQuests, revive, reward, rodsOf, settle, start, stockOf, tackleOf, type Career, type LureId } from '../src/sim/career.ts';
 import { pikeMass } from '../src/sim/pike.ts';
 import { good, lure as fishing, whip } from './bots.ts';
 import { BAITS } from '../src/sim/lures.ts';
@@ -17,7 +17,7 @@ test('vergoeding loopt van 10 naar 100 euro', () => { assert.equal(reward(45), 1
 test('nieuwe speler: vaste stok met maden, de rest moet je verdienen', () => {
   const c = start(); assert.equal(stockOf(c, 'maden'), Infinity); for (const id of ['mais', 'worm', 'spinner', 'plug'] as const) assert.equal(stockOf(c, id), 0);
   const plug = ITEMS.find(i => i.id === 'plug')!; assert.match(blocked({ ...c, money: 500 }, plug)!, /werphengel/); assert.equal(tackleOf(c).steel, false);
-  const d = buy({ ...c, money: 60 }, 'werphengel'); assert.equal(d.money, 0); assert.equal(stockOf(d, 'spinner'), Infinity); assert.ok(openQuests(c).every(q => q.pole));
+  assert.match(blocked({ ...c, money: 500 }, ITEMS.find(i => i.id === 'werphengel')!)!, /carbon/); const d = buy(buy({ ...c, money: 90 }, 'carbon'), 'werphengel'); assert.equal(d.money, 0); assert.deepEqual(rodsOf(d), ['bamboe', 'carbon', 'werphengel']); assert.equal(stockOf(d, 'spinner'), Infinity); assert.ok(openQuests(c).every(q => q.pole));
 });
 test('oude stand van een snoekvisser houdt zijn werphengel', () => {
   const c = revive({ v: 1, money: 30, xp: 45, total: 2, best: { spinner: 71 }, catches: [{ cm: 71, kg: 2.3, lure: 'spinner', day: '' }] });
@@ -27,15 +27,15 @@ test('witvis: record en eerste vangst per soort, geen snoekopdracht', () => {
   const white = (length: number, species: 'blankvoorn' | 'baars' = 'blankvoorn') => ({ ...out({ length, species, mass: 0.05 }, 'maden'), }), a = settle(rich(), white(15)).career;
   assert.ok(a.done.includes('witvis') && !a.done.includes('eerste')); assert.ok(settle(a, white(20)).news.some(n => n.kind === 'record')); assert.ok(settle(a, white(14, 'baars')).news.some(n => n.kind === 'first')); assert.equal(a.top.blankvoorn, 15);
 });
-test('sparen voor de werphengel duurt ongeveer 8 tot 20 vissen', () => {
+test('sparen voor de werphengel duurt ongeveer 12 tot 30 vissen', () => {
   const n: number[] = [], min: number[] = [];
   for (let p = 1; p <= 20; p++) {
     let c = start(), t = 0; for (let k = 0; k < 80 && !has(c, 'werphengel'); k++) {
-      for (const id of ['mais', 'worm', 'werphengel']) c = buy(c, id);
-      const bait = BAITS[has(c, 'worm') ? k % 3 : has(c, 'mais') ? k % 2 : 0], g = new Pole(p * 100 + k, bait, new Pond(p), { ...BANK, boat: false }); g.deep = 0.6 + 0.2 * (k % 5); t += whip(g); if (g.result) c = settle(c, { result: g.result, lure: bait.id, boat: false, day: '' }).career;
+      for (const id of ['mais', 'worm', 'carbon', 'werphengel']) c = buy(c, id);
+      const bait = BAITS[has(c, 'worm') ? k % 3 : has(c, 'mais') ? k % 2 : 0], g = new Pole(p * 100 + k, bait, new Pond(p), { ...BANK, boat: false }, has(c, 'carbon') ? 'carbon' : 'bamboe'); g.deep = has(c, 'carbon') ? 1.2 + 0.25 * (k % 5) : 0.6 + 0.2 * (k % 5); t += whip(g); if (g.result) c = settle(c, { result: g.result, lure: bait.id, boat: false, day: '' }).career;
     } n.push(c.total); min.push(t / 60);
   }
-  n.sort((a, b) => a - b); min.sort((a, b) => a - b); console.log('vissen tot de werphengel:', n.join(' '), 'minuten:', min.map(m => m.toFixed(0)).join(' ')); assert.ok(n[10] >= 8 && n[10] <= 20, String(n[10]));
+  n.sort((a, b) => a - b); min.sort((a, b) => a - b); console.log('vissen tot de werphengel:', n.join(' '), 'minuten:', min.map(m => m.toFixed(0)).join(' ')); assert.ok(n[10] >= 12 && n[10] <= 30, String(n[10]));
 });
 test('kopen: prijs, niveau, volgorde en niet dubbel', () => {
   const boot = ITEMS.find(i => i.id === 'boot')!, anker = ITEMS.find(i => i.id === 'anker')!;

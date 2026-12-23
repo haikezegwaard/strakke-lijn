@@ -257,3 +257,62 @@ export function castingRod(): Mesh {
   for (const [y, r0, r1, R] of [[0.036, 0.0052, 0.0038, 0.009], [0.062, 0.0036, 0.0016, 0.0055]]) { b.lathe([[-0.26, 0], [-0.259, r0], [0.34, r1], [0.341, 0]], blank, 0, y, 12); for (const z of y < 0.05 ? [-0.12, 0.15] : [-0.16, 0.02, 0.18]) eye(y, z, R * (1 - 0.2 * z)); b.lathe([[-0.262, r0 + 0.001], [-0.235, r0 + 0.0008]], wrap, 0, y, 12); }
   return b.done();
 }
+
+/** Zelfde vorm, maar om de x-as gedraaid (voor spoelen dwars op de hengel). */
+function across(to: Builder, make: (b: Builder) => void, y: number, z: number) {
+  const m = new Builder(); make(m); const s = to.v.length / 11, v = m.v;
+  for (let i = 0; i < v.length; i += 11) { const r = v.slice(i, i + 11); for (const o of [0, 3]) [r[o], r[o + 1], r[o + 2]] = [r[o + 2], r[o], r[o + 1]]; r[1] += y; r[2] += z; to.v.push(...r); }
+  for (const i of m.ix) to.ix.push(s + i);
+}
+/** Ronde baitcaster boven op de hengel; spoel en slinger draaien om de x-as door y = CAST_AXIS. */
+export const CAST_AXIS = 0.043;
+export function castReel(): Mesh {
+  const b = new Builder(), wine: V3 = [0.3, 0.014, 0.018], alu: Mat = { c: [0.72, 0.72, 0.73], m: 1 }, black: V3 = [0.02, 0.02, 0.022], y = CAST_AXIS;
+  // Voet en zadel
+  b.grid(14, 14, (u, v) => { const a = v * TAU, q = 0.036 - 0.072 * u, r = Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * u)), 0.4); return [0.009 * r * Math.cos(a), 0.0135 + 0.003 * r * Math.sin(a), q]; }, () => alu, true);
+  b.grid(6, 24, (u, v) => { const a = v * TAU; return [0.0125 * Math.cos(a), 0.014 + 0.009 * u, 0.013 * Math.sin(a) * (1 + 0.25 * u)]; }, () => alu, true);
+  // Zijplaten: gewelfd, diep rood met zilveren rand
+  for (const s of [-1, 1]) across(b, m => m.lathe(s > 0 ? [[0.0195, 0.0245], [0.021, 0.0262], [0.0245, 0.0262], [0.026, 0.025], [0.0275, 0.0235], [0.031, 0.018], [0.0325, 0.009], [0.0328, 0]] : [[-0.0328, 0], [-0.0325, 0.009], [-0.031, 0.018], [-0.0275, 0.0235], [-0.026, 0.025], [-0.0245, 0.0262], [-0.021, 0.0262], [-0.0195, 0.0245]], t => ((s > 0 ? t : 1 - t) < 0.42 ? alu : { c: wine }), 0, 0, 56), y, 0);
+  // Spoel met zware gele lijn, en stijlen eromheen
+  across(b, m => { m.lathe([[-0.0195, 0.0215], [-0.0175, 0.0215], [-0.017, 0.0165]], { ...alu }, 0, 0, 44); m.lathe([[0.017, 0.0165], [0.0175, 0.0215], [0.0195, 0.0215]], { ...alu }, 0, 0, 44); m.lathe([[-0.0172, 0.0172], [0, 0.0182], [0.0172, 0.0172]], t => ({ c: Math.sin(t * 190) > 0 ? [0.5, 0.53, 0.09] : [0.34, 0.37, 0.05], m: 2 }), 0, 0, 44); }, y, 0);
+  for (const a of [0.55, 2.55, -2.1]) b.tube([[-0.021, y + 0.0238 * Math.sin(a), 0.0238 * Math.cos(a)], [0.021, y + 0.0238 * Math.sin(a), 0.0238 * Math.cos(a)]], 0.0019, alu, 10);
+  // Lijngeleider voorop
+  b.tube([[-0.02, y - 0.006, 0.0295], [0.02, y - 0.006, 0.0295]], 0.0021, alu, 10); b.ring([0, y + 0.0015, 0.0295], 0.0034, 0.0011, alu); b.ball([0, y - 0.0055, 0.0295], [0.0042, 0.0032, 0.0034], { c: black }, 8);
+  // Duimbalk, sterslip en dubbele slinger rechts
+  b.tube([[-0.017, y - 0.008, -0.0268], [0.017, y - 0.008, -0.0268]], 0.0036, { c: black, m: 2 }, 12);
+  across(b, m => m.lathe([[0.032, 0.007], [0.039, 0.0062], [0.043, 0.0058], [0.0435, 0]], { ...alu, part: 3 }, 0, 0, 20), y, 0);
+  for (let k = 0; k < 5; k++) { const a = (k * TAU) / 5; b.tube([[0.0365, y, 0], [0.0365, y + 0.0135 * Math.sin(a), 0.0135 * Math.cos(a)]], t => 0.0021 + 0.0008 * t, { ...alu, part: 3 }, 8); b.ball([0.0365, y + 0.0145 * Math.sin(a), 0.0145 * Math.cos(a)], [0.0026, 0.0033, 0.0033], { ...alu, part: 3 }, 8); }
+  b.tube([[0.0415, y - 0.036, 0], [0.0425, y, 0], [0.0415, y + 0.036, 0]], t => 0.0032 + 0.0012 * Math.sin(t * Math.PI), { ...alu, part: 3 }, 10);
+  for (const s of [-1, 1]) { b.tube([[0.0415, y + s * 0.036, 0], [0.0475, y + s * 0.036, 0]], 0.0017, { ...alu, part: 3 }, 8); b.ball([0.0545, y + s * 0.036, 0], [0.0095, 0.0068, 0.0068], { c: [0.44, 0.29, 0.16], m: 2, part: 3 }, 12); }
+  return b.done();
+}
+const cork = (t: number): Mat => ({ c: mix([0.4, 0.25, 0.13], [0.56, 0.38, 0.21], Math.abs(Math.sin(t * 90)) * 0.8), m: 2 });
+/** Korte baitcasthengel in twee delen, molen en ogen bovenop. */
+export function baitcastRod(): Mesh {
+  const b = new Builder(), r = castReel(), n = r.data.length; for (let i = 0; i < n; i++) b.v.push(r.data[i]); for (const i of r.index) b.ix.push(i);
+  const blank: Mat = { c: [0.03, 0.032, 0.038] }, wrap: Mat = { c: [0.32, 0.02, 0.025] };
+  b.lathe([[-0.272, 0], [-0.268, 0.0138], [-0.235, 0.0142], [-0.23, 0.012], [-0.06, 0.0118]], cork, 0, 0, 24); b.lathe([[-0.06, 0.0128], [0.05, 0.0126]], { c: [0.03, 0.03, 0.032] }, 0, 0, 24); b.lathe([[0.05, 0.0125], [0.1, 0.0105], [0.106, 0.007]], cork, 0, 0, 24); b.lathe([[0.105, 0.0066], [0.34, 0.0056], [0.341, 0]], blank, 0, 0, 14);
+  b.tube([[0, -0.009, -0.022], [0, -0.024, -0.028], [0, -0.033, -0.022]], t => 0.0052 - 0.002 * t, { c: [0.03, 0.03, 0.032] }, 12);
+  const eye = (y: number, z: number, R: number) => { b.ring([0, y + R + 0.006, z], R, 0.0011, { c: STEEL, m: 1 }); for (const s of [-1, 1]) b.tube([[s * R * 0.8, y + R + 0.006, z], [0, y + 0.003, z + 0.013]], 0.0008, { c: STEEL, m: 1 }, 6); b.lathe([[z + 0.006, 0.0062], [z + 0.021, 0.006]], wrap, 0, y, 12); };
+  eye(0, 0.21, 0.008); b.lathe([[-0.27, 0], [-0.269, 0.0054], [0.34, 0.0019], [0.341, 0]], blank, 0, -0.05, 12); b.lathe([[-0.271, 0.0066], [-0.24, 0.0063]], wrap, 0, -0.05, 12);
+  for (const [z, R] of [[-0.17, 0.0065], [-0.02, 0.0055], [0.12, 0.0046], [0.24, 0.004]]) eye(-0.05, z, R); return b.done();
+}
+/** Bamboestok in drie delen met messing bussen. */
+export function bambooRod(): Mesh {
+  const b = new Builder();
+  for (const [y, r0, r1, sd] of [[-0.021, 0.0125, 0.0105, 1], [0.006, 0.0098, 0.0072, 2.3], [0.027, 0.0066, 0.0034, 3.7]]) {
+    const node = (z: number) => Math.pow(Math.max(0, 1 - Math.abs((((z + 0.31) * 9 + sd) % 1) - 0.5) / 0.09), 1);
+    b.grid(120, 18, (u, v) => { const z = -0.3 + 0.62 * u, a = v * TAU, r = (r0 + (r1 - r0) * u) * (1 + 0.09 * node(z)); return [r * Math.cos(a), y + r * Math.sin(a), z]; }, (u, v, p) => { const k = node(p[2]), g = 0.85 + 0.15 * Math.sin(v * 40 + Math.sin(u * 9) * 2); return { c: mix([0.62 * g, 0.38 * g, 0.13 * g], [0.2, 0.09, 0.03], k * 0.85) }; }, true);
+    b.lathe([[-0.303, 0], [-0.302, r0 * 1.12], [-0.262, r0 * 1.1]], { c: GOLD, m: 1 }, 0, y, 22); b.lathe([[0.295, r1 * 1.12], [0.322, r1 * 1.12], [0.323, 0]], { c: GOLD, m: 1 }, 0, y, 22);
+  }
+  return b.done();
+}
+/** Telescopische carbon stok, een stukje uitgeschoven. */
+export function carbonRod(): Mesh {
+  const b = new Builder(), weave = (t: number, a: number): Mat => ({ c: Math.sin(t * 230 + a * 6) * Math.sin(t * 230 - a * 6) > 0 ? [0.018, 0.019, 0.022] : [0.04, 0.042, 0.048] });
+  b.lathe([[-0.34, 0], [-0.338, 0.0145], [-0.325, 0.0152], [-0.31, 0.0145]], { c: [0.02, 0.02, 0.02], m: 2 }, 0, 0, 26);
+  const part = (z0: number, z1: number, r0: number, r1: number) => { b.grid(70, 36, (u, v) => { const a = v * TAU, r = r0 + (r1 - r0) * u; return [r * Math.cos(a), r * Math.sin(a), z0 + (z1 - z0) * u]; }, (u, v) => weave(u, v * TAU), true); b.lathe([[z1 - 0.024, r1 + 0.0006], [z1 - 0.002, r1 + 0.0006], [z1, 0]], { c: [0.5, 0.035, 0.02] }, 0, 0, 24); b.lathe([[z1 - 0.029, r1 + 0.0007], [z1 - 0.024, r1 + 0.0007]], { c: GOLD, m: 1 }, 0, 0, 24); };
+  part(-0.31, 0.03, 0.0142, 0.0128); part(0.03, 0.14, 0.0106, 0.0102); part(0.14, 0.23, 0.0081, 0.0077); part(0.23, 0.3, 0.0057, 0.0053); b.lathe([[0.3, 0.0032], [0.36, 0.0027], [0.361, 0]], { c: [0.03, 0.03, 0.034] }, 0, 0, 14);
+  b.lathe([[-0.29, 0.0149], [-0.13, 0.0143]], t => ({ c: Math.sin(t * 150) > 0.2 ? [0.03, 0.03, 0.03] : [0.05, 0.05, 0.052], m: 2 }), 0, 0, 26);
+  return b.done();
+}

@@ -20,3 +20,7 @@ test('te vroeg slaan haakt niets, en ophalen brengt je terug bij het begin', () 
 });
 test('te diep afgesteld: dobber valt plat', () => { const g = make(5, 0, 2); g.cast(0.3, 0); for (let i = 0; i < 240 * 9 && g.phase !== 'aanbeet'; i++) g.step({ reel: false, rodUp: false, drag: 0 }); assert.ok(g.flat && g.float.lean > 0.6); });
 test('zelfde seed geeft dezelfde vis', () => { const [a, b] = [make(9, 0, 1), make(9, 0, 1)]; whip(a); whip(b); assert.deepEqual(a.result, b.result); });
+test('carbon komt verder, in dieper water, en vangt groter', () => {
+  const size = (kind: 'bamboe' | 'carbon', deep: number) => { let cm = 0, far = 0; for (let s = 1; s <= 80; s++) { const g = new Pole(s, BAITS[0], new Pond(s), { ...BANK, boat: false }, kind); g.deep = deep; whip(g); cm += g.result?.length ?? 0; far = g.far; } return [cm / 80, far]; };
+  const [a, fa] = size('bamboe', 1.1), [b, fb] = size('carbon', 1.7); assert.ok(b > a + 1, `${a} ${b}`); assert.ok(fb > fa + 2, `${fa} ${fb}`);
+});

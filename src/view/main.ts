@@ -1,8 +1,9 @@
 import { DT, Game, kg, type Cause, type Stand } from '../sim/game.ts';
 import { ALL_BAIT, BAITS, LURES, isBait, type Lure } from '../sim/lures.ts';
 import { Pole } from '../sim/pole.ts';
+import { isPole, RODS, type RodId } from '../sim/tackle.ts';
 import { NAMES } from '../sim/white.ts';
-import { ITEMS, LEVELS, blocked, buy, has, levelOf, openQuests, QUESTS, revive, settle, start as newCareer, stockOf, tackleOf, type Career, type Item, type News } from '../sim/career.ts';
+import { ITEMS, LEVELS, blocked, buy, has, levelOf, openQuests, QUESTS, revive, rodsOf, settle, start as newCareer, stockOf, tackleOf, type Career, type Item, type News } from '../sim/career.ts';
 import { BANK, Pond, depth, shore } from '../sim/pond.ts';
 import { Boat } from '../sim/boat.ts';
 import { clamp } from '../sim/rng.ts';
@@ -26,12 +27,14 @@ const KEY = 'strakke-lijn';
 const load0 = (): Career => { try { return revive(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return newCareer(); } };
 let career = load0();
 function keep(c: Career) { career = c; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* alleen deze sessie */ } startCards(); }
-/** Zonder werphengel vis je met de vaste stok. */
-const standard = (): Lure => (has(career, 'werphengel') ? LURES[0] : BAITS[0]);
+const ROD: Record<RodId, string> = { bamboe: 'Bamboe stok', carbon: 'Carbon stok', werphengel: 'Werphengel', baitcaster: 'Baitcaster' };
+/** Je begint met je beste hengel en het gratis aas dat erbij hoort. */
+let rod: RodId = rodsOf(career).at(-1)!;
+const standard = (): Lure => (isPole(rod) ? BAITS[0] : LURES[0]), fits = (l: Lure) => isBait(l.id) === isPole(rod);
 let view: View | null = null, bait = standard();
 /** Foto's van de echte 3D-modellen, gemaakt tijdens het laden. */
 const SHOTS: [Product, number, number][] = [['spinner', 220, 160], ['lepel', 220, 160], ['plug', 220, 160], ['shad', 220, 160], ['staal', 220, 160], ['lijn', 220, 160], ['molen', 280, 200], ['boot', 320, 220], ['anker', 220, 160], ['diepte', 220, 160], ['riem', 260, 120], ['snoek', 640, 180],
-  ['maden', 220, 160], ['mais', 220, 160], ['worm', 220, 160], ['blik', 220, 160], ['bakje', 220, 160], ['werphengel', 320, 160], ['blankvoorn', 400, 160], ['rietvoorn', 400, 170], ['baars', 400, 170], ['brasem', 400, 210]];
+  ['maden', 220, 160], ['mais', 220, 160], ['worm', 220, 160], ['blik', 220, 160], ['bakje', 220, 160], ['werphengel', 320, 160], ['baitcaster', 320, 160], ['carbon', 320, 160], ['bamboe', 320, 160], ['blankvoorn', 400, 160], ['rietvoorn', 400, 170], ['baars', 400, 170], ['brasem', 400, 210]];
 /** Wat er op de plank ligt: het aas in zijn verpakking. */
 const goods = (id: string): Product => (id === 'mais' ? 'blik' : id === 'worm' ? 'bakje' : (id as Product));
 const photos: Partial<Record<Product, string>> = {};
@@ -40,7 +43,7 @@ const priceOf = (id: string) => ITEMS.find(i => i.id === id || i.lure === id)?.p
 const pond = new Pond(seed()), boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35), stand: Stand = { x: BANK.x, z: BANK.z, boat: false };
 /** Afstelling van de vaste stok: meters tussen dobber en haak. */
 let deep = 0.8, slipN = 11;
-function rig(): Game { if (!isBait(bait.id)) return new Game(seed(), bait, pond, stand, tackleOf(career)); const p = new Pole(seed(), bait, pond, stand); p.deep = deep; return p; }
+function rig(): Game { if (rod === 'werphengel' || rod === 'baitcaster') return new Game(seed(), bait, pond, stand, tackleOf(career, rod)); const p = new Pole(seed(), bait, pond, stand, rod); deep = Math.min(deep, rod === 'carbon' ? 2.6 : 2); p.deep = deep; return p; }
 let game = rig();
 const stok = () => (game instanceof Pole ? game : null);
 /** `look` is de gekozen richting; `sail` = aan de riemen in plaats van de hengel. */
@@ -55,7 +58,7 @@ const overWater = () => shore(stand.x + Math.sin(look) * 6, stand.z + Math.cos(l
 
 function seat() { if (stand.boat) { stand.x = boat.x - Math.sin(boat.yaw) * 0.35; stand.z = boat.z - Math.cos(boat.yaw) * 0.35; } else { stand.x = BANK.x; stand.z = BANK.z; } }
 function release() { for (const k of Object.keys(held) as Hold[]) held[k] = false; charging = false; document.querySelectorAll('button.on').forEach(b => b.classList.remove('on')); }
-function fresh() { view?.fit(has(career, 'molen'), has(career, 'lijn')); if (!stockOf(career, bait.id)) bait = standard(); game = rig(); showLures(); showDrag(); wasPhase = game.phase; charge = 0; view?.reset(); release(); }
+function fresh() { view?.fit(has(career, 'molen'), has(career, 'lijn')); if (!rodsOf(career).includes(rod)) rod = rodsOf(career).at(-1)!; if (!stockOf(career, bait.id) || !fits(bait)) bait = standard(); game = rig(); showLures(); showDrag(); wasPhase = game.phase; charge = 0; view?.reset(); release(); }
 /** Kies kant of boot. De boot ligt vlak bij de visplek afgemeerd en blijft liggen waar je hem achterlaat. */
 function go(toBoat: boolean) {
   tray = false;
@@ -108,14 +111,16 @@ cv.addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel'] as const) cv.addEventListener(n, e => { if (finger?.id !== e.pointerId) return; gaze.release(e.timeStamp - finger.t > 70); finger = null; });
 
+const change = () => { aimed = true; click(); const y = view?.yaw ?? look; fresh(); if (view) view.yaw = y; };
+for (const r of RODS) { const b = document.createElement('button'); b.id = `hengel-${r}`; b.setAttribute('aria-label', ROD[r]); b.append(photo(r)); b.addEventListener('click', () => { rod = r; change(); }); $('rods').append(b); }
 for (const l of ALL_BAIT) {
   const b = document.createElement('button'); b.id = `aas-${l.id}`; b.append(photo(l.id), document.createElement('em'));
-  b.addEventListener('click', () => { if (!stockOf(career, l.id)) { shop('winkel', l.id); return; } bait = l; aimed = true; tray = false; click(); const y = view?.yaw ?? look; fresh(); if (view) view.yaw = y; }); $(isBait(l.id) ? 'baits' : 'casts').append(b);
+  b.addEventListener('click', () => { if (!stockOf(career, l.id)) { shop('winkel', l.id); return; } bait = l; tray = false; change(); }); $(isBait(l.id) ? 'baits' : 'casts').append(b);
 }
 $('bait').addEventListener('click', () => { tray = !tray; click(); });
 function showLures() {
   const art = photos[bait.id]; if (art) $<HTMLImageElement>('baitart').src = art; $('bait').setAttribute('aria-label', `Aas: ${bait.name}. Tik om te wisselen`);
-  show('casts', has(career, 'werphengel'));
+  const mine = rodsOf(career); show('rods', mine.length > 1); for (const r of RODS) { show(`hengel-${r}`, mine.includes(r)); $(`hengel-${r}`).setAttribute('aria-pressed', String(r === rod)); } show('baits', isPole(rod)); show('casts', !isPole(rod));
   for (const l of ALL_BAIT) {
     const n = stockOf(career, l.id), b = $(`aas-${l.id}`), e = b.querySelector('em')!; b.setAttribute('aria-pressed', String(l === bait)); b.classList.toggle('none', !n);
     b.setAttribute('aria-label', n ? `${l.name}, ${n === Infinity ? 'altijd gratis' : `${n} in je koffer`}` : `${l.name}, te koop voor ${priceOf(l.id)} euro`);
@@ -125,7 +130,7 @@ function showLures() {
 /** De knop regelt de slip van de molen, of bij de stok hoe diep het aas hangt. */
 function setKnob() { if (game.pole) { deep = drag.valueAsNumber / 100; const p = stok(); if (p) p.deep = deep; } else slipN = drag.valueAsNumber; showDrag(); }
 function showDrag() {
-  const p = game.pole, lo = p ? 30 : 3, hi = p ? 200 : 55; if (Number(drag.max) !== hi) { drag.min = String(lo); drag.max = String(hi); drag.step = p ? '5' : '1'; } drag.valueAsNumber = p ? Math.round(deep * 100) : slipN;
+  const p = game.pole, lo = p ? 30 : 3, hi = p ? (rod === 'carbon' ? 260 : 200) : 55; if (Number(drag.max) !== hi) { drag.min = String(lo); drag.max = String(hi); drag.step = p ? '5' : '1'; } drag.valueAsNumber = p ? Math.round(deep * 100) : slipN;
   const v = drag.valueAsNumber, t = p ? `${(v / 100).toFixed(2).replace(/0$/, '').replace('.', ',')} m` : kg(v); text('dragv', t); $('knobface').style.transform = `rotate(${((v - lo) / (hi - lo)) * 270 - 135}deg)`; drag.setAttribute('aria-valuetext', p ? t : `${t} kilo`); drag.setAttribute('aria-label', p ? 'Diepte van je aas' : 'Slip'); text('knobcap', p ? 'Diepte' : 'Slip'); if (p) return;
   $('mark').setAttribute('transform', `rotate(${clamp(v / game.tackle.breakN, 0, 1) * 360} 48 48)`);
 }
@@ -160,7 +165,7 @@ let earlySeen = 0, earlyAt = 0;
 function say(): string {
   const g = game;
   if (sail) return boat.anchor ? 'Het anker ligt uit: haal het eerst op' : boat.speed < 0.15 && !held.ahead ? aimed ? 'Roei naar een stek en laat je het laatste stuk drijven' : 'Sleep om rond te kijken' : '';
-  if (g.phase === 'klaar') return view?.throwing ? '' : charging ? (career.total < 3 ? game.pole ? 'Langer vasthouden is verder' : 'Loslaten om te werpen' : '') : !overWater() ? 'Draai naar het water' : tray ? bait.name : aimed || career.total > 2 ? '' : 'Sleep om te richten';
+  if (g.phase === 'klaar') return view?.throwing ? '' : charging ? (career.total < 3 ? game.pole ? 'Langer vasthouden is verder' : 'Loslaten om te werpen' : '') : !overWater() ? 'Draai naar het water' : tray ? `${ROD[rod]}, ${bait.name.toLowerCase()}` : aimed || career.total > 2 ? '' : 'Sleep om te richten';
   if (g instanceof Pole) {
     const learn = career.total < 3, f = g.float;
     if (g.phase === 'binnenvissen') {
@@ -173,7 +178,9 @@ function say(): string {
     if (g.phase === 'dril') return g.tension > 8 ? 'Te veel druk: laat even zakken' : learn ? 'Houd vast om hem binnen te halen' : '';
     if (g.phase === 'vlucht' || g.phase === 'einde') return '';
   }
+  if (g.phase === 'vlucht') return g.tackle.thumb && !held.reel && g.lure.vy > -1 ? 'Duim op de spoel' : '';
   if (g.phase === 'binnenvissen') {
+    if (g.tangle) return 'Pruik in je lijn: even ontwarren';
     if (g.mood === 'merkt') return 'Er beweegt iets onder water';
     if (g.mood === 'volgt') return `Hij volgt je ${bait.name.toLowerCase()}`;
     if (g.mood === 'weigert') return 'Hij vertrouwt het niet';
@@ -194,7 +201,7 @@ function say(): string {
 function ended() {
   const r = game.result; if (!r) return; const won = r.cause === 'geland', cm = Math.round(r.length), white = r.species !== 'snoek', rule = white ? 60 : RULE;
   text('head', won && white ? NAMES[r.species] : HEAD[r.cause]); if (won) ruler(document.querySelector('.ruler')!, rule); text('tip', won ? '' : r.tip); show('tip', !won); show('mat', won); show('size', won);
-  const { career: next, news } = settle(career, { result: r, lure: bait.id, boat: stand.boat, day: today() }); keep(next); showLures();
+  const { career: next, news } = settle(career, { result: r, rod, lure: bait.id, boat: stand.boat, day: today() }); keep(next); showLures();
   if (won) { const p = $('catch'), w = `${(cm / rule) * 100}%`; p.style.width = '0'; setTimeout(() => { p.style.width = w; }, 60); $('size').replaceChildren(`${cm} cm`, el('small', weight(r.mass))); }
   const line = (n: News) => el('li', '', n.kind, el('span', n.kind === 'level' ? `${n.text}, er is meer te koop` : n.text), ...('amount' in n ? [sum(n.amount, '+')] : []));
   $('log').replaceChildren(...news.map(line)); $('log').hidden = !news.length; if (won) setTimeout(coin, 380);
@@ -239,13 +246,15 @@ function counter() {
   }
   text('iname', item.name); text('itext', item.text); $('iart').innerHTML = drawing(goods(item.id), id => photos[id] ?? '');
   const b = $<HTMLButtonElement>('buy'), own = !item.lure && has(career, item.id), low = levelOf(career) < item.level, needs = item.needs && !has(career, item.needs); b.disabled = own || low || !!needs || career.money < item.price; b.className = 'pill';
-  if (own) b.replaceChildren(icon('check'), el('span', 'Van jou')); else if (low) b.replaceChildren(icon('lock'), el('span', LEVELS[item.level].name)); else if (needs) b.replaceChildren(icon('lock'), el('span', item.needs === 'werphengel' ? 'Voor de werphengel' : `Eerst de ${ITEMS.find(i => i.id === item.needs)!.name.toLowerCase()}`));
+  if (own) b.replaceChildren(icon('check'), el('span', 'Van jou')); else if (low) b.replaceChildren(icon('lock'), el('span', LEVELS[item.level].name)); else if (needs) b.replaceChildren(icon('lock'), el('span', item.needs === 'werphengel' && item.id !== 'baitcaster' ? 'Voor de werphengel' : `Eerst de ${ITEMS.find(i => i.id === item.needs)!.name.toLowerCase()}`));
   else if (career.money < item.price) { const bar = el('i'); bar.style.width = `${(career.money / item.price) * 100}%`; const t = sum(item.price); t.prepend(`${career.money} van `); b.replaceChildren(bar, t); }
   else b.replaceChildren(el('span', 'Kopen'), sum(item.price));
   b.setAttribute('aria-label', own ? `${item.name} is van jou` : `${item.name}: ${blocked(career, item) ?? `kopen voor ${item.price} euro`}`);
 }
 $('buy').addEventListener('click', () => {
-  if (blocked(career, item)) return; keep(buy(career, item.id)); coin(); if (view) view.pop = 1; { const l = ALL_BAIT.find(l => l.id === (item.id === 'werphengel' ? 'spinner' : item.id)); if (l && game.phase === 'klaar') bait = l; }
+  if (blocked(career, item)) return; keep(buy(career, item.id)); coin(); if (view) view.pop = 1; { // Wat je koopt heb je meteen in handen
+    const r = RODS.find(r => r === item.id), l = ALL_BAIT.find(l => l.id === item.id); if (game.phase === 'klaar') { if (r) rod = r; if (l) { bait = l; if (!fits(l)) rod = rodsOf(career).filter(q => isPole(q) === isBait(l.id)).at(-1)!; } }
+  }
   try { navigator.vibrate?.(30); } catch { /* niet beschikbaar */ } showLures(); showShop();
 });
 { // Draai het product met je vinger
@@ -261,7 +270,7 @@ function quests() {
 }
 function book() {
   const date = (d: string) => { const [y, m, k] = d.split('-').map(Number); return y ? new Date(y, m - 1, k).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : ''; };
-  const wipe = el('button', sure ? 'Ja, wis alles' : 'Opnieuw beginnen'); wipe.id = 'wipe'; wipe.addEventListener('click', () => { if (!sure) { sure = true; book(); return; } keep(newCareer()); sure = false; bait = standard(); if (stand.boat) go(false); shop('winkel', 'mais'); });
+  const wipe = el('button', sure ? 'Ja, wis alles' : 'Opnieuw beginnen'); wipe.id = 'wipe'; wipe.addEventListener('click', () => { if (!sure) { sure = true; book(); return; } keep(newCareer()); sure = false; rod = 'bamboe'; bait = standard(); if (stand.boat) go(false); shop('winkel', 'mais'); });
   $('page').replaceChildren(...(career.catches.length ? career.catches.map(c => {
     const p = photo(c.fish), n = el('b', c.fish === 'snoek' ? `${c.cm} cm` : `${NAMES[c.fish]} ${c.cm} cm`); p.className = c.fish === 'snoek' ? 'pike' : 'pike white'; p.style.width = `${(c.cm / RULE) * 100}%`; if (c.cm === career.top[c.fish]) n.append(icon('star'));
     return el('div', '', 'fish', ruler(document.createElementNS('http://www.w3.org/2000/svg', 'svg')), p, n, el('span', `${weight(c.kg)}, ${date(c.day)}`));
@@ -311,14 +320,14 @@ function frame(ms: number) {
 
   // Grote knop: dobber om te werpen, molen om in te halen; de ring toont worpkracht of spanning
   const strain = clamp(ready ? charge * (busy ? 1 : 0) : game.phase === 'einde' ? 0 : game.tension / game.strength, 0, 1), rb = $('reel'), ring = $('ring');
-  if (rb.dataset.is !== `${ready}${game.pole}`) { rb.dataset.is = `${ready}${game.pole}`; rb.classList.toggle('cast', ready || game.pole); rb.classList.toggle('wind', !ready && !game.pole); rb.setAttribute('aria-label', ready ? 'Werpen' : game.pole ? 'Hengel op' : 'Inhalen'); }
+  if (rb.dataset.is !== `${ready}${game.pole}`) { rb.dataset.is = `${ready}${game.pole}`; rb.classList.toggle('cast', ready || game.pole); rb.classList.toggle('wind', !ready && !game.pole); rb.setAttribute('aria-label', ready ? 'Werpen' : game.pole ? 'Hengel op' : game.tackle.thumb && game.phase === 'vlucht' ? 'Duim op de spoel' : 'Inhalen'); }
   text('reelcap', busy ? '' : ready ? 'Werpen' : game.pole ? 'Hengel op' : 'Inhalen'); ring.setAttribute('stroke-dasharray', `${(strain * 100).toFixed(1)} 100`); ring.style.opacity = strain > 0.01 ? '1' : '0'; ring.style.stroke = ready || strain < 0.5 ? '#f6efdf' : strain < 0.75 ? '#e0bd7c' : '#f0906a';
   $('mark').style.display = ready || game.pole ? 'none' : ''; crank += game.winding * dt * 480; $('crank').style.transform = `rotate(${crank % 360}deg)`;
   text('dist', ready || game.pole || game.phase === 'einde' ? '' : `${Math.round(game.reach(game.phase === 'dril' || game.phase === 'aanbeet' ? game.pos : game.lure))} m`);
   text('state', game.phase === 'dril' && !game.pole ? `${kg(game.tension)} kg` : stand.boat && ready && playing && has(career, 'diepte') ? `${depth(boat.x, boat.z).toFixed(1).replace('.', ',')} m diep` : '');
   text('say', playing ? say() : '');
 }
-function boot(d: { career?: unknown }) { if (d?.career) keep(revive(d.career)); hot?.snapshot?.(() => ({ career })); }
+function boot(d: { career?: unknown }) { if (d?.career) { keep(revive(d.career)); rod = rodsOf(career).at(-1)!; fresh(); } hot?.snapshot?.(() => ({ career })); }
 if (hot?.ready) hot.ready(boot); else boot({});
 showDrag(); showLures();
 let shot = 0;

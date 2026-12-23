@@ -2,7 +2,7 @@
 import type { Result } from './game.ts';
 import { ALL_BAIT, isBait, type Lure } from './lures.ts';
 import { NAMES, WHITES, type SpeciesId } from './white.ts';
-import { SPINNING, type Tackle } from './tackle.ts';
+import { BAITCASTER, RODS, SPINNING, type RodId, type Tackle } from './tackle.ts';
 import { clamp } from './rng.ts';
 
 export type LureId = Lure['id'];
@@ -27,13 +27,15 @@ export interface Item { id: string; name: string; text: string; price: number; l
 export const ITEMS: Item[] = [
   { id: 'mais', name: 'Blik mais', text: 'Zoete korrels voor grotere voorn en brasem.', price: 4, level: 0 },
   { id: 'worm', name: 'Bakje wormen', text: 'Baars kan er niet afblijven, brasem ook niet.', price: 7, level: 0 },
-  { id: 'werphengel', name: 'Werphengel', text: 'Met molen en spinner: tot 30 meter ver, op snoek.', price: 60, level: 0 },
+  { id: 'carbon', name: 'Carbon stok', text: 'Twee meter langer: dieper water en grotere vis.', price: 30, level: 0 },
+  { id: 'werphengel', name: 'Werphengel', text: 'Met molen en spinner: tot 30 meter ver, op snoek.', price: 60, level: 0, needs: 'carbon' },
   { id: 'lepel', lure: 'lepel', name: 'Lepel', text: 'Werpt het verst en schommelt als hij zakt.', price: 15, level: 0, needs: 'werphengel' },
   { id: 'shad', lure: 'shad', name: 'Shad', text: 'Voor langs de bodem, vooral voor grotere snoek.', price: 18, level: 0, needs: 'werphengel' },
   { id: 'plug', lure: 'plug', name: 'Plug', text: 'Duikt bij het inhalen en blijft boven de planten.', price: 25, level: 0, needs: 'werphengel' },
   { id: 'staal', name: 'Stalen onderlijn', text: 'Een grote snoek kan hem niet doorbijten.', price: 40, level: 1, needs: 'werphengel' },
   { id: 'lijn', name: 'Sterkere lijn', text: 'Breekt bij 8,7 in plaats van 6,1 kg.', price: 45, level: 1, needs: 'werphengel' },
   { id: 'molen', name: 'Soepele molen', text: 'Slip zonder schokken, en hij haalt sneller binnen.', price: 85, level: 1, needs: 'werphengel' },
+  { id: 'baitcaster', name: 'Baitcaster', text: 'Rem met je duim en leg je aas precies neer.', price: 160, level: 2, needs: 'werphengel' },
   { id: 'boot', name: 'Roeiboot', text: 'Roei zelf naar de beste stekken op de plas.', price: 400, level: 2 },
   { id: 'anker', name: 'Anker', text: 'Blijf op je stek liggen, ook met wind.', price: 50, level: 2, needs: 'boot' },
   { id: 'diepte', name: 'Dieptemeter', text: 'Toont de diepte onder de boot.', price: 90, level: 2, needs: 'boot' },
@@ -55,7 +57,9 @@ export function buy(c: Career, id: string): Career {
 }
 /** Vergoeding voor witvis: een kleine voorn brengt twee euro op, een grote brasem ruim tien. */
 export const rewardWhite = (cm: number) => Math.round(1 + 3.2 * Math.pow(cm / 25, 1.9));
-export const tackleOf = (c: Career): Tackle => ({
+/** Hengels die je hebt, van eerste tot beste. */
+export const rodsOf = (c: Career): RodId[] => RODS.filter(r => r === 'bamboe' || has(c, r));
+export const tackleOf = (c: Career, rod: RodId = 'werphengel'): Tackle => rod === 'baitcaster' ? { ...BAITCASTER, steel: has(c, 'staal') } : ({
   ...SPINNING, steel: has(c, 'staal'), breakN: has(c, 'lijn') ? 85 : SPINNING.breakN,
   ...(has(c, 'molen') ? { stick: 1.03, reelSpeed: 2.3, reelStallN: 44 } : {}),
 });
@@ -63,8 +67,8 @@ export const tackleOf = (c: Career): Tackle => ({
 /** Vergoeding van de visclub voor meten, fotograferen en terugzetten. */
 export const reward = (cm: number) => Math.round(10 + 90 * Math.pow(clamp((cm - 45) / 55, 0, 1.3), 2.1));
 
-interface Outcome { result: Result; lure: LureId; boat: boolean; day: string }
-export interface Quest { id: string; text: string; art: SpeciesId | 'mais' | 'lepel' | 'plug' | 'shad' | 'molen' | 'boot'; pay: number; needs?: string; pole?: boolean; met: (o: Outcome, c: Career) => boolean }
+interface Outcome { result: Result; rod?: RodId; lure: LureId; boat: boolean; day: string }
+export interface Quest { id: string; text: string; art: SpeciesId | 'mais' | 'baitcaster' | 'lepel' | 'plug' | 'shad' | 'molen' | 'boot'; pay: number; needs?: string; pole?: boolean; met: (o: Outcome, c: Career) => boolean }
 const kinds = (c: Career) => WHITES.filter(w => c.top[w.id]).length;
 export const QUESTS: Quest[] = [
   { id: 'witvis', art: 'blankvoorn', text: 'Vang je eerste witvis', pay: 5, pole: true, met: () => true },
@@ -81,6 +85,7 @@ export const QUESTS: Quest[] = [
   { id: 'shad', art: 'shad', text: 'Vang een snoek op de shad', pay: 25, met: o => o.lure === 'shad' },
   { id: 'sprong', art: 'snoek', text: 'Land een snoek die is gesprongen', pay: 30, met: o => o.result.jumps > 0 },
   { id: 'boot', art: 'boot', text: 'Vang een snoek vanuit de boot', pay: 40, needs: 'boot', met: o => o.boat },
+  { id: 'duim', art: 'baitcaster', text: 'Vang een snoek met de baitcaster', pay: 40, needs: 'baitcaster', met: o => o.rod === 'baitcaster' },
   { id: 'meter', art: 'snoek', text: 'Vang een snoek van een meter', pay: 100, met: o => o.result.length >= 100 },
 ];
 /** Drie open opdrachten tegelijk; met werphengel twee voor snoek en één voor de stok. */

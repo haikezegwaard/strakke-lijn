@@ -9,7 +9,11 @@ import { WHITES, appetite, spawnWhite, whiteOf, type BaitId, type White } from '
 
 /** Vaste stok van 5,3 meter met nylon; de haaklijn is de zwakste schakel. */
 export const STOK: Tackle = { breakN: 13, stretch: 0.2, rodSoft: 9, rodStiff: 70, rodLength: 5, lureSpeed: 0, reelSpeed: 0, reelStallN: 1, stick: 1, steel: false };
-export const POLE = 5.3, LINE = 4.8;
+/** Lengte van stok en lijn. Carbon is langer en taaier: je komt bij dieper water. */
+export const POLES = {
+  bamboe: { len: 5.3, line: 4.8, tackle: STOK },
+  carbon: { len: 7.2, line: 6.6, tackle: { ...STOK, breakN: 19, rodSoft: 11, rodStiff: 95, rodLength: 6.8 } },
+};
 /** Hoek van de stok: laag boven het water tot bijna rechtop. */
 export const poleAngle = (rod: number) => 0.2 + 1.1 * rod;
 type Stage = 'geen' | 'komt' | 'proeft';
@@ -27,11 +31,12 @@ export class Pole extends Game {
   private dipV = 0; private from = { x: 0, z: 0 }; private to = { x: 0, z: 0 };
   private stage: Stage = 'geen'; private left = 0; private nibbles = 0; private pulse = 0; private kind: White = WHITES[0]; private was = false; private up = 0; private quiet = 0; private away = { x: 0, z: 0 };
 
-  constructor(seed: number, bait: Lure, pond: Pond, stand: Stand, tackle: Tackle = STOK) { super(seed, bait, pond, stand, tackle); this.rod = 0; }
+  readonly len: number; readonly line: number;
+  constructor(seed: number, bait: Lure, pond: Pond, stand: Stand, kind: keyof typeof POLES = 'bamboe') { const p = POLES[kind]; super(seed, bait, pond, stand, p.tackle); this.len = p.len; this.line = p.line; this.rod = 0; }
 
-  override tip() { const a = poleAngle(this.rod), f = 0.25 + POLE * Math.cos(a); return { x: this.stand.x + Math.sin(this.aim) * f, y: -(1.35 + POLE * Math.sin(a)), z: this.stand.z + Math.cos(this.aim) * f }; }
+  override tip() { const a = poleAngle(this.rod), f = 0.25 + this.len * Math.cos(a); return { x: this.stand.x + Math.sin(this.aim) * f, y: -(1.35 + this.len * Math.sin(a)), z: this.stand.z + Math.cos(this.aim) * f }; }
   /** Verste plek waar dobber en haak bij deze afstelling kunnen komen. */
-  get far() { const l = Math.max(LINE - this.deep, 2.5); return 0.25 + POLE * Math.cos(poleAngle(0)) + Math.sqrt(l * l - 5.76) - 0.15; }
+  get far() { const a = poleAngle(0), h = 1.35 + this.len * Math.sin(a), l = Math.max(this.line - this.deep, h + 0.15); return 0.1 + this.len * Math.cos(a) + Math.sqrt(l * l - h * h); }
   /** Zo diep hangt het aas ten opzichte van de bodem: 1 = op de bodem. */
   get level() { return clamp(this.deep / Math.max(depth(this.float.x, this.float.z), 0.2), 0, 1); }
   /** Te diep afgesteld: het lood ligt op de bodem en de dobber valt om. */
@@ -39,7 +44,7 @@ export class Pole extends Game {
 
   override cast(power: number, aim = this.aim) {
     if (this.phase !== 'klaar') return;
-    this.aim = aim; let d = 4.3 + (this.far - 4.3) * clamp(power, 0, 1); const s = Math.sin(aim), c = Math.cos(aim);
+    this.aim = aim; const near = this.len - 1; let d = near + (this.far - near) * clamp(power, 0, 1); const s = Math.sin(aim), c = Math.cos(aim);
     while (d > 2.6 && shore(this.stand.x + s * d, this.stand.z + c * d) < 0.8) d -= 0.2;
     this.from = { x: this.stand.x + s * 2, z: this.stand.z + c * 2 }; this.to = { x: this.stand.x + s * d, z: this.stand.z + c * d };
     this.bare = false; this.stage = 'geen'; this.mood = 'rust'; this.quiet = this.rng.range(1.5, 4); this.swings++; this.tension = 0; this.rod = 0; this.up = 0; this.was = false;
@@ -61,7 +66,7 @@ export class Pole extends Game {
     const t = clamp(this.phaseTime / 0.95, 0, 1), k = t * (2 - t), l = this.lure;
     l.x = this.from.x + (this.to.x - this.from.x) * k; l.z = this.from.z + (this.to.z - this.from.z) * k; l.y = -(1.3 * (1 - t) + 0.75 * Math.sin(Math.PI * t) * (1 - 0.4 * t));
     void dt; if (t < 1) return;
-    l.y = 0.02; this.float = { x: this.to.x, z: this.to.z, dip: 0.02, lean: 1 }; this.dipV = 0; this.lineOut = LINE; this.setPhase('binnenvissen');
+    l.y = 0.02; this.float = { x: this.to.x, z: this.to.z, dip: 0.02, lean: 1 }; this.dipV = 0; this.lineOut = this.line; this.setPhase('binnenvissen');
   }
 
   /** Dobber in de gaten houden: aas zakt, vis komt kijken, tikt en neemt. */
@@ -131,7 +136,7 @@ export class Pole extends Game {
     }
     const ph = this.time * 6.283, run = this.move === 'vlucht' ? 1 : this.move === 'kopschudden' ? 0.4 + 0.5 * Math.sin(ph * 4) : 0.12, air = p.y < 0;
     let fx = power * run * this.dirX, fz = power * run * this.dirZ, fy = power * (this.move === 'vlucht' ? 0.3 : 0.1);
-    const tip = this.tip(), d = Math.max(Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z), 0.1), T = tensionFor(this.tackle, this.rod, d - LINE, LINE), pull = T / d;
+    const tip = this.tip(), d = Math.max(Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z), 0.1), T = tensionFor(this.tackle, this.rod, d - this.line, this.line), pull = T / d;
     if (air) { fx = 0; fz = 0; fy = f.mass * 9.81 + 0.4 * power * Math.sin(ph * 5); }
     fx += (tip.x - p.x) * pull; fy += (tip.y - p.y) * pull; fz += (tip.z - p.z) * pull;
     const k = air ? 1.6 * m : 0.55 * burst + 2.2 * m; p.vx += ((fx - k * p.vx) / m) * dt; p.vy += ((fy - k * p.vy) / m) * dt; p.vz += ((fz - k * p.vz) / m) * dt;
@@ -142,7 +147,7 @@ export class Pole extends Game {
     const tire = 0.055 * clamp(0.3 / Math.sqrt(f.mass), 0.35, 3); this.energy = clamp(this.energy - tire * (0.3 + 1.2 * run) * (0.3 + clamp(T / (burst + 0.5), 0, 1.2)) * dt * 1.4, 0, 1);
     this.tension = T; if (T > this.peakN) this.peakN = T;
     this.loose = T < 0.06 ? this.loose + dt : Math.max(0, this.loose - 3 * dt); if (this.loose > 0.8) this.hold -= 0.3 * dt;
-    if (air) this.hold -= clamp(f.mass - 0.12, 0, 2) * 1.1 * dt; if (T > 6.5) this.hold -= (T - 6.5) * 0.035 * dt;
+    if (air) this.hold -= clamp(f.mass - 0.12, 0, 2) * 1.1 * dt; { const soft = this.tackle.breakN / 2; if (T > soft) this.hold -= (T - soft) * 0.035 * dt; }
     if (T > this.tackle.breakN) return this.end('lijnbreuk');
     if (this.hold <= 0) return this.end(this.loose > 0.8 ? 'slap' : 'uitgescheurd');
     // Kleine vis zwaai je in je hand; een grote moet moe zijn voor het schepnet

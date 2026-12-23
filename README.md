@@ -2,7 +2,7 @@
 
 Realistische visgame in de browser. Je leest het water, kiest je aanpak en drilt de vis met hengel, molen en slip.
 
-**Status: prototype.** Je begint met een vaste stok van bamboe en een dobber, op blankvoorn, rietvoorn, baars en brasem. Met de opbrengst koop je een werphengel, en daarmee vis je op snoek met vier soorten kunstaas. Later volgen betere spullen en een roeiboot. Het beeld vanaf de oever is geschreven in WebGL2, zonder bibliotheken: water, lucht, bomen (`trees.ts`, met takken en blad per soort), riet, hengel en snoek worden volledig in code gemaakt.
+**Status: prototype.** Je begint met een vaste stok van bamboe en een dobber, op blankvoorn, rietvoorn, baars en brasem. Met de opbrengst koop je een langere carbon stok en daarna een werphengel, en daarmee vis je op snoek met vier soorten kunstaas. Topstuk is de baitcaster, waarbij je de spoel met je duim remt. Later volgen betere spullen en een roeiboot. Het beeld vanaf de oever is geschreven in WebGL2, zonder bibliotheken: water, lucht, bomen (`trees.ts`, met takken en blad per soort), riet, hengel en snoek worden volledig in code gemaakt.
 
 ## Draaien
 
