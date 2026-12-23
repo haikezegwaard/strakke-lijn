@@ -1,6 +1,8 @@
 /** De plas in bovenaanzicht: x naar het oosten, z naar het noorden, in meters. */
 import { Rng, clamp } from './rng.ts';
 import { spawnPike, type Pike } from './pike.ts';
+import { Swim } from './swim.ts';
+import type { SkyId } from './sky.ts';
 import { PLACES, type Place, type PlaceId } from './places.ts';
 
 /** De gekozen stek. Alles hieronder verandert mee met `setPlace`. */
@@ -39,6 +41,9 @@ setPlace('plas');
 
 export interface Resident { pike: Pike; x: number; z: number; spooked: number }
 export class Pond {
+  /** Trekkende scholen; zonder `swim` gedraagt de plas zich overal gelijk (voor tests van losse onderdelen). */
+  swim: Swim | null = null;
+  live(sky?: SkyId) { this.swim = new Swim(Math.floor(this.rng.next() * 2 ** 31), { shore, bank: { ...BANK }, fish: place.fish, weeds: WEEDS }, sky); return this; }
   /** Vangnet: groeit zolang er geen mooie vis is gevangen (0..1,5). */
   luck = 0;
   readonly rng: Rng;

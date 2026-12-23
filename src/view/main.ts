@@ -51,13 +51,14 @@ const photos: Partial<Record<Product, string>> = {};
 function photo(id: Product): HTMLImageElement { const i = document.createElement('img'); i.alt = ''; i.dataset.ph = id; if (photos[id]) i.src = photos[id]!; return i; }
 const priceOf = (id: string) => ITEMS.find(i => i.id === id)?.price ?? 0;
 // Sfeer: het weer wisselt vanzelf, of blijft staan op wat je kiest; elke keer een andere stek
-interface Mood { last?: SceneId; pick?: SceneId | null; quiet?: boolean; place?: PlaceId }
+interface Mood { signs?: boolean; last?: SceneId; pick?: SceneId | null; quiet?: boolean; place?: PlaceId }
 const MOOD = 'strakke-sfeer', isScene = (x: unknown): x is SceneId => SCENES.some(s => s.id === x);
-let mood: Mood = {}; try { const m = JSON.parse(localStorage.getItem(MOOD) ?? '{}') as Mood; mood = { last: isScene(m.last) ? m.last : undefined, pick: isScene(m.pick) ? m.pick : null, quiet: !!m.quiet, place: PLACES.some(p => p.id === m.place) ? m.place : undefined }; } catch { /* standaard */ }
+let mood: Mood = {}; try { const m = JSON.parse(localStorage.getItem(MOOD) ?? '{}') as Mood; mood = { signs: !!m.signs, last: isScene(m.last) ? m.last : undefined, pick: isScene(m.pick) ? m.pick : null, quiet: !!m.quiet, place: PLACES.some(p => p.id === m.place) ? m.place : undefined }; } catch { /* standaard */ }
 { const open = openPlaces(career); setPlace(mood.place ? open[(open.indexOf(mood.place) + 1) % open.length] : 'plas'); }
 /** Welke stek je op het hoofdscherm bekijkt, en of het landschap nu wordt opgebouwd. */
 let seen = PLACES.findIndex(p => p.id === place.id), moving = false;
-let pond = new Pond(seed()), boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35); const stand: Stand = { x: BANK.x, z: BANK.z, boat: false };
+const water = () => new Pond(seed()).live(view?.scene.id ?? mood.pick ?? undefined);
+let pond = water(), boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35); const stand: Stand = { x: BANK.x, z: BANK.z, boat: false };
 /** Afstelling van de vaste stok: meters tussen dobber en haak. */
 let deep = 0.8, slipN = 11;
 /** Lokvoer op je stek: seconden dat het nog werkt. */
@@ -87,7 +88,7 @@ function dissolve() {
 function travel(id: PlaceId) {
   feed = 0;
   if (id === place.id || moving || !view) return; veil.width = cv.width; veil.height = cv.height; veil.getContext('2d')?.drawImage(cv, 0, 0); veil.style.transition = 'none'; veil.style.opacity = '1';
-  setPlace(id); mood.place = id; saveMood(); pond = new Pond(seed()); boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35); stand.boat = false; sail = false; look = 0; seat(); gaze.reset(); view.relocate(); moving = true; turnIn = Math.max(turnIn, 90); fresh();
+  setPlace(id); mood.place = id; saveMood(); pond = water(); boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35); stand.boat = false; sail = false; look = 0; seat(); gaze.reset(); view.relocate(); moving = true; turnIn = Math.max(turnIn, 90); fresh();
 }
 function showPlace() {
   const p = PLACES[seen], open = openPlaces(career).includes(p.id); text('pname2', p.name); text('pabout', open ? p.about : `Ontdek je als ${LEVELS[p.level].name}`); show('plock', !open); for (const b of ['bank', 'boat']) $<HTMLButtonElement>(b).disabled = !open; if (open) travel(p.id);
@@ -176,7 +177,7 @@ for (const l of ALL_BAIT) {
   b.addEventListener('click', () => {
     if (!stockOf(career, 'lokvoer')) { shop('winkel', 'lokvoer'); return; } const p = stok(); if (!p || p.phase !== 'klaar') return;
     keep(spend(career, 'lokvoer')); feed = p.chum = Math.min(p.chum, 60) + 180; tray = false; showLures(); const d = p.far * 0.8, x = stand.x + Math.sin(look) * d, z = stand.z + Math.cos(look) * d;
-    note('Je voer ligt erin: een paar minuten meer beet', 5); setTimeout(() => { view?.splash(x, z, 0.8); splash(0.5); }, 350);
+    pond.swim?.feed(x, z); note('Je voer ligt erin: leg je dobber erbij', 5); setTimeout(() => { view?.splash(x, z, 0.8); splash(0.5); }, 350);
   });
 }
 $('bait').addEventListener('click', () => { tray = !tray; click(); });
@@ -239,7 +240,8 @@ function say(): string {
     if (g.phase === 'binnenvissen') {
       if (g.early !== earlySeen) { if (g.phaseTime > 2 && (earlyAt ||= clock) && clock - earlyAt > 2.5) { earlySeen = g.early; earlyAt = 0; } return 'Te vroeg: wacht tot hij echt onder gaat'; }
       if (g.flat && g.phaseTime > 4) return 'De dobber ligt plat: je aas hangt te diep';
-      if (g.bare && g.phaseTime > 7 || g.phaseTime > 30) return 'Al een tijd stil. Zit je aas er nog aan?';
+      if (g.bare && g.phaseTime > 7) return 'Al een tijd stil. Zit je aas er nog aan?';
+      if (g.phaseTime > 13 && g.why) return levelOf(career) > 3 ? 'Geen beet. Wat kun je veranderen?' : { plek: 'Hier zit weinig. Zoek kringen of belletjes', diepte: 'Er zit vis, maar niet op deze diepte', aas: `Er zit vis, maar niet voor ${bait.name.toLowerCase()}`, schuw: 'De vis is hier schuw geworden: zoek een andere plek' }[g.why];
       return learn ? (f.dip > 0.012 && g.phaseTime > 3 ? 'Kleine tikjes: nog even wachten' : g.phaseTime > 2 && g.phaseTime < 7 ? 'Kijk naar je dobber' : '') : '';
     }
     if (g.phase === 'aanbeet') return learn && g.phaseTime > (g.species === 'brasem' ? 0.8 : 0.2) ? 'Nu: hengel op!' : '';
@@ -250,7 +252,7 @@ function say(): string {
   if (g.phase === 'binnenvissen') {
     if (g.tangle) return 'Pruik in je lijn: even ontwarren';
     if (g.mood === 'merkt') return 'Er beweegt iets onder water';
-    if (g.mood === 'volgt') return `Hij volgt je ${bait.name.toLowerCase()}`;
+    if (g.mood === 'volgt') return g.suit < 0.35 && pond.swim ? { traag: 'Hij volgt, maar je haalt te snel in', stop: 'Hij volgt: stop eens even', snel: 'Hij volgt, maar wil het sneller' }[pond.swim.style] : `Hij volgt je ${bait.name.toLowerCase()}`;
     if (g.mood === 'weigert') return 'Hij vertrouwt het niet';
     return g.phaseTime < 5 && career.total < 3 ? 'Haal in en stop af en toe kort' : bait.id === 'shad' && g.lure.y > depth(g.lure.x, g.lure.z) - 0.15 ? 'Je voelt de bodem' : '';
   }
@@ -423,6 +425,11 @@ function frame(ms: number) {
   if (game.found) { // iemand anders was hier ook al eens iets kwijt
     game.found = false; const pool = has(career, 'werphengel') ? ['spinner', 'lepel', 'shad', 'plug'] as const : ['worm'] as const, id = pool[Math.floor(Math.random() * pool.length)], n = id === 'worm' ? 4 : 1;
     keep({ ...career, stock: { ...career.stock, [id]: stockOf(career, id) + n } }); showLures(); note(id === 'worm' ? 'Gevonden in het riet: een bakje met wat wormen' : `Gevonden in het riet: een ${id}`, 6); coin();
+  }
+  if (playing && pond.swim) { // tekenen van vis: kijken loont
+    pond.swim.sky = view!.scene.id; pond.swim.step(dt, pond.fish);
+    for (const s of pond.swim.signs.splice(0)) { const d = Math.hypot(s.x - stand.x, s.z - stand.z); if (d > 38) continue; view!.sign(s.type, s.x, s.z); if (s.type !== 'bel') splash((s.type === 'jacht' ? 0.4 : 0.08) * clamp(9 / d, 0.15, 1)); }
+    if (career.total > 2 && !mood.signs && game.phase === 'klaar' && toldFor <= 0) { mood.signs = true; saveMood(); note('Kringen en belletjes verraden waar de vis zit', 8); }
   }
   pond.disturb(boat.x, boat.z, helm.ahead || helm.left || helm.right ? 1 : 0, dt);
   if (sail) look = boat.yaw;

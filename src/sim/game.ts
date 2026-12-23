@@ -53,7 +53,9 @@ export class Game {
   tangle = 0; private grace = 0;
   /** Aas zit vast: 0 = vrij, daarna loopt het op tot de lijn losschiet of breekt. */
   stuck = 0; protected stuckIn: 'riet' | 'planten' = 'riet'; get snag() { return this.stuckIn; }
-  private moveLeft = 0; private slack = 0; private leapt = false; private turn = 0; private speedAvg = 0; private boredom = 0; private nearest = 99;
+  private moveLeft = 0; private slack = 0; private leapt = false; private turn = 0; private speedAvg = 0; private boredom = 0; private jerky = 0;
+  /** Past je tempo bij wat de snoek nu wil (0..1)? */
+  suit = 1; private nearest = 99;
 
   constructor(seed: number, bait: Lure = LURES[0], pond: Pond = new Pond(seed), stand: Stand = { ...BANK, boat: false }, tackle: Tackle = SPINNING) {
     this.rng = new Rng(seed ^ 0x5f3759df); this.bait = bait; this.pond = pond; this.stand = stand; this.tackle = tackle;
@@ -145,11 +147,14 @@ export class Game {
     // Afwisseling in tempo (stop-and-go) valt op; steeds hetzelfde tempo veel minder.
     this.speedAvg += (l.u - this.speedAvg) * Math.min(1, dt / 1.4);
     const falling = l.u < 0.4 && l.vy > 0.2 && l.y < deep - 0.12;
-    const change = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
+    const change0 = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
+    this.jerky += (change0 - this.jerky) * Math.min(1, dt / 2.5); this.suit = this.pond.swim ? this.pond.swim.suits(this.speedAvg / this.tackle.lureSpeed, this.jerky) : 1;
+    // Zonder levend water telt alleen afwisseling; anders het tempo waar de snoek nu zin in heeft
+    const change = this.pond.swim ? 0.08 * change0 + 0.5 * this.suit * (0.7 + 0.3 * Math.min(1.2, b.flash)) : change0, wise = this.pond.swim?.wise('snoek', b.id) ?? 0;
     const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz);
     const seen = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
     if (this.mood !== 'weigert') {
-      const gain = seen * alive * height * f.hunger * FEED[this.sky].bite.snoek * (1 - 0.12 * this.flow) * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f.length) * (f === this.legend?.pike ? 1.6 : 1) * (0.2 + 1.1 * change);
+      const gain = seen * alive * height * f.hunger * FEED[this.sky].bite.snoek * (1 - 0.12 * this.flow) * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f.length) * (f === this.legend?.pike ? 1.6 : 1) * (0.2 + 1.1 * change) * (1 - 0.8 * wise);
       this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f.wariness * (seen > 0 ? 1 : 0)) * dt, -0.5, 1.2);
     }
     if (seen > 0.3 && this.mood === 'rust' && this.interest > 0.02) this.mood = 'merkt';
@@ -283,11 +288,12 @@ export class Game {
       'doorgebeten': 'Hij beet door je dunne onderlijn. Een kortere dril helpt; met een stalen onderlijn gebeurt dit niet.',
       'te-laat': `Hij had je ${aas} en spuugde hem weer uit. Haal de hengel op zodra je de tik ziet.`,
       'geen-interesse': this.nearest > 6.5 ? 'Hier lag geen snoek in de buurt. Zoek waterplanten, de rietkant of een diepteverschil op.' : `Er lag een snoek, maar je ${aas} kwam niet goed langs. Vis er dichter en op zijn diepte langs, of kies ander kunstaas.`,
-      'geweigerd': this.who.spooked > 0.35 ? 'Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven.' : `Hij volgde je ${aas}, maar vertrouwde het niet. Wissel meer van tempo of kies een ander formaat.`,
+      'geweigerd': this.who.spooked > 0.35 ? 'Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven.' : `Hij volgde je ${aas}, maar vertrouwde het niet. ${this.pond.swim ? this.pond.swim.wise('snoek', this.bait.id) > 0.4 ? 'Ze hebben dit aas hier te vaak gezien: neem iets anders.' : { traag: 'Hij wil het nu rustig: haal in met korte halen.', stop: 'Hij wil het nu grillig: haal in en stop steeds even.', snel: 'Hij wil het nu vlot: blijf doordraaien.' }[this.pond.swim.style] : 'Wissel meer van tempo of kies een ander formaat.'}`,
     };
     const fought = this.phase === 'dril';
     this.result = { cause, legend: this.legend && this.legend.pike === this.fish ? this.legend.id : undefined, species: this.species, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: tips[cause] };
     if (fought) this.who.spooked = 1;
+    if (cause !== 'kwijt' && cause !== 'geen-interesse') this.pond.swim?.took('snoek', this.bait.id, cause === 'geland', null);
     this.setPhase('einde');
   }
   /** Kracht waarmee de lijn aan de visser trekt; de boot voelt dit ook. */

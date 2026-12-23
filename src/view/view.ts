@@ -99,7 +99,7 @@ export class View {
   private p: Record<'env' | 'water' | 'sky' | 'reed' | 'bill' | 'tube' | 'line' | 'fish' | 'drop' | 'prop' | 'uw' | 'tree', Prog>;
   private sprigProg: Prog; private copy: Prog; private empty: WebGLVertexArrayObject; private reed: Vao; private clump: Vao; private grass: Vao; private fish: Vao; private bills: Vao; private hull: Vao; private oarV: Vao; private reel: Vao; private floatV: Vao; private shotV: Vao; private lures: Record<Lure['id'], Vao>;
   private tube: { vao: WebGLVertexArrayObject; buf: WebGLBuffer }; private line: { vao: WebGLVertexArrayObject; buf: WebGLBuffer }; private drop: { vao: WebGLVertexArrayObject; buf: WebGLBuffer };
-  private ringData = new Float32Array(32); private ringNext = 0; private drops: { p: V3; v: V3; life: number }[] = [];
+  private ringData = new Float32Array(80); private ringNext = 0; private drops: { p: V3; v: V3; life: number; still?: boolean }[] = [];
   /** Kijkrichting van de camera in de wereld (0 = noord). */
   yaw = 0; private fov = 50; private lift = 0; private aim = 0;
   private el = spring(1.5); private lean = spring(-0.1); private hand: V3 = [0.22, 0.95, 0]; private handV: V3 = [0, 0, 0]; private bend = spring(0);
@@ -300,7 +300,12 @@ export class View {
     return { vao, buf };
   }
 
-  ring(x: number, z: number, size: number) { this.ringData.set([x, z, 0, size], this.ringNext * 4); this.ringNext = (this.ringNext + 1) % 8; }
+  ring(x: number, z: number, size: number) { this.ringData.set([x, z, 0, size], this.ringNext * 4); this.ringNext = (this.ringNext + 1) % 20; }
+  /** Teken van vis: belletjes, een kring, opspattende visjes of een jagende snoek. */
+  sign(type: 'bel' | 'kring' | 'vlucht' | 'jacht', x: number, z: number) {
+    if (type === 'bel') { this.ring(x, z, 0.3); for (let i = 0; i < 5; i++) this.drops.push({ p: [x + (Math.random() - 0.5) * 0.3, 0.01, z + (Math.random() - 0.5) * 0.3], v: [0, 0, 0], life: 1.2 + 1.6 * Math.random(), still: true }); } else if (type === 'kring') this.ring(x, z, 0.55);
+    else if (type === 'jacht') this.splash(x, z, 0.9); else for (let i = 0; i < 4; i++) setTimeout(() => this.splash(x + (Math.random() - 0.5) * 1.5, z + (Math.random() - 0.5) * 1.5, 0.12), i * 90);
+  }
   splash(x: number, z: number, size: number) {
     this.ring(x, z, 0.6 + size);
     for (let i = 0; i < 130 * size; i++) {
@@ -404,7 +409,7 @@ export class View {
 
     // 2. Lucht, water en weiland
     gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
-    for (let i = 0; i < 8; i++) if (this.ringData[i * 4 + 3] > 0 && (this.ringData[i * 4 + 2] += dt) > 4.5) this.ringData[i * 4 + 3] = 0;
+    for (let i = 0; i < 20; i++) if (this.ringData[i * 4 + 3] > 0 && (this.ringData[i * 4 + 2] += dt) > 4.5) this.ringData[i * 4 + 3] = 0;
     const w = this.p.water; cam(w); w.sampler('env', 0); w.sampler('noi', 1); w.sampler('refl', 4); gl.uniform4fv(gl.getUniformLocation(w.p, 'rings'), this.ringData); w.set('pola', this.shaded ? 1 : 0);
     gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST); world(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -434,7 +439,7 @@ export class View {
 
     if (this.drops.length) {
       const a = new Float32Array(this.drops.length * 4);
-      this.drops.forEach((d, i) => { d.life -= dt; d.v[1] -= 9.81 * dt; d.p = add(d.p, d.v, dt); a.set([...d.p, d.life * (0.5 + (i % 7) / 7)], i * 4); });
+      this.drops.forEach((d, i) => { d.life -= dt; if (!d.still) d.v[1] -= 9.81 * dt; d.p = add(d.p, d.v, dt); a.set([...d.p, d.still ? 0.75 + 0.35 * (i % 3) : d.life * (0.5 + (i % 7) / 7)], i * 4); });
       cam(this.p.drop); this.p.drop.set('ph', H * 0.5); gl.depthMask(false); gl.bindVertexArray(this.drop.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.drop.buf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STREAM_DRAW); gl.drawArrays(gl.POINTS, 0, this.drops.length); gl.depthMask(true);
       this.drops = this.drops.filter(d => d.life > 0 && d.p[1] > -0.02);
     }

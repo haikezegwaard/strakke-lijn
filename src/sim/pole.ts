@@ -5,6 +5,8 @@ import type { Lure } from './lures.ts';
 import { tensionFor, type Tackle } from './tackle.ts';
 import { burstForce } from './pike.ts';
 import { Pond, depth, keepIn, shore } from './pond.ts';
+import { FEED } from './sky.ts';
+import type { School, Why } from './swim.ts';
 import { WHITES, appetite, spawnWhite, whiteOf, type BaitId, type White } from './white.ts';
 
 /** Vaste stok van 5,3 meter met nylon; de haaklijn is de zwakste schakel. */
@@ -98,7 +100,7 @@ export class Pole extends Game {
         this.pulse = 0.16; this.left = this.rng.range(0.25, 1.1);
       }
       to = this.pulse > 0 ? 0.03 : 0; this.follow(l, 0.14, dt);
-      if (strike) { this.early++; if (this.rng.next() < 0.3) this.bare = true; this.leave(); this.quiet += 2; }
+      if (strike) { this.early++; if (this.rng.next() < 0.3) this.bare = true; this.leave(); this.quiet += 2; this.pond.swim?.scare(this.school); }
     } else if (this.stage === 'komt') {
       this.mood = 'volgt'; if (this.follow(l, 0.16, dt) < 0.22) { this.stage = 'proeft'; this.nibbles = Math.round(this.rng.range(0.6, 3.4)); this.left = this.rng.range(0.2, 0.8); }
     } else {
@@ -110,10 +112,26 @@ export class Pole extends Game {
     // Optillen en vasthouden haalt de lijn binnen
     this.up = up ? this.up + dt : 0; if (this.up > 0.5) { this.mood = 'rust'; this.stage = 'geen'; this.tension = 0; this.setPhase('klaar'); }
   }
+  /** De school waar deze vis uit kwam, en hoe goed je het deed. */
+  private school: School | null = null;
+  /** Waarom het stil blijft, na een tijdje wachten. */
+  get why(): Why { return this.pond.swim && !this.bare ? this.pond.swim.why(this.float.x, this.float.z, this.level, this.bait.id as BaitId) : ''; }
   private visit(b: BaitId, bed: number, dt: number) {
+    const swim = this.pond.swim; let extra = 0;
+    if (swim) {
+      // Bij een school is het raak, ernaast komt alleen een verdwaalde kleine vis langs
+      const f = this.float, reed = clamp(1.6 - shore(f.x, f.z) / 2.6, 0, 1), chance = swim.schools.map(s => { const w = whiteOf(s.kind)!; return swim.match(s, f.x, f.z, this.level) * (1 - s.nerve) * (1 - swim.wise(s.kind, b)) * Math.min(1.5, w.taste[b]) * Math.sqrt(FEED[this.sky].bite[s.kind]) * 1.9; });
+      const stray = WHITES.map(w => 0.03 * appetite(w, b, this.level, reed, this.sky) * (1 - swim.wise(w.id, b))), all = [...chance, ...stray], sum = all.reduce((a, c) => a + c, 0);
+      if (this.rng.next() > sum * (this.flat ? 0.45 : 1) * (this.chum > 0 ? 1.8 : 1) * 0.2 * dt) return;
+      let r = this.rng.next() * sum; const i = Math.max(0, all.findIndex(x => (r -= x) <= 0)); this.school = swim.schools[i] ?? null; this.kind = this.school ? whiteOf(this.school.kind)! : WHITES[i - swim.schools.length];
+      extra = this.school ? 1.5 * swim.match(this.school, f.x, f.z, this.level) * (1 - this.school.nerve) - 0.35 : -1.2; // wie goed ligt, krijgt de grotere
+      return this.arrive(b, bed + extra);
+    }
     const reed = clamp(1.6 - shore(this.float.x, this.float.z) / 2.6, 0, 1), w = WHITES.map(s => appetite(s, b, this.level, reed, this.sky)), sum = w.reduce((a, c) => a + c, 0);
     if (this.rng.next() > sum * (this.flat ? 0.45 : 1) * (this.chum > 0 ? 3.2 : 1) * 0.2 * dt) return;
-    let r = this.rng.next() * sum; this.kind = WHITES[w.findIndex(x => (r -= x) <= 0)] ?? WHITES[0];
+    let r = this.rng.next() * sum; this.kind = WHITES[w.findIndex(x => (r -= x) <= 0)] ?? WHITES[0]; this.arrive(b, bed);
+  }
+  private arrive(b: BaitId, bed: number) {
     const a = this.rng.range(0, 6.283), l = this.lure; this.species = this.kind.id;
     this.who = { pike: spawnWhite(this.rng, this.kind, b, bed + (this.chum > 0 ? 0.9 : 0) + this.pond.luck, this.sky), x: l.x, z: l.z, spooked: 0 };
     if (this.legend && WHITES.some(w => w.id === this.legend!.species)) { this.kind = whiteOf(this.legend.species)!; this.species = this.kind.id; this.who.pike = this.legend.pike; }
@@ -168,6 +186,7 @@ export class Pole extends Game {
       slap: 'De lijn hing slap en de haak viel eruit. Houd je stok omhoog.', uitgescheurd: 'De haak scheurde uit. Til een zware vis niet uit het water, maar trek hem moe naar de kant.',
     };
     const r: Result = { cause, legend: this.legend && this.legend.pike === this.fish ? this.legend.id : undefined, species: this.species, length: this.fish.length, mass: this.fish.mass, time: this.phaseTime, peakN: this.peakN, dragN: 0, runs: this.runs, jumps: 0, maxDrag: 0, tip: tips[cause] ?? '' };
+    if (cause !== 'kwijt') this.pond.swim?.took(this.species, this.bait.id, cause === 'geland', this.school, this.chum > 0 ? 0.6 : 1);
     this.result = r; this.setPhase('einde');
   }
 }
