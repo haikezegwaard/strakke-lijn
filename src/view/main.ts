@@ -23,7 +23,7 @@ const seed = () => Math.floor(Math.random() * 2 ** 31);
 const KEY = 'strakke-lijn';
 const load0 = (): Career => { try { return revive(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return newCareer(); } };
 let career = load0();
-function keep(c: Career) { career = c; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* alleen deze sessie */ } }
+function keep(c: Career) { career = c; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* alleen deze sessie */ } startCards(); }
 let view: View | null = null, bait = LURES[0];
 /** Foto's van de echte 3D-modellen, gemaakt tijdens het laden. */
 const SHOTS: [Product, number, number][] = [['spinner', 220, 160], ['lepel', 220, 160], ['plug', 220, 160], ['shad', 220, 160], ['staal', 220, 160], ['lijn', 220, 160], ['molen', 280, 200], ['boot', 320, 220], ['anker', 220, 160], ['diepte', 220, 160], ['riem', 260, 120], ['snoek', 640, 180]];
@@ -33,7 +33,7 @@ const priceOf = (id: string) => ITEMS.find(i => i.id === id || i.lure === id)?.p
 const pond = new Pond(seed()), boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35), stand: Stand = { x: BANK.x, z: BANK.z, boat: false };
 let game = new Game(seed(), bait, pond, stand, tackleOf(career));
 /** `look` is de gekozen richting; `sail` = aan de riemen in plaats van de hengel. */
-let look = 0, sail = false, aimed = false, under = false, charge = 0, charging = false, acc = 0, last = 0, clock = 0, crank = 0, wasPhase = game.phase, wasY = 1, playing = false;
+let look = 0, sail = false, aimed = false, under = false, charge = 0, charging = false, acc = 0, last = 0, clock = 0, crank = 0, tray = false, wasPhase = game.phase, wasY = 1, playing = false;
 const held = { reel: false, rod: false, left: false, right: false, ahead: false };
 type Hold = keyof typeof held;
 const wasWet = [false, false], gaze = new Gaze();
@@ -47,6 +47,7 @@ function release() { for (const k of Object.keys(held) as Hold[]) held[k] = fals
 function fresh() { view?.fit(has(career, 'molen'), has(career, 'lijn')); if (!stockOf(career, bait.id)) bait = LURES[0]; game = new Game(seed(), bait, pond, stand, tackleOf(career)); showLures(); showDrag(); wasPhase = game.phase; charge = 0; view?.reset(); release(); }
 /** Kies kant of boot. De boot ligt vlak bij de visplek afgemeerd en blijft liggen waar je hem achterlaat. */
 function go(toBoat: boolean) {
+  tray = false;
   if (toBoat && !has(career, 'boot')) { shop('winkel', 'boot'); return; }
   stand.boat = toBoat; sail = toBoat; aimed = false; look = toBoat ? boat.yaw : 0;
   if (toBoat) boat.anchor = null;
@@ -98,26 +99,27 @@ for (const n of ['pointerup', 'pointercancel'] as const) cv.addEventListener(n, 
 
 for (const l of LURES) {
   const b = document.createElement('button'); b.id = `aas-${l.id}`; b.append(photo(l.id), document.createElement('em'));
-  b.addEventListener('click', () => { if (!stockOf(career, l.id)) { shop('winkel', l.id); return; } bait = game.bait = l; aimed = true; showLures(); }); $('lures').append(b);
+  b.addEventListener('click', () => { if (!stockOf(career, l.id)) { shop('winkel', l.id); return; } bait = game.bait = l; aimed = true; tray = false; click(); showLures(); }); $('lures').append(b);
 }
+$('bait').addEventListener('click', () => { tray = !tray; click(); });
 function showLures() {
+  const art = photos[bait.id]; if (art) $<HTMLImageElement>('baitart').src = art; $('bait').setAttribute('aria-label', `Kunstaas: ${bait.name}. Tik om te wisselen`);
   for (const l of LURES) {
     const n = stockOf(career, l.id), b = $(`aas-${l.id}`), e = b.querySelector('em')!; b.setAttribute('aria-pressed', String(l === bait)); b.classList.toggle('none', !n);
     b.setAttribute('aria-label', n ? `${l.name}, ${n === Infinity ? 'altijd gratis' : `${n} in je koffer`}` : `${l.name}, te koop voor ${priceOf(l.id)} euro`);
-    if (n) e.textContent = n === Infinity ? '∞' : String(n); else { const c = document.createElement('i'); c.className = 'coin'; e.replaceChildren(c, String(priceOf(l.id))); }
+    e.textContent = n && n !== Infinity ? String(n) : '';
   }
 }
 const turnOf = (v: number) => ((v - 3) / 52) * 270 - 135;
 function showDrag() {
   const v = drag.valueAsNumber; $('dragv').textContent = kg(v); $('knobface').style.transform = `rotate(${turnOf(v)}deg)`; drag.setAttribute('aria-valuetext', `${kg(v)} kilo`);
-  $('mark').setAttribute('transform', `rotate(${clamp(v / game.tackle.breakN, 0, 1) * 360} 62 62)`);
+  $('mark').setAttribute('transform', `rotate(${clamp(v / game.tackle.breakN, 0, 1) * 360} 48 48)`);
 }
-$('teeth').setAttribute('d', Array.from({ length: 72 }, (_, i) => { const a = (i / 72) * Math.PI * 2, q = i % 4 < 2 ? 42.5 : 38.5; return `${i ? 'L' : 'M'}${(44 + q * Math.sin(a)).toFixed(1)} ${(44 - q * Math.cos(a)).toFixed(1)}`; }).join('') + 'Z');
 { // Slipknop: draai hem, of sleep omhoog en omlaag
   const k = $('knob'); let id = -1, x = 0, y = 0, val = 0;
   k.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; x = e.clientX; y = e.clientY; val = drag.valueAsNumber; k.setPointerCapture(id); });
   k.addEventListener('pointermove', e => {
-    if (e.pointerId !== id) return; const q = k.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + 44, near = Math.hypot(e.clientX - cx, e.clientY - cy) < 62;
+    if (e.pointerId !== id) return; const q = k.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + 38, near = Math.hypot(e.clientX - cx, e.clientY - cy) < 62;
     if (near) { const d = Math.atan2(e.clientY - cy, e.clientX - cx) - Math.atan2(y - cy, x - cx); val += (Math.atan2(Math.sin(d), Math.cos(d)) * 180 / Math.PI) * (52 / 270); } else val += (y - e.clientY + (e.clientX - x)) * 0.16;
     x = e.clientX; y = e.clientY; val = clamp(val, 3, 55); const was = drag.valueAsNumber; drag.valueAsNumber = Math.round(val); if (drag.valueAsNumber !== was) { showDrag(); click(); }
   });
@@ -135,6 +137,7 @@ let onEnd = false;
 $('end').addEventListener('pointerdown', () => { onEnd = true; });
 $('end').addEventListener('click', e => { if (!onEnd && e.detail) e.stopPropagation(); }, true);
 $('again').addEventListener('click', () => { if (game.result?.cause === 'geland') pond.replace(game.who); pond.mix(); look = view?.yaw ?? look; fresh(); $('end').hidden = true; });
+$('sshop').addEventListener('click', () => shop('winkel'));
 $('bank').addEventListener('click', () => { wake(); go(false); });
 $('boat').addEventListener('click', () => { wake(); go(true); });
 $('money').addEventListener('click', () => shop('winkel')); $('spend').addEventListener('click', () => shop('winkel')); $('close').addEventListener('click', closeShop);
@@ -142,12 +145,12 @@ $('money').addEventListener('click', () => shop('winkel')); $('spend').addEventL
 function say(): string {
   const g = game;
   if (sail) return boat.anchor ? 'Het anker ligt uit: haal het eerst op' : boat.speed < 0.15 && !held.ahead ? aimed ? 'Roei naar een stek en laat je het laatste stuk drijven' : 'Sleep om rond te kijken' : '';
-  if (g.phase === 'klaar') return view?.throwing ? '' : charging ? 'Loslaten om te werpen' : !overWater() ? 'Draai naar het water om te werpen' : aimed ? bait.name : 'Sleep om te richten';
+  if (g.phase === 'klaar') return view?.throwing ? '' : charging ? (career.total < 3 ? 'Loslaten om te werpen' : '') : !overWater() ? 'Draai naar het water' : tray ? bait.name : aimed || career.total > 2 ? '' : 'Sleep om te richten';
   if (g.phase === 'binnenvissen') {
     if (g.mood === 'merkt') return 'Er beweegt iets onder water';
     if (g.mood === 'volgt') return `Hij volgt je ${bait.name.toLowerCase()}`;
     if (g.mood === 'weigert') return 'Hij vertrouwt het niet';
-    return g.phaseTime < 5 ? 'Haal in en stop af en toe kort' : bait.id === 'shad' && g.lure.y > depth(g.lure.x, g.lure.z) - 0.15 ? 'Je voelt de bodem' : '';
+    return g.phaseTime < 5 && career.total < 3 ? 'Haal in en stop af en toe kort' : bait.id === 'shad' && g.lure.y > depth(g.lure.x, g.lure.z) - 0.15 ? 'Je voelt de bodem' : '';
   }
   if (g.phase === 'aanbeet') return 'Beet! Hengel op!';
   if (g.phase === 'dril') {
@@ -164,15 +167,10 @@ function say(): string {
 function ended() {
   const r = game.result; if (!r) return; const won = r.cause === 'geland', cm = Math.round(r.length);
   text('head', HEAD[r.cause]); text('tip', won ? '' : r.tip); show('tip', !won); show('mat', won); show('size', won);
-  const { career: next, news } = settle(career, { result: r, lure: bait.id, boat: stand.boat, day: today() }), lure = bait.id; keep(next); showLures();
-  if (won) { const p = $<HTMLImageElement>('catch'), w = `${(cm / RULE) * 100}%`; p.src = photos.snoek ?? ''; p.style.width = '0'; setTimeout(() => { p.style.width = w; }, 60); $('size').replaceChildren(`${cm} cm`, el('small', `${r.mass.toFixed(1).replace('.', ',')} kg`)); }
-  const chip = (n: News): HTMLElement => {
-    if (n.kind === 'pay') return el('li', '', 'pay', sum(n.amount, '+'));
-    if (n.kind === 'quest') { const q = QUESTS.find(k => k.text === n.text); return el('li', '', 'quest-done', ...(q ? [photo(q.art)] : []), el('span', n.text), sum(n.amount, '+')); }
-    if (n.kind === 'lost') return el('li', n.text, 'lost', photo(lure)); if (n.kind === 'first') return el('li', '', '', photo(lure), el('span', n.text));
-    return el('li', '', '', icon(n.kind === 'level' ? 'bag' : 'star'), el('span', n.kind === 'level' ? `${n.text}: nieuw in de winkel` : n.text));
-  };
-  $('log').replaceChildren(...news.map((n, i) => { const c = chip(n); c.style.animationDelay = `${0.35 + i * 0.22}s`; return c; })); $('log').hidden = !news.length; if (won) setTimeout(coin, 380);
+  const { career: next, news } = settle(career, { result: r, lure: bait.id, boat: stand.boat, day: today() }); keep(next); showLures();
+  if (won) { const p = $('catch'), w = `${(cm / RULE) * 100}%`; p.style.width = '0'; setTimeout(() => { p.style.width = w; }, 60); $('size').replaceChildren(`${cm} cm`, el('small', `${r.mass.toFixed(1).replace('.', ',')} kg`)); }
+  const line = (n: News) => el('li', '', n.kind, el('span', n.kind === 'level' ? `${n.text}, er is meer te koop` : n.text), ...('amount' in n ? [sum(n.amount, '+')] : []));
+  $('log').replaceChildren(...news.map(line)); $('log').hidden = !news.length; if (won) setTimeout(coin, 380);
   onEnd = false; $('end').hidden = false; $('told').scrollTop = 0;
 }
 
@@ -184,7 +182,7 @@ const sum = (n: number, plus = '') => el('span', '', 'sum', document.createTextN
 const RULE = 115;
 function ruler(svg: SVGElement) {
   let d = ''; for (let i = 0; i <= RULE; i += 1) d += `M${i} 100v${i % 10 ? (i % 5 ? -9 : -15) : -24}`;
-  svg.setAttribute('viewBox', `0 0 ${RULE} 100`); svg.setAttribute('preserveAspectRatio', 'none'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); p.setAttribute('stroke', '#5a3a06'); p.setAttribute('stroke-width', '1.4'); p.setAttribute('vector-effect', 'non-scaling-stroke'); svg.replaceChildren(p); return svg;
+  svg.setAttribute('viewBox', `0 0 ${RULE} 100`); svg.setAttribute('preserveAspectRatio', 'none'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); p.setAttribute('stroke', '#f6efdf'); p.setAttribute('stroke-width', '1'); p.setAttribute('vector-effect', 'non-scaling-stroke'); svg.replaceChildren(p); return svg;
 }
 ruler(document.querySelector('.ruler')!);
 
@@ -212,16 +210,15 @@ function counter() {
     b.setAttribute('aria-pressed', String(i === item)); b.classList.toggle('far', far); b.setAttribute('aria-label', `${i.name}, ${own ? 'in bezit' : `${i.price} euro`}`); e.hidden = !(n || own || far); e.replaceChildren(own ? icon('check') : far ? icon('lock') : document.createTextNode(String(n)));
   }
   text('iname', item.name); text('itext', item.text); $('iart').innerHTML = drawing(item.id as Product, id => photos[id] ?? '');
-  const b = $<HTMLButtonElement>('buy'), own = !item.lure && has(career, item.id), low = levelOf(career) < item.level, needs = item.needs && !has(career, item.needs); b.disabled = own || low || !!needs || career.money < item.price; b.className = own ? 'big mine' : 'big';
+  const b = $<HTMLButtonElement>('buy'), own = !item.lure && has(career, item.id), low = levelOf(career) < item.level, needs = item.needs && !has(career, item.needs); b.disabled = own || low || !!needs || career.money < item.price; b.className = 'pill';
   if (own) b.replaceChildren(icon('check'), el('span', 'Van jou')); else if (low) b.replaceChildren(icon('lock'), el('span', LEVELS[item.level].name)); else if (needs) b.replaceChildren(icon('lock'), el('span', `Eerst de ${ITEMS.find(i => i.id === item.needs)!.name.toLowerCase()}`));
   else if (career.money < item.price) { const bar = el('i'); bar.style.width = `${(career.money / item.price) * 100}%`; const t = sum(item.price); t.prepend(`${career.money} van `); b.replaceChildren(bar, t); }
-  else b.replaceChildren(el('span', 'Koop'), sum(item.price));
+  else b.replaceChildren(el('span', 'Kopen'), sum(item.price));
   b.setAttribute('aria-label', own ? `${item.name} is van jou` : `${item.name}: ${blocked(career, item) ?? `kopen voor ${item.price} euro`}`);
 }
 $('buy').addEventListener('click', () => {
   if (blocked(career, item)) return; keep(buy(career, item.id)); coin(); if (view) view.pop = 1; if (item.lure && game.phase === 'klaar') bait = game.bait = LURES.find(l => l.id === item.lure)!;
-  $('burst').replaceChildren(...Array.from({ length: 12 }, (_, i) => { const c = el('i', '', 'coin'), a = (i / 12) * 6.28; c.style.setProperty('--x', `${Math.cos(a) * (70 + (i % 3) * 34)}px`); c.style.setProperty('--y', `${Math.sin(a) * 70 - 40}px`); return c; }));
-  const p = $('purse'); p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit'); try { navigator.vibrate?.(30); } catch { /* niet beschikbaar */ } showLures(); showShop();
+  try { navigator.vibrate?.(30); } catch { /* niet beschikbaar */ } showLures(); showShop();
 });
 { // Draai het product met je vinger
   const st = $('stage'); let id = -1, x = 0, t = 0;
@@ -232,18 +229,21 @@ $('buy').addEventListener('click', () => {
 function quests() {
   const open = openQuests(career);
   $('page').replaceChildren(...open.map(q => { const d = el('div', '', '', document.createTextNode(q.text)); if (q.id === 'drie') d.append(el('div', '', 'pips', ...[0, 1, 2].map(i => el('i', '', i < career.streak ? 'hit' : '')))); return el('div', '', 'quest', photo(q.art), d, sum(q.pay)); }),
-    el('div', '', 'stamps', ...QUESTS.map((q, i) => { const hit = career.done.includes(q.id), e = el('i', '', hit ? 'hit' : '', ...(hit ? [photo(q.art)] : [])); e.style.setProperty('--r', `${((i * 37) % 24) - 12}deg`); e.title = q.text; return e; })));
+    el('div', `${career.done.length} van ${QUESTS.length} gehaald`, 'note'));
 }
 function book() {
   const top = Math.max(0, ...career.catches.map(c => c.cm)), date = (d: string) => { const [y, m, k] = d.split('-').map(Number); return y ? new Date(y, m - 1, k).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : ''; };
   const wipe = el('button', sure ? 'Ja, wis alles' : 'Opnieuw beginnen'); wipe.id = 'wipe'; wipe.addEventListener('click', () => { if (!sure) { sure = true; book(); return; } keep(newCareer()); sure = false; bait = LURES[0]; if (stand.boat) go(false); shop('winkel', 'lepel'); });
   $('page').replaceChildren(...(career.catches.length ? career.catches.map(c => {
-    const p = photo('snoek'), b = photo(c.lure), n = el('b', `${c.cm} cm`); p.className = 'pike'; p.style.width = `${(c.cm / RULE) * 100}%`; b.className = 'bait'; if (c.cm === top) n.append(icon('star'));
-    return el('div', '', 'fish', ruler(document.createElementNS('http://www.w3.org/2000/svg', 'svg')), p, b, n, el('span', `${String(c.kg).replace('.', ',')} kg, ${date(c.day)}`));
+    const p = photo('snoek'), n = el('b', `${c.cm} cm`); p.className = 'pike'; p.style.width = `${(c.cm / RULE) * 100}%`; if (c.cm === top) n.append(icon('star'));
+    return el('div', '', 'fish', ruler(document.createElementNS('http://www.w3.org/2000/svg', 'svg')), p, n, el('span', `${String(c.kg).replace('.', ',')} kg, ${date(c.day)}`));
   }) : [el('div', '', 'none-yet', photo('snoek'), el('b', 'Hier komt je eerste snoek'))]), ...(career.total || career.money ? [wipe] : []));
 }
-/** Keuze op het beginscherm: de boot is een silhouet zolang je hem niet hebt. */
-function startCards() { const own = has(career, 'boot'); $('boat').classList.toggle('shut', !own); $('boatcap').replaceChildren(own ? 'Met de boot' : sum(ITEMS.find(i => i.id === 'boot')!.price)); }
+/** Hoofdscherm: wie je bent, wat je hebt en waar je heen kunt. */
+function startCards() {
+  const lv = levelOf(career), up = LEVELS[lv + 1]; text('slevel', LEVELS[lv].name); $('sxp').style.width = `${up ? ((career.xp - LEVELS[lv].xp) / (up.xp - LEVELS[lv].xp)) * 100 : 100}%`;
+  $('scash').replaceChildren(sum(career.money)); show('boat', has(career, 'boot')); text('bank', has(career, 'boot') ? 'Vanaf de kant' : 'Vissen');
+}
 
 const show = (id: string, on: boolean) => { const e = $(id); if (e.hidden === on) e.hidden = !on; };
 const text = (id: string, t: string) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
@@ -274,16 +274,16 @@ function frame(ms: number) {
 
   const ready = game.phase === 'klaar', busy = charging || view!.throwing, calm = playing && ready && !busy, own = has(career, 'boot');
   show('ctl', playing && !!$('end').hidden); show('uw', playing && (game.phase === 'binnenvissen' || game.phase === 'aanbeet')); show('place', calm && stand.boat); show('anchor', calm && stand.boat && has(career, 'anker')); text('anchorcap', boat.anchor ? 'Ophalen' : 'Anker uit');
-  show('lures', calm && !sail); show('fishing', !sail); show('rowing', sail); show('moor', sail); show('money', ready && !busy); show('swap2', ready && !busy); show('rod', !ready); show('knob', !ready); text('cash', String(career.money));
-  $('fishing').style.justifyContent = busy ? 'center' : ''; const side = stand.boat ? 'riem' : 'boot', cap = stand.boat ? 'Varen' : own ? 'Boot' : '';
-  if ($('swap2').dataset.is !== side + own) { $('swap2').dataset.is = side + own; const p = photo(side); if (!stand.boat && !own) p.style.filter = 'brightness(0) opacity(.6)'; $('swapart').replaceChildren(p); $('swapcap').replaceChildren(cap || sum(priceOf('boot'))); $('swap2').setAttribute('aria-label', cap || 'Roeiboot bekijken in de winkel'); }
+  if (!calm || sail) tray = false; show('lures', tray); $('bait').setAttribute('aria-expanded', String(tray)); show('bait', ready && !busy); $('fishing').className = `deck ${ready ? 'ready' : 'live'}`; document.body.classList.toggle('new', career.total < 3);
+  show('fishing', !sail); show('rowing', sail); show('moor', sail); show('money', calm); show('me', calm); show('sky', calm); text('mlevel', $('slevel').textContent!); $('mxp').style.width = $('sxp').style.width; show('swap2', calm && own); show('rod', !ready); show('knob', !ready); text('cash', String(career.money));
+  const side = stand.boat ? 'riem' : 'boot'; if ($('swap2').dataset.is !== side) { $('swap2').dataset.is = side; $('swapart').replaceChildren(photo(side)); text('swapcap', stand.boat ? 'Varen' : 'Boot'); $('swap2').setAttribute('aria-label', stand.boat ? 'Varen' : 'Naar de boot'); }
   view!.boatVisible = own; view!.under = under; if (charging) view!.charge = charge;
   view!.draw(game, boat, look, sail, gaze, clock, dt);
 
   // Grote knop: dobber om te werpen, molen om in te halen; de ring toont worpkracht of spanning
   const strain = clamp(ready ? charge * (busy ? 1 : 0) : game.phase === 'einde' ? 0 : game.tension / game.strength, 0, 1), rb = $('reel'), ring = $('ring');
   if (rb.className.includes('cast') !== ready) { rb.classList.toggle('cast', ready); rb.classList.toggle('wind', !ready); rb.setAttribute('aria-label', ready ? 'Werpen' : 'Inhalen'); }
-  text('reelcap', busy ? '' : ready ? 'Werpen' : 'Inhalen'); ring.setAttribute('stroke-dasharray', `${(strain * 100).toFixed(1)} 100`); ring.style.opacity = strain > 0.01 ? '1' : '0'; ring.style.stroke = ready ? '#ffcf45' : strain > 0.75 ? '#ff3b22' : strain > 0.5 ? '#ff9a2f' : '#8fd6a8';
+  text('reelcap', busy ? '' : ready ? 'Werpen' : 'Inhalen'); ring.setAttribute('stroke-dasharray', `${(strain * 100).toFixed(1)} 100`); ring.style.opacity = strain > 0.01 ? '1' : '0'; ring.style.stroke = ready || strain < 0.5 ? '#f6efdf' : strain < 0.75 ? '#e0bd7c' : '#f0906a';
   $('mark').style.display = ready ? 'none' : ''; crank += game.winding * dt * 480; $('crank').style.transform = `rotate(${crank % 360}deg)`;
   text('dist', ready || game.phase === 'einde' ? '' : `${Math.round(game.reach(game.phase === 'dril' || game.phase === 'aanbeet' ? game.pos : game.lure))} m`);
   text('state', game.phase === 'dril' ? `${kg(game.tension)} kg` : stand.boat && ready && playing && has(career, 'diepte') ? `${depth(boat.x, boat.z).toFixed(1).replace('.', ',')} m diep` : '');

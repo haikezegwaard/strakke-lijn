@@ -4,110 +4,76 @@
 <meta name="claude:search" content="Speelbaar prototype van een realistische visgame in 3D op een polderplas bij laag zonlicht. Je werpt kunstaas, verleidt een snoek en drilt hem met hengel, molen en slip. Met vangsten en opdrachten verdien je geld voor uitrusting en een roeiboot, die je in een hengelsportzaak op de toonbank ziet draaien. Visgame, fishing simulator, snoekvissen.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#fff6e2;--dim:#d9ccb0;--red:#d8321f;--redlo:#9c1c10;--brass:#e8b04a;--brasslo:#9b6a1c;--paper:#f5e8cb;--bark:#2b1b10;--pine:#16241c;--head:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+:root{color-scheme:dark;--ink:#f6efdf;--dim:#f6efdfb0;--line:#f6efdf40;--veil:#131a1659;--deep:#141b17;--gold:#e0bd7c;--warn:#f0906a}
 *{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
-body{background:#2a2c26;color:var(--ink);font:500 16px/1.4 "Barlow",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{background:#2a2c26;color:var(--ink);font:400 16px/1.45 "Barlow",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-[hidden]{display:none!important}svg{display:block}img{display:block;pointer-events:none;-webkit-user-drag:none}
+[hidden]{display:none!important}svg{display:block}img{display:block;pointer-events:none;-webkit-user-drag:none}h1,h2{font-weight:500;margin:0}b{font-weight:500}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;-webkit-tap-highlight-color:transparent;touch-action:none}
-button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.ic{flex:none;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-/* Ronde knop met bijschrift */
-.rb{display:grid;justify-items:center;gap:5px;font-weight:600;font-size:14px;line-height:1;text-shadow:0 1px 4px #000c}
-.rb>span:first-child{position:relative;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;font-size:32px;background:radial-gradient(circle at 34% 26%,#5b6a55,#26332a 62%,#18211b);box-shadow:0 0 0 2.5px var(--brass),0 0 0 4px #0006,0 7px 14px #0008,inset 0 2px 3px #fff5}
-.rb img{width:58px;height:auto;filter:drop-shadow(0 3px 3px #0009)}
-.rb:active>span:first-child,.rb.on>span:first-child{transform:translateY(2px) scale(.96);filter:brightness(1.25)}
-.rb.sm>span:first-child{width:52px;height:52px;font-size:25px}.rb.sm img{width:44px}
-.coin{display:inline-grid;place-items:center;flex:none;width:1.25em;height:1.25em;border-radius:50%;font:800 .82em/1 var(--head);color:#6b430a;text-shadow:0 1px 0 #fff8;background:radial-gradient(circle at 35% 28%,#fff0b4,var(--brass) 52%,var(--brasslo));box-shadow:inset 0 0 0 .09em #fff6,inset 0 0 0 .16em #8a5b13,0 2px 3px #0007}
-.coin::before{content:"€"}
-.sum{display:inline-flex;align-items:center;gap:.3em;font:800 24px/1 var(--head);white-space:nowrap}
-/* Bovenrand */
-#top{position:fixed;inset:12px 16px auto;display:flex;justify-content:flex-end;gap:14px;font:700 24px/1 var(--head);text-shadow:0 2px 6px #000c;pointer-events:none}
-#side{position:fixed;top:14px;left:14px;display:grid;gap:12px}
-/* Onderrand */
-#ctl{position:fixed;inset:auto 0 0;padding:0 max(16px,calc(50% - 250px)) max(14px,env(safe-area-inset-bottom));pointer-events:none}
-#ctl::before{content:"";position:absolute;inset:-40px 0 0;background:linear-gradient(#0a0f0b00,#0a0f0bb8);z-index:-1}
-#ctl button,#ctl .knob{pointer-events:auto}
-#say{min-height:28px;margin-bottom:10px;text-align:center;font:700 23px/1.1 var(--head);text-shadow:0 2px 7px #000d;text-wrap:balance}
-.deck{padding-bottom:12px;display:flex;justify-content:space-between;align-items:center}
-/* Koffer met vakjes */
-#lures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:14px;padding:6px;border-radius:14px;background:linear-gradient(#6b4a2c,#3d2816);box-shadow:0 8px 18px #0009,inset 0 1px 0 #fff4,inset 0 0 0 1.5px #0006}
-#lures button{position:relative;height:62px;border-radius:9px;background:linear-gradient(#e7d5ad,#c5a975);box-shadow:inset 0 3px 7px #5a3b1899,inset 0 0 0 1px #0003;overflow:hidden}
-#lures img{width:100%;height:100%;object-fit:contain;padding:3px;filter:drop-shadow(0 4px 3px #3b240a88)}
-#lures [aria-pressed=true]{box-shadow:0 0 0 3px var(--red),0 4px 12px #000a;background:linear-gradient(#fff6dd,#ecd7a6)}
-#lures .none{background:linear-gradient(#4c3a28,#33261a)}#lures .none img{filter:brightness(0) opacity(.42)}
-#lures em{position:absolute;right:4px;bottom:4px;min-width:22px;padding:3px 5px;border-radius:11px;font:800 15px/1 var(--head);text-align:center;background:var(--bark);color:var(--paper)}
-#lures .none em{background:none;color:var(--brass);font-size:17px;display:flex;gap:3px;align-items:center}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.ic{flex:none;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.coin{font-style:normal}.coin::before{content:"€"}.sum{display:inline-flex;gap:.22em;white-space:nowrap;flex:none;color:var(--gold)}
+/* Ronde knop: dunne lijn op een zachte sluier */
+.rb{display:grid;justify-items:center;gap:6px;font-size:14px;line-height:1;text-shadow:0 1px 5px #0009}
+.rb>span:first-child{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;font-size:27px;background:var(--veil);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s}
+.rb>span+span{display:none}.new .rb>span+span,#rowing .rb>span+span{display:block}
+.rb img{width:44px;height:auto}.rb.on>span:first-child,.rb:active>span:first-child{background:#f6efdf33}
+.rb.sm>span:first-child{width:46px;height:46px;font-size:22px}.rb.sm img{width:32px}
+#top{position:fixed;inset:18px 18px auto;display:flex;justify-content:center;gap:16px;font-size:17px;text-shadow:0 1px 6px #0009;pointer-events:none}
+#side{position:fixed;top:14px;left:14px;display:grid;gap:10px}
+#money{position:fixed;top:14px;right:14px;display:flex;align-items:center;gap:8px;height:46px;padding:0 6px;font-size:17px;text-shadow:0 1px 6px #0009}#money .ic{font-size:21px}#money .sum{color:inherit}
+#ctl{position:fixed;inset:auto 0 0;padding:0 max(22px,calc(50% - 210px)) max(22px,env(safe-area-inset-bottom));pointer-events:none}#ctl button,#ctl .knob{pointer-events:auto}
+#say{min-height:24px;margin-bottom:18px;text-align:center;font-size:18px;line-height:1.3;text-shadow:0 1px 8px #000a;text-wrap:balance}
+.deck{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.deck>:last-child{justify-self:end}.deck>:first-child{justify-self:start}
+.ready #bait{grid-area:1/1}.ready #reel{grid-area:1/2}.ready #swap2{grid-area:1/3;justify-self:end}.live #rod{grid-area:1/1}.live #knob{grid-area:1/2}.live #reel{grid-area:1/3;justify-self:end}
+/* Kunstaas: één klein beeld, de rest pas als je erom vraagt */
+#lures{display:flex;justify-content:space-between;gap:4px;margin-bottom:20px;padding:6px;border-radius:20px;background:#131a1680}
+#lures button{position:relative;flex:1;height:58px;border-radius:15px}#lures img{width:100%;height:100%;object-fit:contain;padding:5px;opacity:.85}#lures [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink)}#lures [aria-pressed=true] img{opacity:1}
+#lures .none img{filter:grayscale(.6);opacity:.38}#lures em{position:absolute;right:8px;bottom:4px;font-style:normal;font-size:13px;line-height:1.2;text-shadow:0 1px 3px #000}#lures .none em{display:none}
 /* Werpen en inhalen */
-#reel{position:relative;width:124px;height:124px;border-radius:50%;flex:none}
-#reel>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#reel .face{filter:drop-shadow(0 7px 9px #000a)}#reel:active .face,#reel.on .face{transform:scale(.96);transform-origin:50% 50%}
-#reel b{position:absolute;inset:auto 0 -19px;text-align:center;font:800 19px/1 var(--head);text-shadow:0 1px 5px #000,0 0 3px #000}
-#ring{fill:none;stroke-width:8;stroke-linecap:round;stroke:#7fc29b}
-.cast .spool,.wind .float{display:none}
-#crank,#knobface{transform-origin:62px 62px}
-#rod>span:first-child{width:84px;height:84px;font-size:46px}
-.knob{position:relative;width:88px;text-align:center;touch-action:none;cursor:grab}
-.knob svg{width:88px;height:88px;filter:drop-shadow(0 6px 8px #000a)}#knobface{transform-origin:44px 44px}
-.knob b{position:absolute;inset:29px 0 auto;font:800 23px/1 var(--head);color:#1b1408;pointer-events:none}.knob small{font:600 14px/1 "Barlow",sans-serif;text-shadow:0 1px 4px #000c;display:block;margin-top:5px}
-.knob input{position:absolute;inset:0;opacity:0;pointer-events:none}.knob:focus-within svg{outline:3px solid #fff;border-radius:50%}
-#rowing .rb>span:first-child{width:84px;height:84px;font-size:42px}#rowing #ahead>span:first-child{width:112px;height:112px}#rowing #ahead img{width:104px;transform:rotate(-38deg)}
-/* Start */
-#start{position:fixed;inset:auto 0 0;padding:70px max(16px,calc(50% - 250px)) max(18px,env(safe-area-inset-bottom));background:linear-gradient(#0a0f0b00,#0a0f0bcc 45%)}
-#start h1,#load h1{margin:0;font:800 min(64px,17vw)/.9 var(--head);text-shadow:0 4px 18px #000a}
-#start>svg{width:100%;height:26px;margin:4px 0 12px;overflow:visible}
-#start .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{position:relative;display:grid;justify-items:center;align-content:end;height:146px;padding:0 8px 12px;border-radius:16px;color:var(--bark);font:800 24px/1 var(--head);background:linear-gradient(#fdf3d9,#dcc294);box-shadow:0 10px 22px #000a,inset 0 2px 0 #fff,inset 0 0 0 5px #fff3}
-.card img{width:100%;height:96px;object-fit:contain;filter:drop-shadow(0 7px 6px #4a2f0f77)}
-.card.shut img{filter:brightness(.25) sepia(1) opacity(.75)}.card .sum{font-size:24px}
-.card:active{transform:translateY(2px)}
+#reel{position:relative;width:96px;height:96px;border-radius:50%}#reel>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#reel b{position:absolute;inset:auto -20px -22px;text-align:center;font-size:14px;line-height:1;text-shadow:0 1px 5px #0009;display:none}.new #reel b{display:block}.new .deck{padding-bottom:16px}
+#ring{fill:none;stroke-width:3;stroke-linecap:round}.cast .spool,.wind .float{display:none}#crank{transform-origin:48px 48px}
+.face .disc{fill:#131a1659;stroke:#f6efdf66;stroke-width:1}#reel.on .disc,#reel:active .disc{fill:#f6efdf30}
+.knob{position:relative;width:76px;text-align:center;touch-action:none;cursor:grab}.knob svg{width:76px;height:76px}#knobface{transform-origin:38px 38px}
+.knob b{position:absolute;inset:27px 0 auto;font-size:19px;line-height:1.15;pointer-events:none}.knob small{display:none;font-size:14px;line-height:1;margin-top:6px;text-shadow:0 1px 5px #0009}.new .knob small{display:block}
+.knob input{position:absolute;inset:0;opacity:0;pointer-events:none}.knob:focus-within svg{outline:2px solid var(--ink);border-radius:50%}
+#rowing #ahead>span:first-child{width:84px;height:84px}#rowing #ahead img{width:70px;transform:rotate(-38deg)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 26px;border-radius:26px;font-size:18px;line-height:1.1;background:var(--ink);color:#1c241e;touch-action:manipulation}.pill:active{opacity:.8}.pill.soft{background:var(--veil);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.pill .sum{color:inherit}
+/* Hoofdscherm */
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:max(26px,env(safe-area-inset-top)) max(26px,calc(50% - 210px)) max(30px,env(safe-area-inset-bottom));background:linear-gradient(#131a16a6,#131a1600 32%,#131a1600 45%,#131a1699)}
+#start header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;font-size:17px;line-height:1.3;text-shadow:0 1px 6px #0009}
+#srank{flex:0 1 190px}.xp{display:block;height:2px;margin-top:8px;border-radius:1px;background:#f6efdf40}.xp em{display:block;height:100%;border-radius:1px;background:var(--gold)}#scash{font-size:20px}#scash .sum{color:inherit}
+#me{position:fixed;top:19px;left:22px;width:130px;font-size:17px;line-height:1.2;text-shadow:0 1px 6px #0009;pointer-events:none}#side:has(button:not([hidden]))+#me{left:76px}#sky{position:fixed;inset:0 0 auto;height:110px;background:linear-gradient(#131a1680,#131a1600);pointer-events:none}
+#start h1,#load h1{font-size:44px;line-height:1.05;letter-spacing:-.01em;text-shadow:0 2px 16px #0008}#start nav{display:grid;gap:12px;margin-top:22px}#start nav div{display:flex;gap:12px}#start nav div>*{flex:1;padding:0 10px}
 /* Resultaat */
-#end{position:fixed;inset:auto 0 0;max-height:58%;display:flex;flex-direction:column;padding:16px max(16px,calc(50% - 250px)) max(14px,env(safe-area-inset-bottom));color:var(--bark);background:linear-gradient(#fbf0d6,#e6d0a3);border-radius:24px 24px 0 0;box-shadow:0 -10px 30px #000a,inset 0 3px 0 #fff}
-#told{overflow-y:auto;min-height:0;touch-action:pan-y}#end h2{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;font:800 38px/.95 var(--head)}#end p{margin:4px 0 10px;line-height:1.35}
-#mat{position:relative;height:66px;margin:0 0 10px;border-radius:8px;background:linear-gradient(#f7cf3a,#e3a91a);overflow:hidden;box-shadow:inset 0 0 0 2px #7a520c55}
-#mat svg{position:absolute;inset:0;width:100%;height:100%}#mat img{position:absolute;left:0;top:3px;height:44px;width:0;object-fit:fill;filter:drop-shadow(0 3px 2px #6b460b99);transition:width 1.1s cubic-bezier(.2,.8,.3,1)}
-#size{color:var(--red)}#size small{font-size:20px;color:var(--bark);margin-left:8px}
-#log{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-#log li{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 12px 4px 8px;border-radius:12px;background:#fffaf0;box-shadow:0 2px 5px #6b460b44;font-weight:600;font-size:15px;line-height:1.15;animation:pop .45s cubic-bezier(.3,1.7,.5,1) backwards}
-#log img{width:46px;height:34px;object-fit:contain}#log .ic{font-size:26px;color:var(--red)}#log .lost img{filter:grayscale(1) opacity(.55)}#log .pay .sum{font-size:30px}
-@keyframes pop{from{transform:scale(.4);opacity:0}}
-#end .go{display:flex;gap:14px;align-items:center;padding-top:10px}
-.big{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 16px;border-radius:29px;font:800 25px/1 var(--head);color:#fff;text-shadow:0 1px 2px #5a0d06;background:linear-gradient(#f1553f,var(--red) 48%,var(--redlo));box-shadow:0 5px 0 #6d1109,0 10px 16px #0006,inset 0 2px 1px #fff8}
-.big:active{transform:translateY(4px);box-shadow:0 1px 0 #6d1109,inset 0 2px 1px #fff8}
-#end .rb{color:var(--bark);text-shadow:none}
+#end{position:fixed;inset:auto 0 0;max-height:56%;display:flex;flex-direction:column;padding:26px max(24px,calc(50% - 210px)) max(22px,env(safe-area-inset-bottom));background:linear-gradient(#141b1700,#141b17e6 34px)}
+#told{overflow-y:auto;min-height:0;touch-action:pan-y}#end h2{display:flex;justify-content:space-between;align-items:baseline;font-size:30px;line-height:1.1}#size small{font-size:17px;font-weight:400;color:var(--dim);margin-left:10px}#end p{margin:8px 0 6px;color:var(--dim)}
+#mat{position:relative;height:18px;margin:12px 0 4px}#mat svg{position:absolute;inset:0;width:100%;height:100%;opacity:.45}#mat i{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--gold);transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+#log{list-style:none;margin:10px 0 0;padding:0}#log li{display:flex;justify-content:space-between;gap:16px;padding:5px 0}#log li:first-child{font-size:19px}#log .lost{color:var(--warn)}
+#end .go{display:flex;gap:12px;padding-top:18px}#again{flex:1}
 /* Winkel */
-.shopping :is(#ctl,#side,#top,#start,#end){visibility:hidden}
-#shop{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 0 0}
-#shop header{display:flex;align-items:center;gap:12px;padding:0 16px}
-.rnd{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;font-size:26px;background:#0b130fb8;box-shadow:0 0 0 2px #fff3}
-#rankbar{flex:1;font:700 20px/1 var(--head)}#rankbar i{display:block;height:9px;margin-top:6px;border-radius:5px;background:#0009;box-shadow:inset 0 0 0 1px #fff3;overflow:hidden}#xp{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--brasslo),var(--brass));transition:width .6s}
-#purse{padding:7px 13px 7px 8px;border-radius:24px;background:#0b130fcc;box-shadow:0 0 0 2px var(--brass);font-size:28px}#purse.hit{animation:hit .5s}@keyframes hit{40%{transform:scale(1.22)}}
-#tabs{display:flex;justify-content:center;gap:6px;margin-top:10px;padding:0 12px}#tabs button{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 11px;border-radius:22px;font:700 clamp(15px,4.4vw,19px)/1 var(--head);background:#0b130f99}#tabs .ic{font-size:20px}#tabs [aria-pressed=true]{background:var(--paper);color:var(--bark)}
-#stage{flex:1;min-height:120px;touch-action:pan-y;cursor:grab;position:relative}
-#burst{position:absolute;left:50%;top:50%}#burst .coin{position:absolute;font-size:22px;animation:fly .9s ease-out forwards}@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:0}}
-#tag{margin:0 max(14px,calc(50% - 260px));padding:14px 16px 16px;border-radius:18px;color:var(--bark);background:linear-gradient(#fdf3d9,#e4cd9e);box-shadow:0 12px 26px #0009,inset 0 2px 0 #fff}
-#tag .what{display:flex;gap:14px;align-items:center;margin-bottom:12px}#tag .what>div{flex:1}#tag h2{margin:0 0 3px;font:800 32px/.95 var(--head)}#tag p{margin:0;font-size:16px;line-height:1.25}#tag .what svg{flex:0 0 132px;width:132px;border-radius:10px}
-#buy{width:100%;touch-action:manipulation}#buy .sum{font-size:28px}#buy:disabled{color:var(--bark);text-shadow:none;background:#cdb482;box-shadow:inset 0 2px 5px #6b460b77;position:relative;overflow:hidden}#buy:disabled:active{transform:none}
-#buy>i:first-child{position:absolute;inset:0 auto 0 0;background:linear-gradient(#f3c869,#d99a2c);z-index:0}#buy span{position:relative;z-index:1}#buy.mine{background:#5f7f48;color:#fff}
-#shelf{display:flex;gap:9px;margin-top:12px;padding:10px max(16px,calc(50% - 260px)) max(14px,env(safe-area-inset-bottom));overflow-x:auto;scroll-snap-type:x proximity;background:linear-gradient(#4a2d17,#241408);box-shadow:inset 0 3px 0 #8a5a30,0 -6px 14px #0007;scrollbar-width:none}#shelf::-webkit-scrollbar{display:none}
-#shelf button{position:relative;flex:0 0 88px;height:76px;border-radius:11px;background:linear-gradient(#e7d5ad,#bfa26c);scroll-snap-align:center;touch-action:pan-x;box-shadow:inset 0 2px 5px #5a3b1877}
-#shelf img{width:100%;height:100%;object-fit:contain;padding:5px;filter:drop-shadow(0 4px 3px #3b240a77)}#shelf [aria-pressed=true]{box-shadow:0 0 0 3.5px var(--red);background:linear-gradient(#fff6dd,#ecd7a6)}
-#shelf .far{background:linear-gradient(#6b5a43,#463826)}#shelf .far img{filter:brightness(.18) opacity(.7)}
-#shelf em{position:absolute;right:-3px;top:-6px;display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;font:800 16px/1 var(--head);color:#fff;background:#5f7f48;box-shadow:0 2px 4px #0007}#shelf .far em{background:var(--bark)}#shelf em .ic{font-size:15px}
-#page{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;margin-top:12px;padding:4px max(16px,calc(50% - 260px)) 28px;-webkit-overflow-scrolling:touch}
-.quest{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 14px 10px 8px;border-radius:16px;color:var(--bark);background:linear-gradient(#fdf3d9,#e4cd9e);box-shadow:0 7px 14px #0008,inset 0 2px 0 #fff;font:700 22px/1.05 var(--head)}
-.quest img{flex:none;width:104px;height:76px;object-fit:contain;filter:drop-shadow(0 5px 4px #4a2f0f77)}.quest>div{flex:1}.quest .sum{font-size:30px}
-.pips{display:flex;gap:6px;margin-top:7px}.pips i{width:20px;height:20px;border-radius:50%;background:#0002;box-shadow:inset 0 0 0 2px #6b460b66}.pips .hit{background:var(--red);box-shadow:none}
-.stamps{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}.stamps i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:2.5px dashed #fff5}.stamps i.hit{border:3px solid var(--brass);background:#0b130f99}.stamps img{width:40px}.stamps .hit{transform:rotate(var(--r))}
-.fish{position:relative;height:96px;margin-bottom:12px;border-radius:10px;color:#3b2503;background:linear-gradient(#f7cf3a,#e3a91a);box-shadow:0 7px 14px #0008;overflow:hidden}.fish>svg{position:absolute;inset:0;width:100%;height:100%}
-.fish .pike{position:absolute;left:0;top:26px;height:46px;object-fit:fill;filter:drop-shadow(0 4px 3px #6b460b99)}.fish .bait{position:absolute;right:8px;bottom:18px;width:46px}.fish b{position:absolute;left:10px;top:4px;font:800 24px/1 var(--head)}.fish span{position:absolute;right:10px;top:7px;font:700 16px/1 var(--head)}.fish .ic{position:static;display:inline;width:.8em;height:.8em;fill:var(--red);stroke:var(--red);margin-left:6px}
-.none-yet{text-align:center;padding:20px 0}.none-yet img{width:88%;margin:0 auto 12px;filter:brightness(0) opacity(.45)}.none-yet b{font:800 26px/1.1 var(--head)}
-#wipe{display:block;margin:20px auto 0;min-height:44px;padding:0 18px;border-radius:22px;background:#0b130f99;font-weight:600;font-size:15px;touch-action:manipulation}
-#load{position:fixed;inset:0;display:grid;place-content:center;gap:16px;text-align:center;background:linear-gradient(#7d8a92,#d9b183 48%,#4a4a38 52%,#23271d)}
-#load div{height:8px;width:240px;margin:auto;background:#0005;border-radius:4px}#bar{display:block;height:100%;width:0;background:var(--red);border-radius:4px}
-@media(min-aspect-ratio:1/1) and (max-height:560px){#shop{display:grid;grid-template:auto 1fr auto/1fr 1fr}#shop header{grid-area:1/1}#tabs{grid-area:1/2;margin:0}#stage{grid-area:2/1/3/2}#tag{grid-area:2/2;align-self:center;margin:0 16px}#shelf{grid-area:3/1/4/3;margin:0}#page{grid-area:2/1/4/3}#end{max-height:84%;left:42%}#say{margin-bottom:4px}#lures{margin-bottom:8px}#lures button{height:48px}}
+.shopping :is(#ctl,#side,#me,#sky,#top,#money,#start,#end){visibility:hidden}
+#shop{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:max(14px,env(safe-area-inset-top));background:linear-gradient(#0c110e99,#0c110e00 24%)}
+#shop header{display:flex;align-items:center;gap:14px;padding:0 22px 0 12px;font-size:17px;line-height:1.2}#close{display:grid;place-items:center;width:44px;height:44px;font-size:24px}#rankbar{flex:1;max-width:190px}#purse{margin-left:auto;font-size:20px}
+#tabs{display:flex;justify-content:center;gap:26px;margin-top:8px}#tabs button{height:44px;color:var(--dim);border-bottom:1px solid #0000}#tabs [aria-pressed=true]{color:var(--ink)}#tabs button span{padding-bottom:5px;border-bottom:1px solid #0000}#tabs [aria-pressed=true] span{border-color:var(--ink)}
+#stage{flex:1;min-height:130px;touch-action:pan-y;cursor:grab}
+#tag{padding:44px max(26px,calc(50% - 230px)) 0;background:linear-gradient(#0f1511 0,#0f1511 0);background:linear-gradient(#0f151100,#0f1511e0 60px)}
+#tag .what{display:flex;gap:20px;align-items:center;margin-bottom:18px}#tag .what>div:first-child{flex:1}#tag h2{font-size:27px;line-height:1.1;margin-bottom:5px}#tag p{margin:0;color:var(--dim);line-height:1.35}#iart{flex:0 0 112px}#iart svg{width:112px;border-radius:12px;filter:saturate(.62) brightness(.92);opacity:.92}
+#buy{width:100%}#buy:disabled{opacity:1;background:none;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line);position:relative;overflow:hidden}#buy>i:first-child{position:absolute;inset:auto auto 0 0;height:2px;background:var(--gold)}
+#shelf{display:flex;gap:4px;padding:16px max(18px,calc(50% - 230px)) max(18px,env(safe-area-inset-bottom));overflow-x:auto;background:#0f1511e0;scrollbar-width:none}#shelf::-webkit-scrollbar{display:none}
+#shelf button{position:relative;flex:0 0 76px;height:62px;border-radius:15px;touch-action:pan-x}#shelf img{width:100%;height:100%;object-fit:contain;padding:7px;opacity:.6;transition:opacity .2s}#shelf [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--line);background:#f6efdf14}#shelf [aria-pressed=true] img{opacity:1}#shelf .far img{filter:grayscale(1) brightness(.6)}
+#shelf em{position:absolute;right:7px;top:5px;font-style:normal;font-size:13px;line-height:1}#shelf .far em{opacity:.7}
+#page{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;margin-top:8px;padding:0 max(26px,calc(50% - 230px)) 30px;background:#0f1511b8;-webkit-overflow-scrolling:touch}
+.quest{display:flex;align-items:center;gap:18px;padding:16px 0;border-bottom:1px solid #f6efdf1f;font-size:17px;line-height:1.3}.quest img{flex:none;width:72px;height:52px;object-fit:contain}.quest>div{flex:1}.quest .sum{font-size:18px}.pips{display:flex;gap:6px;margin-top:7px}.pips i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--dim)}.pips .hit{background:var(--gold);box-shadow:none}
+.note{padding:18px 0;color:var(--dim);font-size:15px}
+.fish{position:relative;height:96px;border-bottom:1px solid #f6efdf1f}.fish>svg{position:absolute;inset:auto 0 0;width:100%;height:9px;opacity:.28}.fish .pike{position:absolute;left:0;top:38px;height:40px;object-fit:fill}.fish b{position:absolute;left:0;top:12px;line-height:1.2}.fish span{position:absolute;right:0;top:12px;color:var(--dim);font-size:15px;line-height:1.4}.fish .ic{display:inline;width:.72em;height:.72em;fill:var(--gold);stroke:var(--gold);margin-left:7px}
+.none-yet{text-align:center;padding:40px 0;color:var(--dim)}.none-yet img{width:80%;margin:0 auto 18px;filter:brightness(0);opacity:.4}
+#wipe{display:block;margin:22px auto 0;min-height:44px;padding:0 18px;color:var(--dim);font-size:15px;touch-action:manipulation}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:22px;text-align:center;background:linear-gradient(#7f8a8c,#c9b08c 50%,#3b3f33 50.500%,#23271f)}#load div{height:2px;width:180px;margin:auto;background:#f6efdf40}#bar{display:block;height:100%;width:0;background:var(--ink)}
+@media(min-aspect-ratio:1/1) and (max-height:560px){#shop{display:grid;grid-template:auto 1fr auto/1fr 1fr}#shop header{grid-area:1/1}#tabs{grid-area:1/2;margin:0}#stage{grid-area:2/1/3/2}#tag{grid-area:2/2;align-self:center;background:none;padding:0 26px}#shelf{grid-area:3/1/4/3}#page{grid-area:2/1/4/3}#end{max-height:90%;left:45%;background:linear-gradient(90deg,#141b1700,#141b17e6 40px);padding-left:60px}#say{margin-bottom:8px}#lures{margin-bottom:10px}#start nav{margin-top:12px;max-width:420px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -118,30 +84,31 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.500l2.900 6.100 6.600.8-4.900 4.500 1.300 6.600L12 17.200l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.8z" fill="currentColor"/></symbol><symbol id="i-rod" viewBox="0 0 24 24"><path d="M4 21.500L9 11Q12 4 20 3.500" stroke-width="2.600"/><path d="M20 3.500v9" stroke-width="1.200"/><path d="M14.500 20.500v-7M11.500 16l3-3 3 3"/></symbol><symbol id="i-reed" viewBox="0 0 24 24"><path d="M3 20q4.500-2 9 0t9 0M8 18Q7 10 8.500 5M13 18q0-9 2-14M17.500 18q0-6 2-9"/><path d="M8.500 7.500V3.500M15 6.500l.4-4" stroke-width="4"/></symbol>
 </defs></svg>
 <canvas id="view" aria-label="Uitzicht over een polderplas; sleep om rond te kijken en te richten"></canvas>
+<div id="sky" hidden></div>
 <div id="top"><span id="state"></span><span id="dist"></span></div>
 <div id="side"><button id="uw" class="rb sm" aria-pressed="false" hidden><span><svg class="ic"><use href="#i-dive"/></svg></span><span>Onder water</span></button><button id="place" class="rb sm" hidden><span><svg class="ic"><use href="#i-reed"/></svg></span><span>Naar de kant</span></button><button id="anchor" class="rb sm" hidden><span><img data-ph="anker" alt=""></span><span id="anchorcap">Anker uit</span></button></div>
+<div id="me" hidden><span id="mlevel"></span><i class="xp"><em id="mxp"></em></i></div>
+<button id="money" hidden aria-label="Winkel"><svg class="ic"><use href="#i-bag"/></svg><span class="sum"><i class="coin"></i><span id="cash">0</span></span></button>
 <div id="ctl" hidden>
   <div id="say" role="status"></div>
-  <div id="lures" role="group" aria-label="Kunstaas kiezen"></div>
-  <div class="deck" id="fishing">
-    <button id="money" class="rb"><span><svg class="ic"><use href="#i-bag"/></svg></span><span class="sum" style="font-size:20px"><i class="coin"></i><span id="cash">0</span></span></button>
+  <div id="lures" role="group" aria-label="Kunstaas kiezen" hidden></div>
+  <div class="deck ready" id="fishing">
+    <button id="bait" class="rb" aria-expanded="false"><span><img id="baitart" alt=""></span><span>Aas</span></button>
     <button id="rod" class="rb" hidden><span><svg class="ic"><use href="#i-rod"/></svg></span><span>Hengel op</span></button>
-    <div class="knob" id="knob" hidden><svg viewBox="0 0 88 88" aria-hidden="true"><defs><radialGradient id="kg" cx=".35" cy=".28" r=".9"><stop stop-color="#fff3c4"/><stop offset=".5" stop-color="#e8b04a"/><stop offset="1" stop-color="#8a5b13"/></radialGradient></defs><g id="knobface"><path id="teeth" fill="#2a2016"/><circle cx="44" cy="44" r="33" fill="url(#kg)"/><path d="M44 5l5 9h-10z" fill="#d8321f"/></g><circle cx="44" cy="44" r="23" fill="#fbe7b2" stroke="#8a5b13" stroke-width="1.500"/></svg><b id="dragv"></b><small>Slip</small><input id="drag" type="range" min="3" max="55" step="1" value="11" aria-label="Slip"></div>
+    <div class="knob" id="knob" hidden><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="29" fill="#131a1659" stroke="#f6efdf66"/><path d="M12.500 63.500A36 36 0 1 1 63.500 63.500" fill="none" stroke="#f6efdf40"/><g id="knobface"><circle cx="38" cy="2.500" r="3" fill="#f6efdf"/></g></svg><b id="dragv"></b><small>Slip</small><input id="drag" type="range" min="3" max="55" step="1" value="11" aria-label="Slip"></div>
     <button id="reel" class="cast" aria-label="Werpen">
-      <svg class="face" viewBox="0 0 124 124" aria-hidden="true"><defs><radialGradient id="fl" cx=".36" cy=".28" r=".85"><stop stop-color="#ff8d74"/><stop offset=".45" stop-color="#d8321f"/><stop offset="1" stop-color="#7e150b"/></radialGradient><radialGradient id="sp" cx=".36" cy=".28" r=".9"><stop stop-color="#9aa39b"/><stop offset=".5" stop-color="#39433c"/><stop offset="1" stop-color="#121814"/></radialGradient></defs>
-        <g class="float"><circle cx="62" cy="62" r="49" fill="#fff8e8"/><circle cx="62" cy="62" r="42" fill="url(#fl)"/><path d="M62 82V44M47 58l15-15 15 15" fill="none" stroke="#fff8e8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>
-        <g class="spool"><circle cx="62" cy="62" r="49" fill="url(#sp)"/><circle cx="62" cy="62" r="47.500" fill="none" stroke="#e8b04a" stroke-width="3"/><g id="crank"><g fill="#0e1410"><circle cx="89.8" cy="77.9" r="7"/><circle cx="62.1" cy="94.0" r="7"/><circle cx="34.3" cy="78.1" r="7"/><circle cx="34.2" cy="46.1" r="7"/><circle cx="61.9" cy="30.0" r="7"/><circle cx="89.7" cy="45.9" r="7"/></g><rect x="57" y="22" width="10" height="42" rx="5" fill="#d9dedb"/><circle cx="62" cy="62" r="9" fill="#e8b04a"/><circle cx="62" cy="24" r="11" fill="#d9a066" stroke="#7a4d22" stroke-width="2"/></g></g></svg>
-      <svg viewBox="0 0 124 124" aria-hidden="true"><circle cx="62" cy="62" r="57" fill="none" stroke="#0008" stroke-width="8"/><circle id="ring" cx="62" cy="62" r="57" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 62 62)"/><path id="mark" d="M62 -2v14" stroke="#fff6e2" stroke-width="4" stroke-linecap="round"/></svg><b id="reelcap"></b></button>
+      <svg class="face" viewBox="0 0 96 96" aria-hidden="true"><circle class="disc" cx="48" cy="48" r="40"/><g class="float" fill="none" stroke="#f6efdf" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M48 60V36M39 45l9-9 9 9"/></g><g class="spool" fill="none" stroke="#f6efdf" stroke-width="1.500"><circle cx="48" cy="48" r="21" opacity=".5"/><g id="crank"><path d="M48 48V22" stroke-linecap="round"/><circle cx="48" cy="17" r="5" fill="#f6efdf"/><circle cx="48" cy="48" r="3" fill="#f6efdf"/></g></g></svg>
+      <svg viewBox="0 0 96 96" aria-hidden="true"><circle id="ring" cx="48" cy="48" r="45.500" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 48 48)"/><path id="mark" d="M48 -1v7" stroke="#f6efdf" stroke-width="1.500"/></svg><b id="reelcap"></b></button>
     <button id="swap2" class="rb" hidden><span id="swapart"></span><span id="swapcap"></span></button>
   </div>
   <div class="deck" id="rowing" hidden><button id="left" class="rb"><span><svg class="ic"><use href="#i-left"/></svg></span><span>Links</span></button><button id="ahead" class="rb"><span><img data-ph="riem" alt=""></span><span>Roeien</span></button><button id="right" class="rb"><span><svg class="ic"><use href="#i-right"/></svg></span><span>Rechts</span></button></div>
-  <div class="deck" id="moor" style="justify-content:center;margin-top:12px" hidden><button id="swap" class="big" style="flex:0 1 240px"><svg class="ic" style="font-size:28px"><use href="#i-rod"/></svg>Hier vissen</button></div>
+  <div id="moor" style="text-align:center;margin-top:18px" hidden><button id="swap" class="pill soft">Hier vissen</button></div>
 </div>
-<section id="end" hidden><div id="told"><h2><span id="head"></span><b id="size"></b></h2><p id="tip"></p><div id="mat"><svg preserveAspectRatio="none" class="ruler"></svg><img id="catch" alt=""></div><ul id="log"></ul></div><div class="go"><button id="spend" class="rb sm"><span><svg class="ic" style="color:#fff6e2"><use href="#i-bag"/></svg></span><span>Winkel</span></button><button id="again" class="big">Opnieuw werpen</button></div></section>
-<section id="start" hidden><h1>Strakke Lijn</h1><svg viewBox="0 0 340 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6H322q9 0 9 8t-7 8-7-7" fill="none" stroke="#fff6e2" stroke-width="2.200" stroke-linecap="round"/></svg><div class="pick"><button id="bank" class="card"><img data-ph="molen" alt="">Vanaf de kant</button><button id="boat" class="card"><img data-ph="boot" alt=""><span id="boatcap"></span></button></div></section>
-<section id="shop" hidden aria-label="Hengelsportzaak"><header><button id="close" class="rnd" aria-label="Terug naar het water"><svg class="ic"><use href="#i-back"/></svg></button><div id="rankbar"><span id="level"></span><i><em id="xp"></em></i></div><div id="purse" class="sum"><i class="coin"></i><span id="gold"></span></div></header>
-<nav id="tabs"><button id="tab-winkel"><svg class="ic"><use href="#i-bag"/></svg>Winkel</button><button id="tab-opdrachten"><svg class="ic"><use href="#i-list"/></svg>Opdrachten</button><button id="tab-vangstboek"><svg class="ic"><use href="#i-book"/></svg>Vangsten</button></nav>
-<div id="stage" aria-hidden="true"><div id="burst"></div></div><div id="tag"><div class="what"><div><h2 id="iname"></h2><p id="itext"></p></div><div id="iart" style="flex:0 0 132px"></div></div><button id="buy" class="big"></button></div><div id="shelf" role="group" aria-label="Producten"></div><div id="page" hidden></div></section>
+<section id="end" hidden><div id="told"><h2><span id="head"></span><b id="size"></b></h2><p id="tip"></p><div id="mat"><svg class="ruler"></svg><i id="catch"></i></div><ul id="log"></ul></div><div class="go"><button id="spend" class="pill soft">Winkel</button><button id="again" class="pill">Verder vissen</button></div></section>
+<section id="start" hidden><header><div id="srank"><span id="slevel"></span><i class="xp"><em id="sxp"></em></i></div><span id="scash"></span></header><div><h1>Strakke Lijn</h1><nav><button id="bank" class="pill">Vissen</button><div><button id="boat" class="pill soft">Met de boot</button><button id="sshop" class="pill soft">Winkel</button></div></nav></div></section>
+<section id="shop" hidden aria-label="Hengelsportzaak"><header><button id="close" aria-label="Terug naar het water"><svg class="ic"><use href="#i-back"/></svg></button><div id="rankbar"><span id="level"></span><i class="xp"><em id="xp"></em></i></div><div id="purse" class="sum"><i class="coin"></i><span id="gold"></span></div></header>
+<nav id="tabs"><button id="tab-winkel"><span>Winkel</span></button><button id="tab-opdrachten"><span>Opdrachten</span></button><button id="tab-vangstboek"><span>Vangsten</span></button></nav>
+<div id="stage" aria-hidden="true"></div><div id="tag"><div class="what"><div><h2 id="iname"></h2><p id="itext"></p></div><div id="iart"></div></div><button id="buy" class="pill"></button></div><div id="shelf" role="group" aria-label="Producten"></div><div id="page" hidden></div></section>
 <div id="load"><h1>Strakke Lijn</h1><p id="loadmsg" style="margin:0"></p><div><span id="bar"></span></div></div>
 <script>
 /*BUNDLE*/
