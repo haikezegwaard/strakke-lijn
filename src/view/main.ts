@@ -1,8 +1,9 @@
 import { DT, Game, kg, type Cause, type Stand } from '../sim/game.ts';
 import { LURES } from '../sim/lures.ts';
-import { BANK, Pond, depth } from '../sim/pond.ts';
+import { BANK, Pond, depth, shore } from '../sim/pond.ts';
 import { Boat } from '../sim/boat.ts';
 import { clamp } from '../sim/rng.ts';
+import { Gaze } from './gaze.ts';
 import { View } from './view.ts';
 import { lineSounds, splash, swish, wake } from './sound.ts';
 
@@ -18,13 +19,17 @@ const hot = (globalThis as unknown as { claude?: { hot?: Hot } }).claude?.hot;
 const seed = () => Math.floor(Math.random() * 2 ** 31);
 
 let view: View | null = null, log: Entry[] = [], bait = LURES[0];
-const pond = new Pond(seed()), boat = new Boat(BANK.x - 3.6, BANK.z + 3.4, 0.35), stand: Stand = { x: BANK.x, z: BANK.z, boat: false };
+const pond = new Pond(seed()), boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35), stand: Stand = { x: BANK.x, z: BANK.z, boat: false };
 let game = new Game(seed(), bait, pond, stand);
 /** `look` is de gekozen richting; `sail` = aan de riemen in plaats van de hengel. */
 let look = 0, sail = false, aimed = false, under = false, charge = 0, charging = false, acc = 0, last = 0, clock = 0, wasPhase = game.phase, wasY = 1, playing = false;
 const held = { reel: false, rod: false, left: false, right: false, ahead: false };
 type Hold = keyof typeof held;
-const wasWet = [false, false];
+const wasWet = [false, false], gaze = new Gaze();
+/** Draait het lichaam mee? Alleen als je met de hengel klaarstaat. */
+const body = () => game.phase === 'klaar' && !sail;
+/** Ligt er water in de kijkrichting? */
+const overWater = () => shore(stand.x + Math.sin(look) * 6, stand.z + Math.cos(look) * 6) > 0.5;
 
 function seat() { if (stand.boat) { stand.x = boat.x - Math.sin(boat.yaw) * 0.35; stand.z = boat.z - Math.cos(boat.yaw) * 0.35; } else { stand.x = BANK.x; stand.z = BANK.z; } }
 function release() { for (const k of Object.keys(held) as Hold[]) held[k] = false; charging = false; document.querySelectorAll('button.on').forEach(b => b.classList.remove('on')); }
@@ -33,14 +38,14 @@ function fresh() { game = new Game(seed(), bait, pond, stand); wasPhase = game.p
 function go(toBoat: boolean) {
   stand.boat = toBoat; sail = toBoat; aimed = false; look = toBoat ? boat.yaw : 0;
   if (toBoat) boat.anchor = null;
-  seat(); fresh(); if (view) view.yaw = look; playing = true; $('start').hidden = true; $('end').hidden = true;
+  seat(); gaze.reset(); fresh(); if (view) view.yaw = look; playing = true; $('start').hidden = true; $('end').hidden = true;
 }
 
 function press(k: Hold, down: boolean, el: HTMLElement) {
   if (down) wake();
   el.classList.toggle('on', down);
   if (k === 'reel' && game.phase === 'klaar') {
-    if (view?.throwing) return;
+    if (view?.throwing || (down && !overWater())) return;
     if (down) { charging = true; charge = 0; }
     else if (charging) {
       const p = Math.max(charge, 0.12), g = game; charging = false; swish(p);
@@ -61,17 +66,22 @@ const keyFor = (key: string): Hold | null => sail ? ({ ArrowLeft: 'left', ArrowR
 addEventListener('keydown', e => {
   if (!playing || !$('end').hidden || (e.key === ' ' && e.target instanceof HTMLButtonElement && e.target.id !== 'reel')) return;
   const k = keyFor(e.key); if (k) { e.preventDefault(); if (!e.repeat) press(k, true, $(k)); return; }
-  if (e.target !== drag && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const s = e.key === 'ArrowLeft' ? -1 : 1; if (game.phase === 'klaar') turn(s * 0.06); else { drag.valueAsNumber += s; showDrag(); } }
+  if (e.target !== drag && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const s = e.key === 'ArrowLeft' ? -1 : 1; if (game.phase === 'klaar') { aimed = true; look += s * 0.06; } else { drag.valueAsNumber += s; showDrag(); } }
 });
 addEventListener('keyup', e => { const k = keyFor(e.key); if (k && (held[k] || charging)) press(k, false, $(k)); });
 addEventListener('blur', () => { if (charging && view) view.charge = 0; release(); });
 
-// Richten: sleep over het water
-function turn(d: number) { if (game.phase !== 'klaar' || view?.throwing) return; aimed = true; look += d; if (!stand.boat) look = clamp(look, -1.15, 1.15); }
-let dragX: number | null = null;
-cv.addEventListener('pointerdown', e => { dragX = e.clientX; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', e => { if (dragX === null) return; turn(((dragX - e.clientX) / cv.clientWidth) * 1.1); dragX = e.clientX; });
-for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { dragX = null; });
+// Rondkijken: sleep over het beeld, ook terwijl je andere duim een knop vasthoudt
+let finger: { id: number; x: number; y: number; t: number } | null = null;
+cv.addEventListener('pointerdown', e => { if (!playing || finger) return; finger = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!finger || e.pointerId !== finger.id) return;
+  // Het beeld plakt aan je vinger: een schermbreedte is ongeveer één kijkhoek
+  const k = 1 / Math.max(cv.clientHeight, 1), dx = (finger.x - e.clientX) * k * 1.25, dy = (e.clientY - finger.y) * k * 1.1, dt = clamp((e.timeStamp - finger.t) / 1000, 0.004, 0.1);
+  const t = gaze.drag(dx, dy, dt, body()); if (!charging && !view?.throwing) look += t;
+  if (Math.abs(dx) > 0.002) aimed = true; finger.x = e.clientX; finger.y = e.clientY; finger.t = e.timeStamp;
+});
+for (const n of ['pointerup', 'pointercancel'] as const) cv.addEventListener(n, e => { if (finger?.id !== e.pointerId) return; gaze.release(e.timeStamp - finger.t > 70); finger = null; });
 
 for (const l of LURES) {
   const b = document.createElement('button'); b.textContent = l.name; b.id = `aas-${l.id}`;
@@ -82,7 +92,7 @@ function showDrag() { $('dragv').textContent = `${kg(drag.valueAsNumber)} kg`; $
 drag.addEventListener('input', showDrag);
 $('uw').addEventListener('click', () => { under = !under; $('uw').setAttribute('aria-pressed', String(under)); $('uw').textContent = under ? 'Boven water' : 'Onder water'; });
 $('place').addEventListener('click', () => go(!stand.boat));
-$('swap').addEventListener('click', () => { sail = !sail; release(); if (!sail) look = view?.yaw ?? boat.yaw; else look = boat.yaw; });
+$('swap').addEventListener('click', () => { sail = !sail; release(); look = boat.yaw; if (view) view.yaw = sail ? boat.yaw : view.yaw; });
 $('anchor').addEventListener('click', () => { if (boat.anchor) boat.anchor = null; else { boat.anchor = { x: boat.x, z: boat.z }; pond.disturb(boat.x, boat.z, 1, 1); view?.splash(boat.x + Math.sin(boat.yaw) * 1.9, boat.z + Math.cos(boat.yaw) * 1.9, 0.5); splash(0.4); } });
 $('again').addEventListener('click', () => { if (game.result?.cause === 'geland') pond.replace(game.who); look = view?.yaw ?? look; fresh(); $('end').hidden = true; });
 $('bank').addEventListener('click', () => { wake(); go(false); });
@@ -90,8 +100,8 @@ $('boat').addEventListener('click', () => { wake(); go(true); });
 
 function say(): string {
   const g = game;
-  if (sail) return boat.anchor ? 'Het anker ligt uit: haal het eerst op' : boat.speed < 0.15 && !held.ahead ? 'Roei naar een stek en laat je het laatste stuk drijven' : '';
-  if (g.phase === 'klaar') return view?.throwing ? '' : charging ? 'Loslaten om te werpen' : aimed ? bait.hint : 'Sleep over het water om te richten';
+  if (sail) return boat.anchor ? 'Het anker ligt uit: haal het eerst op' : boat.speed < 0.15 && !held.ahead ? aimed ? 'Roei naar een stek en laat je het laatste stuk drijven' : 'Sleep om rond te kijken' : '';
+  if (g.phase === 'klaar') return view?.throwing ? '' : charging ? 'Loslaten om te werpen' : !overWater() ? 'Draai naar het water om te werpen' : aimed ? bait.hint : 'Sleep om rond te kijken en te richten';
   if (g.phase === 'binnenvissen') {
     if (g.mood === 'merkt') return 'Er beweegt iets onder water';
     if (g.mood === 'volgt') return `Hij volgt je ${bait.name.toLowerCase()}`;
@@ -129,6 +139,7 @@ function frame(ms: number) {
   while (acc >= DT) { const [fx, fz] = stand.boat ? game.pullOnStand() : [0, 0]; boat.step(DT, helm, fx, fz); seat(); game.step(input); acc -= DT; }
   pond.disturb(boat.x, boat.z, helm.ahead || helm.left || helm.right ? 1 : 0, dt);
   if (sail) look = boat.yaw;
+  { const t = gaze.step(dt, body(), game.phase !== 'klaar' || (sail && (helm.ahead || helm.left || helm.right)), charging || view!.throwing || game.phase === 'einde'); if (!charging && !view!.throwing) look += t; }
   // Riemen: kringen en geluid als het blad het water raakt
   for (const i of [0, 1]) { const wet = sail && boat.oar[i] < 0.45 && (helm.ahead || helm.left || helm.right); if (wet !== wasWet[i]) { const s = i ? 1 : -1, k = wet ? 0.9 : -0.9; view!.ring(boat.x + Math.cos(boat.yaw) * s * 1.7 + Math.sin(boat.yaw) * k, boat.z - Math.sin(boat.yaw) * s * 1.7 + Math.cos(boat.yaw) * k, 0.8); if (wet) splash(0.12); wasWet[i] = wet; } }
   if (game.phase !== wasPhase) {
@@ -146,7 +157,7 @@ function frame(ms: number) {
   show('lures', ready && !sail && !busy); show('sliprow', !ready); show('meterbox', !sail); show('fishing', !sail); show('rowing', sail); show('tools', stand.boat && ready && !busy);
   text('swap', sail ? 'Vissen' : 'Varen'); text('anchor', boat.anchor ? 'Anker ophalen' : 'Anker uit'); show('rod', !ready); show('ctl', playing);
   view!.under = under; if (charging) view!.charge = charge;
-  view!.draw(game, boat, look, sail, clock, dt);
+  view!.draw(game, boat, look, sail, gaze, clock, dt);
 
   text('reel', ready ? 'Werpen' : 'Inhalen');
   const strain = ready ? charge * (busy ? 1 : 0) : game.phase === 'einde' ? 0 : game.tension / game.strength, fill = $('fill');

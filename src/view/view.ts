@@ -189,7 +189,7 @@ export class View {
   }
 
   /** `look` is de gekozen kijkrichting; `sail` = varen in plaats van vissen. */
-  draw(g: Game, boat: Boat, look: number, sail: boolean, time: number, dt: number) {
+  draw(g: Game, boat: Boat, look: number, sail: boolean, head: { yaw: number; pitch: number }, time: number, dt: number) {
     dt = clamp(dt, 0.001, 0.05); // een stap van nul zou de slinger door nul laten delen
     const gl = this.gl, cw = this.cv.clientWidth, ch = this.cv.clientHeight; this.scaler.frame(dt); const sc = this.scaler.scale;
     const W = Math.max(1, Math.round(cw * sc)), H = Math.max(1, Math.round(ch * sc)); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
@@ -218,11 +218,12 @@ export class View {
     this.stow += ((sail ? 1 : 0) - this.stow) * Math.min(1, 4 * dt);
     const eyeH = inBoat ? 1.42 + heave * 1.5 : 1.75, climb = fight ? 0.075 * g.rod : g.phase === 'vlucht' ? clamp(Math.atan2(-g.lure.y - eyeH, R0 + 0.5) * 0.7 + 0.08, 0, 0.3) : this.charge * 0.1;
     this.lift += (climb - this.lift) * Math.min(1, (g.phase === 'vlucht' ? 5 : 1.8) * dt);
-    const rel = turnTo(boat.yaw, this.yaw), tiltP = inBoat ? 0.55 * (this.pitchB.x * Math.cos(rel) + this.roll.x * Math.sin(rel)) : 0, tiltR = inBoat ? 0.55 * (this.roll.x * Math.cos(rel) - this.pitchB.x * Math.sin(rel)) : 0;
-    const pitch = -0.115 - (inBoat ? 0.03 : 0) - 0.2 * this.stow + this.lift + 0.004 * Math.sin(time * 0.5) + tiltP;
-    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), fwd: V3 = [sy, 0, cy], rt: V3 = [cy, 0, -sy];
+    const hy = this.yaw + head.yaw, rel = turnTo(boat.yaw, hy), tiltP = inBoat ? 0.55 * (this.pitchB.x * Math.cos(rel) + this.roll.x * Math.sin(rel)) : 0, tiltR = inBoat ? 0.55 * (this.roll.x * Math.cos(rel) - this.pitchB.x * Math.sin(rel)) : 0;
+    const pitch = -0.115 - (inBoat ? 0.03 : 0) - 0.2 * this.stow + this.lift + 0.004 * Math.sin(time * 0.5) + tiltP + head.pitch;
+    // Lichaam (fwd, rt) draagt de hengel; het hoofd (F, R, U) kijkt daar los van rond
+    const fwd: V3 = [Math.sin(this.yaw), 0, Math.cos(this.yaw)], rt: V3 = [fwd[2], 0, -fwd[0]], sy = Math.sin(hy), cy = Math.cos(hy), sp = Math.sin(pitch), cp = Math.cos(pitch), side0: V3 = [cy, 0, -sy];
     const B: V3 = add([g.stand.x, 0, g.stand.z], fwd, inBoat ? 0.5 - 0.55 * this.stow : 0), E: V3 = add([B[0], eyeH + 0.008 * Math.sin(time * 0.8), B[2]], fwd, -0.5), F: V3 = [sy * cp, sp, cy * cp], U0: V3 = [-sy * sp, cp, -cy * sp];
-    const R = norm(add(rt, U0, tiltR)), U = norm(add(U0, rt, -tiltR)), ky = 1 / Math.tan((this.fov * Math.PI) / 360), kx = (ky * H) / W;
+    const R = norm(add(side0, U0, tiltR)), U = norm(add(U0, side0, -tiltR)), ky = 1 / Math.tan((this.fov * Math.PI) / 360), kx = (ky * H) / W;
     let mir = 0;
     const cam = (p: Prog) => { gl.useProgram(p.p); p.set('E', ...E); p.set('R', ...R); p.set('U', ...U); p.set('F', ...F); p.set('K', kx, ky); p.set('T', time); p.set('mir', mir); p.set('hdr', mir); };
 
@@ -254,7 +255,7 @@ export class View {
       cam(this.p.fish); const p = this.p.fish, L = g.fish.length / 100, shake = fight && g.move === 'kopschudden';
       if (this.trophy > 0) {
         const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), 0.9), c = add(add(E, F, d), U, d * (land ? 0.12 : 0.17) - (1 - e) * 1.2);
-        const yw = -Math.PI / 2 + this.yaw + 0.22 * Math.sin(time * 0.6); face = [Math.sin(yw), 0, Math.cos(yw)]; mouth = add(c, face, L * 0.485);
+        const yw = -Math.PI / 2 + hy + 0.22 * Math.sin(time * 0.6); face = [Math.sin(yw), 0, Math.cos(yw)]; mouth = add(c, face, L * 0.485);
         p.set('P', ...c); p.set('A', L, yw, 0.03 * Math.sin(time * 0.9), 0); p.set('W', time * 2, 0.035, 4); p.set('roll', 0.1 * Math.sin(time * 0.7)); p.set('show', 1);
       } else {
         const v = g.pos; if (Math.hypot(v.vx, v.vz) > 0.08) this.heading += turnTo(this.heading, Math.atan2(v.vx, v.vz)) * Math.min(1, 5 * dt);

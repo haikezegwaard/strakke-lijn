@@ -27,7 +27,7 @@ Materiaal- en gewichtswaarden zijn startwaarden en nog niet geijkt aan echt mate
 
 | Actie | Telefoon | Toetsenbord |
 | --- | --- | --- |
-| Richten | over het water slepen | pijl links en rechts |
+| Rondkijken en richten | over het beeld slepen | pijl links en rechts |
 | Roeien en sturen | knoppen onder Varen | pijltjestoetsen |
 | Werpen, inhalen | rechterknop vasthouden | spatie |
 | Hengel op, aanslaan | linkerknop vasthouden | pijl omhoog |
