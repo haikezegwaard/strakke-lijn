@@ -193,6 +193,16 @@ export const SKY_FS = `${HEAD}${COMMON}${ENVMAP}
 in vec2 uv; out vec4 o; uniform vec3 R,U,F; uniform vec2 K; uniform sampler2D env;
 void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); o=vec4(textureLod(env,envUv(atan(d.x,d.z),abs(d.y)/length(d.xz)),1.).rgb,1.); }`;
 
+/** Toonbank van de hengelsportzaak: gelakt hout, houten wand, warm lamplicht. */
+export const BENCH_FS = `${HEAD}${COMMON}
+in vec2 uv; out vec4 o; uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform vec3 blob;
+vec3 wood(vec2 p,float w,vec3 a,vec3 b){ float k=floor(p.y/w), f=fract(p.y/w), h=h21(vec2(k,3.)); vec2 q=vec2(p.x*1.1+h*40.,p.y*9.+h*17.); float g=fbm(vec2(q.x,q.y*2.4)+.8*fbm(q*.6,3),5), r=.5+.5*sin((q.y*1.3+2.2*fbm(q*vec2(.5,.35),4))*9.); vec3 c=mix(a,b,g*.75+r*.22)*(.78+.4*h); return c*mix(.25,1.,smoothstep(0.,.022,min(f,1.-f))); }
+void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); vec3 c; float t=d.y<0.?-E.y/d.y:1e9; vec3 p=E+d*t;
+  if(p.z<-1.25||t>1e8){ t=(-1.25-E.z)/d.z; p=E+d*t; c=wood(vec2(p.y,p.x+7.),.21,vec3(.010,.022,.016),vec3(.028,.052,.037)); vec2 l=p.xy-vec2(0.,.62); c*=.45+2.3*exp(-dot(l,l)*1.1); c+=vec3(.5,.32,.13)*exp(-dot(l,l)*2.2)*.10; c*=.45+.55*smoothstep(0.,.16,p.y); }
+  else { c=wood(p.xz+vec2(3.,5.),.26,vec3(.115,.046,.014),vec3(.36,.175,.062)); vec2 l=p.xz-vec2(0.,.05); c*=.42+1.5*exp(-dot(l,l)*.75); vec3 r=reflect(d,vec3(0.,1.,0.)); c+=vec3(1.,.72,.42)*pow(max(dot(r,normalize(vec3(0.,.55,-1.))),0.),26.)*.20;
+    vec2 s=(p.xz-vec2(0.,.0))/max(blob.xy,vec2(.01)); c*=1.-blob.z*exp(-dot(s,s)*1.6); }
+  vec2 v=uv-vec2(.5,.62); c*=1.-.9*dot(v,v); o=vec4(finish(c*1.15)+(h21(gl_FragCoord.xy)-.5)*.014,1.); }`;
+
 const CAM = `uniform vec3 E,R,U,F; uniform vec2 K; uniform float T,mir;
 vec4 proj(vec3 p){ if(mir>.5) p.y=-p.y; vec3 q=p-E; float w=dot(q,F); return vec4(dot(q,R)*K.x,dot(q,U)*K.y,(w*400.06-48.)/399.94,w); }
 `;

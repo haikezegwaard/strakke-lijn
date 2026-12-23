@@ -33,3 +33,10 @@ export function splash(size: number) {
   s.buffer = b; f.type = 'bandpass'; f.frequency.value = 900 - 400 * size; g.gain.value = 0.12 + 0.3 * size;
   s.connect(f).connect(g).connect(ctx.destination); s.start();
 }
+/** Kassa: twee heldere tikken. */
+export function coin() {
+  if (!ctx || ctx.state !== 'running') return;
+  for (const [f, at] of [[1568, 0], [2349, 0.07]]) { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.45); }
+}
+/** Tikje bij kiezen en bij elke stand van de slipknop. */
+export function click() { tick(1500, 0.03, 0.02); }

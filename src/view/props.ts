@@ -95,8 +95,9 @@ export function shad(): Mesh {
 
 /** Werpmolen onder de hengel. Spoelas op y = AXIS, slinger draait om de x-as door z = CRANK. */
 export const AXIS = -0.088, CRANK = -0.03;
-export function reel(): Mesh {
-  const b = new Builder(), dark: V3 = [0.022, 0.024, 0.028], grey: V3 = [0.16, 0.165, 0.175], alu: V3 = [0.62, 0.63, 0.65];
+export function reel(fine = true, strong = false): Mesh {
+  // De beginnersmolen is mat grijs kunststof; de soepele is zwart met goud
+  const b = new Builder(), dark: V3 = fine ? [0.022, 0.024, 0.028] : [0.13, 0.145, 0.15], grey: V3 = fine ? [0.16, 0.165, 0.175] : [0.24, 0.25, 0.25], alu: V3 = fine ? [0.62, 0.63, 0.65] : [0.42, 0.43, 0.44], GOLD: V3 = fine ? [0.95, 0.66, 0.26] : [0.5, 0.51, 0.52];
   // Voet en steel
   b.grid(14, 14, (u, v) => { const a = v * TAU, z = 0.044 - 0.088 * u, r = Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * u)), 0.4); return [0.0085 * r * Math.cos(a), -0.0135 + 0.0035 * r * Math.sin(a), z]; }, () => ({ c: dark }), true);
   b.grid(14, 16, (u, v) => { const a = v * TAU, t = u; return [0.0048 * (1 + 0.6 * Math.pow(2 * t - 1, 2)) * Math.cos(a), -0.014 - 0.05 * t, -0.004 - 0.022 * t + 0.0125 * (1 + 0.7 * Math.pow(2 * t - 1, 2)) * Math.sin(a)]; }, () => ({ c: dark }), true);
@@ -111,7 +112,7 @@ export function reel(): Mesh {
   // Spoel met lijn, en de slipknop voorop
   const Z = 0.022;
   b.lathe([[Z, 0.0228], [Z + 0.006, 0.0232], [Z + 0.007, 0.0205]], { c: alu, m: 1, part: 4 }, 0, AXIS, 40);
-  b.lathe([[Z + 0.007, 0.0207], [Z + 0.026, 0.0212]], t => ({ c: Math.sin(t * 160) > 0 ? [0.42, 0.45, 0.2] : [0.3, 0.33, 0.13], m: 2, part: 4 }), 0, AXIS, 40);
+  b.lathe([[Z + 0.007, 0.0207], [Z + 0.026, 0.0212]], t => ({ c: strong ? (Math.sin(t * 160) > 0 ? [0.62, 0.66, 0.06] : [0.44, 0.48, 0.03]) : Math.sin(t * 160) > 0 ? [0.36, 0.38, 0.33] : [0.25, 0.27, 0.23], m: 2, part: 4 }), 0, AXIS, 40);
   b.lathe([[Z + 0.026, 0.0205], [Z + 0.0275, 0.0238], [Z + 0.031, 0.0232], [Z + 0.034, 0.0165]], t => ({ c: t < 0.75 ? GOLD : dark, m: t < 0.75 ? 1 : 0, part: 4 }), 0, AXIS, 40);
   b.grid(8, 60, (u, v) => { const a = v * TAU, r = u < 0.6 ? 0.0135 + 0.0011 * Math.sign(Math.sin(a * 9)) : 0.0135 * (1 - (u - 0.6) * 2.5); return [r * Math.cos(a), AXIS + r * Math.sin(a), Z + 0.033 + 0.009 * Math.min(u / 0.6, 1)]; }, (u, v) => ({ c: u > 0.7 || Math.floor(v * 18) % 9 === 0 ? alu : grey, m: 1, part: 4 }));
   // Slinger links, met kurken knop
@@ -155,4 +156,47 @@ export function oar(): Mesh {
   b.tube([[0, 0, -0.06], [0, 0, 0.06]], 0.027, { c: [0.02, 0.02, 0.02], m: 2 }, 12);
   b.grid(16, 14, (u, v) => { const a = v * TAU, w = 0.02 + 0.055 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.8)), 0.6); return [0.008 * Math.sin(a), w * Math.cos(a), 1.12 + 0.62 * u]; }, u => ({ c: u > 0.8 ? [0.55, 0.06, 0.03] : wood }), true);
   return b.done();
+}
+
+/** Spoeltje gevlochten lijn, zoals het in het rek hangt. */
+export function lineSpool(): Mesh {
+  const b = new Builder(), c: V3 = [0.03, 0.03, 0.035];
+  for (const s of [-1, 1]) b.lathe([[s * 0.012, 0], [s * 0.0125, 0.012], [s * 0.0125, 0.033], [s * 0.0145, 0.035], [s * 0.0165, 0.033], [s * 0.017, 0.011], [s * 0.0155, 0]], (t, a) => ({ c: t > 0.55 && t < 0.86 ? (Math.floor((a / TAU) * 12) % 2 ? [0.62, 0.66, 0.06] : c) : c }), 0, 0, 60);
+  b.lathe([[-0.0125, 0.0285], [0.0125, 0.0285]], t => ({ c: Math.sin(t * 190) > 0 ? [0.62, 0.66, 0.06] : [0.42, 0.46, 0.03], m: 2 }), 0, 0, 60);
+  b.tube(Array.from({ length: 30 }, (_, i) => { const t = i / 29; return [0.0288 + 0.03 * t, 0.012 * Math.sin(t * 5) - 0.012 * t, 0.006 + 0.004 * t] as V3; }), 0.0006, { c: [0.62, 0.66, 0.06] }, 6);
+  return b.done();
+}
+/** Stalen onderlijn: opgerold draad met wartel en speld. */
+export function leader(): Mesh {
+  const b = new Builder(), wire: Mat = { c: [0.6, 0.6, 0.62], m: 1 };
+  b.tube(Array.from({ length: 150 }, (_, i) => { const a = i * 0.13, r = 0.036 + 0.0022 * Math.sin(i * 0.5); return [r * Math.cos(a), r * Math.sin(a), 0.004 * Math.sin(i * 0.21)] as V3; }), 0.00075, wire, 6);
+  const end = (y: number, up: number) => { b.tube([[0.036, up * 0.004, 0.002], [0.043, y * 0.5, 0.003], [0.045, y, 0.004]], 0.00075, wire, 6); };
+  end(0.022, 1); end(-0.024, -1);
+  b.ball([0.0455, 0.03, 0.004], [0.0031, 0.0052, 0.0031], { c: BRASS, m: 1 }); b.ring([0.0455, 0.0385, 0.004], 0.0036, 0.0007, { c: BRASS, m: 1 }); b.ring([0.0455, 0.0235, 0.004], 0.0028, 0.0007, { c: BRASS, m: 1 });
+  b.tube(Array.from({ length: 26 }, (_, i) => { const a = (i / 25) * 5.7 - 1.2; return [0.045 + 0.0052 * Math.cos(a), -0.037 + 0.0125 * Math.sin(a), 0.004] as V3; }), 0.0009, wire, 8); b.ball([0.045, -0.0245, 0.004], [0.0027, 0.0036, 0.0027], { c: BRASS, m: 1 });
+  return b.done();
+}
+/** Klapanker met opgeschoten touw. */
+export function anchor(): Mesh {
+  const b = new Builder(), zinc: Mat = { c: [0.5, 0.53, 0.55], m: 1 };
+  b.tube([[0, 0.02, 0], [0, 0.17, 0], [0, 0.34, 0]], t => 0.0115 - 0.003 * t, zinc, 14); b.tube([[0, 0.05, 0], [0, 0.085, 0]], 0.02, zinc, 16); b.ring([0, 0.362, 0], 0.024, 0.0042, zinc);
+  for (let k = 0; k < 4; k++) {
+    const a = (k * TAU) / 4 + 0.5, c = Math.cos(a), s = Math.sin(a), pts: V3[] = Array.from({ length: 14 }, (_, i) => { const t = i / 13, r = 0.018 + 0.135 * Math.sin(t * 1.75), y = 0.035 - 0.035 * Math.sin(t * Math.PI) + 0.12 * Math.pow(t, 2.2); return [c * r, y, s * r]; });
+    b.tube(pts, t => 0.0085 - 0.003 * t, zinc, 10);
+    const e = pts[13]; for (const f of [false, true]) b.grid(8, 8, (u, v) => { const x = (v - 0.5) * 2 * 0.032 * Math.sin(Math.PI * (0.12 + 0.88 * u) * 0.96); return [e[0] - s * x - c * 0.002, e[1] - 0.055 + 0.085 * u, e[2] + c * x - s * 0.002] as V3; }, () => zinc, f);
+  }
+  b.tube(Array.from({ length: 200 }, (_, i) => { const a = i * 0.19, n = Math.floor(a / TAU), r = 0.1 - 0.006 * (n % 3); return [r * Math.cos(a) + 0.16, 0.012 + 0.009 * n * 0.75, r * Math.sin(a) + 0.05] as V3; }), 0.0068, { c: [0.45, 0.36, 0.2], m: 2 }, 7);
+  return b.done();
+}
+/** Dieptemeter met schermpje waarop de bodem en een vis staan. */
+export function sounder(): Mesh {
+  const b = new Builder(), sh: V3 = [0.035, 0.038, 0.042], sq = (a: number) => Math.sign(a) * Math.pow(Math.abs(a), 0.36);
+  b.grid(30, 48, (u, v) => { const a = u * Math.PI, w = v * TAU, r = Math.pow(Math.sin(a), 0.32); return [0.082 * r * sq(Math.cos(w)), 0.115 + 0.058 * r * sq(Math.sin(w)), 0.02 * Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), 0.5)]; }, () => ({ c: sh }), true);
+  b.grid(56, 84, (u, v) => [(v - 0.5) * 0.122, 0.158 - 0.074 * u, 0.0212], (u, v) => {
+    const floor = 0.66 + 0.13 * Math.sin(v * 7 + 0.6) + 0.04 * Math.sin(v * 23), fish = Math.pow((v - 0.6) / 0.085, 2) + Math.pow((u - (0.43 + 3.4 * Math.pow(v - 0.6, 2))) / 0.03, 2) < 1, digit = u < 0.24 && v < 0.3 && u > 0.07 && v > 0.05 && (Math.floor(v * 25) % 3 !== 0) && (Math.floor(u * 36) % 3 !== 1);
+    const c: V3 = digit ? [2.6, 2.7, 2.6] : fish ? [2.4, 1.3, 0.12] : u > floor + 0.12 ? [0.75, 0.3, 0.04] : u > floor ? [1.9, 0.95, 0.1] : u < 0.03 ? [1, 1.4, 1.7] : [0.03, 0.2 + 0.25 * (1 - u), 0.6]; return { c };
+  });
+  for (let k = 0; k < 4; k++) b.ball([0.0712, 0.143 - 0.018 * k, 0.0195], [0.0052, 0.0052, 0.0035], { c: k ? [0.2, 0.21, 0.22] : [0.6, 0.05, 0.03] }, 8);
+  b.tube([[0, 0.062, 0], [0, 0.03, 0], [0, 0.012, 0]], 0.012, { c: sh }, 14);
+  b.ball([0, 0.006, 0], [0.05, 0.0075, 0.038], { c: sh }); return b.done();
 }

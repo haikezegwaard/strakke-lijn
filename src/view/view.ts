@@ -4,7 +4,7 @@ import { clamp } from '../sim/rng.ts';
 import { Scaler } from './scaler.ts';
 import * as S from './shaders.ts';
 import { grass, pike, reeds, type Mesh } from './mesh.ts';
-import { AXIS, CRANK, oar, plug, reel, rowboat, shad, spinner, spoon } from './props.ts';
+import { AXIS, CRANK, anchor, leader, lineSpool, oar, plug, reel, rowboat, shad, sounder, spinner, spoon } from './props.ts';
 import { BANK, shore, shoreR } from '../sim/pond.ts';
 import { Rng } from '../sim/rng.ts';
 import { KINDS, sprigs, tree, type Kind } from './trees.ts';
@@ -17,7 +17,15 @@ const spring = (x: number): Spring => ({ x, v: 0 });
 /** Veer met stijfheid k en dempingsgraad z (1 = geen doorschieten). */
 const step = (s: Spring, to: number, k: number, z: number, h: number) => { s.v += ((to - s.x) * k - 2 * z * Math.sqrt(k) * s.v) * h; s.x += s.v * h; };
 const ENV_W = 4096, ENV_H = 1024, TILES = 32;
-interface Vao { vao: WebGLVertexArrayObject; n: number }
+interface Vao { vao: WebGLVertexArrayObject; n: number; lo: V3; hi: V3 }
+const halfSize = (m: Vao) => Math.hypot(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2]) / 2;
+/** Alles wat je in de winkel, de koffer of het vangstboek ziet. */
+export type Product = Lure['id'] | 'staal' | 'lijn' | 'molen' | 'boot' | 'anker' | 'diepte' | 'snoek' | 'riem';
+/** Mooiste kant voor de foto (draaiing, kanteling) en of het op de toonbank staat. */
+const POSE: Record<Product, { yaw: number; tilt: number; stand: boolean }> = {
+  spinner: { yaw: 1.35, tilt: 0.12, stand: false }, lepel: { yaw: 1.3, tilt: 1.0, stand: false }, plug: { yaw: 1.3, tilt: 0.1, stand: false }, shad: { yaw: 1.3, tilt: 0.08, stand: false },
+  staal: { yaw: 0.35, tilt: 0, stand: true }, lijn: { yaw: 0.6, tilt: 0, stand: true }, molen: { yaw: 2.2, tilt: 0, stand: true }, boot: { yaw: 0.95, tilt: 0, stand: true }, anker: { yaw: 0.4, tilt: 0, stand: true }, diepte: { yaw: -0.35, tilt: 0, stand: true }, snoek: { yaw: Math.PI / 2, tilt: 0, stand: false }, riem: { yaw: 1.2, tilt: 0.3, stand: false },
+};
 /** Hoekverschil in het bereik -pi..pi. */
 const turnTo = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 /** Lijnoog per kunstaas: [hoogte, voorkant] in meters. */
@@ -68,7 +76,10 @@ export class View {
   private el = spring(1.5); private lean = spring(-0.1); private hand: V3 = [0.22, 0.95, 0]; private handV: V3 = [0, 0, 0]; private bend = spring(0);
   private lineLen = 2; private tipWas: V3 | null = null; private launch: V3 = [0, 0, 0]; private start: V3 | null = null;
   private crank = 0; private rotor = 0; private spool = 0; private lureSpin = 0; private bob: V3 = [0, 0, 0]; private bobV: V3 = [0, 0, 0]; private bobSet = false;
-  private heading = 0; private swim = 0; private swirl = 0; private trophy = 0; private uwShift = 0.34; private uwYaw = Math.PI; private roll = spring(0); private pitchB = spring(0); private stow = 0;
+  private heading = 0; private swim = 0; private swirl = 0; private trophy = 0; private uwShift = 0.34; private goods = new Map<string, Vao>(); private pBench: Prog;
+  /** Draaiing en sprongetje van het product op de toonbank. */
+  spin = 0; spinV = 0; pop = 0; private shown: Product | null = null; private enter = 1;
+  private uwYaw = Math.PI; private roll = spring(0); private pitchB = spring(0); private stow = 0;
   private scaler: Scaler;
   /** Kijk mee op aasdiepte in plaats van boven water. */
   under = false;
@@ -88,8 +99,8 @@ export class View {
       env: new Prog(gl, S.QUAD_VS, S.ENV_FS), water: new Prog(gl, S.QUAD_VS, S.WATER_FS), sky: new Prog(gl, S.QUAD_VS, S.SKY_FS), reed: new Prog(gl, S.REED_VS, S.REED_FS), bill: new Prog(gl, S.BILL_VS, S.BILL_FS),
       tube: new Prog(gl, S.TUBE_VS, S.TUBE_FS), line: new Prog(gl, S.LINE_VS, S.LINE_FS), fish: new Prog(gl, S.FISH_VS, S.FISH_FS), drop: new Prog(gl, S.DROP_VS, S.DROP_FS), prop: new Prog(gl, S.PROP_VS, S.PROP_FS), uw: new Prog(gl, S.QUAD_VS, S.UW_FS), tree: new Prog(gl, S.TREE_VS, S.TREE_FS),
     };
-    this.sprigProg = new Prog(gl, S.SPRIG_VS, S.SPRIG_FS); this.copy = new Prog(gl, S.QUAD_VS, S.COPY_FS); this.empty = gl.createVertexArray()!;
-    this.reed = this.upload(reeds()); this.clump = this.upload(reeds(11, true)); this.grass = this.upload(grass()); this.fish = this.upload(pike()); this.hull = this.upload(rowboat()); this.oarV = this.upload(oar()); this.reel = this.upload(reel()); this.bills = this.upload(this.plant());
+    this.sprigProg = new Prog(gl, S.SPRIG_VS, S.SPRIG_FS); this.copy = new Prog(gl, S.QUAD_VS, S.COPY_FS); this.pBench = new Prog(gl, S.QUAD_VS, S.BENCH_FS); this.empty = gl.createVertexArray()!;
+    this.reed = this.upload(reeds()); this.clump = this.upload(reeds(11, true)); this.grass = this.upload(grass()); this.fish = this.upload(pike()); this.hull = this.upload(rowboat()); this.oarV = this.upload(oar()); this.reel = this.upload(reel(false)); this.bills = this.upload(this.plant());
     this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()) };
     this.tube = this.stream([3, 3, 2]); this.line = this.stream([3, 3, 2]); this.drop = this.stream([4]);
     const tex = (w: number, h: number, wrap: number) => {
@@ -185,7 +196,9 @@ export class View {
     const gl = this.gl, vao = gl.createVertexArray()!; gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW); this.attribs(m.stride);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.index, gl.STATIC_DRAW); gl.bindVertexArray(null);
-    return { vao, n: m.index.length };
+    const w = m.stride.reduce((a, b) => a + b), lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9];
+    if (m.stride[0] === 3) for (let i = 0; i < m.data.length; i += w) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], m.data[i + k]); hi[k] = Math.max(hi[k], m.data[i + k]); }
+    return { vao, n: m.index.length, lo, hi };
   }
   private stream(stride: number[]) {
     const gl = this.gl, vao = gl.createVertexArray()!, buf = gl.createBuffer()!; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); this.attribs(stride); gl.bindVertexArray(null);
@@ -282,7 +295,7 @@ export class View {
     if (g.mood !== 'rust' || on) {
       cam(this.p.fish); const p = this.p.fish, L = g.fish.length / 100, shake = fight && g.move === 'kopschudden';
       if (this.trophy > 0) {
-        const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), 0.9), c = add(add(E, F, d), U, d * (land ? 0.12 : 0.17) - (1 - e) * 1.2);
+        const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), 0.9), c = add(add(E, F, d), U, d * (land ? 0.12 : 0.27) - (1 - e) * 1.2);
         const yw = -Math.PI / 2 + hy + 0.22 * Math.sin(time * 0.6); face = [Math.sin(yw), 0, Math.cos(yw)]; mouth = add(c, face, L * 0.485);
         p.set('P', ...c); p.set('A', L, yw, 0.03 * Math.sin(time * 0.9), 0); p.set('W', time * 2, 0.035, 4); p.set('roll', 0.1 * Math.sin(time * 0.7)); p.set('show', 1);
       } else {
@@ -435,6 +448,63 @@ export class View {
     const eye = this.placeLure(g, cam, at, norm([-R[0], tilt, -R[2]]), 1.7, 2, clamp(u + Math.abs(g.lure.vy) * 0.8, 0, 1)), way: V3 = [-R[0], 0.32, -R[2]], b = add(eye, norm(way), 2.5), lv: number[] = [];
     for (const [p, m] of [[eye, -1], [eye, 1], [b, -1], [eye, 1], [b, 1], [b, -1]] as [V3, number][]) lv.push(...p, ...add(p, way, 0.1), m, 0);
     cam(this.p.line); this.p.line.set('px', 2 / w, 2 / h); this.p.line.set('strain', 0); gl.bindVertexArray(this.line.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.line.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lv), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.bindVertexArray(null);
+  }
+
+  /** Molen en lijn op je hengel passen bij wat je gekocht hebt. */
+  fit(fine: boolean, strong: boolean) { this.reel = this.good(`molen${fine ? 1 : 0}${strong ? 1 : 0}`, () => reel(fine, strong)); }
+  private good(id: string, make: () => Mesh): Vao { let m = this.goods.get(id); if (!m) { m = this.upload(make()); this.goods.set(id, m); } return m; }
+  private product(id: Product): Vao {
+    switch (id) {
+      case 'spinner': case 'lepel': case 'plug': case 'shad': return this.lures[id];
+      case 'boot': return this.hull; case 'riem': return this.oarV; case 'snoek': return this.fish;
+      case 'molen': return this.good('molen11', () => reel(true, true)); case 'lijn': return this.good('lijn', lineSpool); case 'staal': return this.good('staal', leader); case 'anker': return this.good('anker', anchor); default: return this.good('diepte', sounder);
+    }
+  }
+  /** Tekent een product passend in een bol met straal `r` rond `at`. */
+  private putProduct(id: Product, cam: (p: Prog) => void, at: V3, r: number, yaw: number, time: number) {
+    const gl = this.gl, m = this.product(id), q = POSE[id], a = q.yaw + yaw, c: V3 = [(m.lo[0] + m.hi[0]) / 2, (m.lo[1] + m.hi[1]) / 2, (m.lo[2] + m.hi[2]) / 2], k = r / halfSize(m);
+    const Z: V3 = [Math.sin(a), 0, Math.cos(a)], X0: V3 = [Math.cos(a), 0, -Math.sin(a)], ct = Math.cos(q.tilt), st = Math.sin(q.tilt), X: V3 = [X0[0] * ct, st, X0[2] * ct], Y: V3 = [-X0[0] * st, ct, -X0[2] * st];
+    if (q.stand) at = [at[0], ((m.hi[1] - m.lo[1]) / 2) * k + at[1], at[2]];
+    if (id === 'snoek') { const p = this.p.fish; cam(p); p.set('P', ...at); p.set('A', k, a, 0, 0); p.set('W', time * 2, 0.02, 4); p.set('roll', 0); p.set('show', 1); }
+    else {
+      const p = this.p.prop, molen = id === 'molen'; cam(p); p.sampler('env', 0); p.set('P', ...add(add(add(at, X, -c[0] * k), Y, -c[1] * k), Z, -c[2] * k)); p.set('X', ...X); p.set('Y', ...Y); p.set('Z', ...Z); p.set('S', k, 0, 0, 0);
+      p.set('G', molen ? time * 1.6 : id === 'spinner' || id === 'shad' ? time * 5 : 0, molen ? time * 0.31 : id === 'shad' ? 0.5 : 0, 0, 0); p.set('Q', molen ? AXIS : 0, molen ? CRANK : 0, 0);
+    }
+    gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+  }
+  /** De toonbank met één draaiend product. `nx, ny` is waar het product in beeld komt (-1..1). */
+  drawShop(id: Product, time: number, dt: number, nx: number, ny: number) {
+    const gl = this.gl, sc = this.scaler.scale, W = Math.max(1, Math.round(this.cv.clientWidth * sc)), H = Math.max(1, Math.round(this.cv.clientHeight * sc)); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
+    dt = clamp(dt, 0.001, 0.05); if (this.shown !== id) { this.shown = id; this.enter = 0; this.spin = -0.9; this.spinV = 0; }
+    this.enter = Math.min(1, this.enter + dt * 2.6); this.spinV *= Math.exp(-2.2 * dt); this.spin += (this.spinV + 0.42) * dt; this.pop = Math.max(0, this.pop - dt * 1.7);
+    const q = POSE[id], big = id === 'boot' ? 0.56 : id === 'molen' ? 0.4 : id === 'staal' || id === 'lijn' ? 0.33 : id === 'anker' || id === 'diepte' ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? ((m.hi[1] - m.lo[1]) / 2 / halfSize(m)) * big : 0.33;
+    const e = 1 - Math.pow(1 - this.enter, 3), tv = Math.max(0.4, (0.29 * H) / W), E: V3 = [0, 0.66, 2.05], F = norm([nx * tv * (W / H) * 2, mid - ny * tv * 2.15 - E[1], -2.05]), R = norm([F[2], 0, -F[0]]), U = cross(F, R), ky = 1 / tv, kx = (ky * H) / W;
+    const cam = (p: Prog) => { gl.useProgram(p.p); p.set('E', ...E); p.set('R', ...R); p.set('U', ...U); p.set('F', ...F); p.set('K', kx, ky); p.set('T', time); p.set('mir', 0); p.set('hdr', 0); };
+    gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.env);
+    const wave = Math.sin(Math.PI * this.pop), hop = wave * 0.16, r = big * (0.55 + 0.45 * e) * (1 + 0.12 * wave);
+    cam(this.pBench); this.pBench.set('blob', big * 0.9, big * 0.42, (q.stand ? 0.72 : 0.42) * e * (1 - hop * 3)); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST); this.putProduct(id, cam, [0, (q.stand ? 0.004 : 0.33 + 0.012 * Math.sin(time * 1.5)) + hop + (1 - e) * 0.25, 0], r, this.spin + this.pop * 5, time); gl.bindVertexArray(null);
+  }
+  /** Productfoto met doorzichtige achtergrond, als adres voor een <img>. */
+  photo(id: Product, w: number, h: number): string {
+    const gl = this.gl, N = 3, W = w * N, H = h * N, t = gl.createTexture()!, d = gl.createRenderbuffer()!, f = gl.createFramebuffer()!;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, H); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+    gl.bindTexture(gl.TEXTURE_2D, this.env); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const F = norm([0, -0.16, -1]), R: V3 = [-1, 0, 0], U = cross(F, R), tan = 0.17, E: V3 = [-F[0] * 6, -F[1] * 6, -F[2] * 6], ky = 1 / tan, kx = (ky * H) / W;
+    const cam = (p: Prog) => { gl.useProgram(p.p); p.set('E', ...E); p.set('R', ...R); p.set('U', ...U); p.set('F', ...F); p.set('K', kx, ky); p.set('T', 0); p.set('mir', 0); p.set('hdr', 0); };
+    // Vul het vak: omtrek langs de camera-assen
+    const m = this.product(id), q = POSE[id], dx = m.hi[0] - m.lo[0], dy = m.hi[1] - m.lo[1], dz = m.hi[2] - m.lo[2], cy = Math.abs(Math.cos(q.yaw)), sy = Math.abs(Math.sin(q.yaw)), wide = (cy * dx + sy * dz) / 2, tall = (dy * Math.cos(q.tilt) + Math.abs(Math.sin(q.tilt)) * dx) / 2 + 0.08 * (cy * dz + sy * dx);
+    const k = 0.9 * Math.min(6 / kx / wide, 6 / ky / tall); this.putProduct(id, cam, [0, q.stand ? (-dy / 2) * k : 0, 0], halfSize(m) * k, 0, 0.4);
+    const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(t); gl.deleteRenderbuffer(d); gl.bindVertexArray(null);
+    // Verkleinen met gemiddelde, gewogen naar dekking
+    const out = document.createElement('canvas'); out.width = w; out.height = h; const x = out.getContext('2d')!, im = x.createImageData(w, h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const c = [0, 0, 0]; let A = 0;
+      for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) { const s = ((H - 1 - (j * N + b)) * W + i * N + a) * 4, al = px[s + 3]; for (const n of [0, 1, 2]) c[n] += px[s + n] * al; A += al; }
+      if (A) { const o = (j * w + i) * 4; for (const n of [0, 1, 2]) im.data[o + n] = c[n] / A; im.data[o + 3] = A / (N * N); }
+    }
+    x.putImageData(im, 0, 0); return out.toDataURL('image/png');
   }
 
   /** Tekent het gekozen kunstaas; `z` wijst naar het lijnoog, `act` is hoe hard het werkt (0..1). */

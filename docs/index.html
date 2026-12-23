@@ -1,70 +1,148 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>Strakke Lijn drilproef</title>
-<meta name="claude:search" content="Speelbaar prototype van een realistische visgame in 3D op een polderplas bij laag zonlicht. Je begint op de kant, kiest kunstaas, werpt, verleidt een snoek en drilt hem met hengel, molen en slip. Schermvullend water met spiegeling, bomen en riet rondom, met grote knoppen voor de telefoon. Met vangsten en opdrachten verdien je geld en ervaring voor kunstaas, betere uitrusting en een roeiboot. Visgame, fishing simulator, snoekvissen.">
+<meta name="claude:search" content="Speelbaar prototype van een realistische visgame in 3D op een polderplas bij laag zonlicht. Je werpt kunstaas, verleidt een snoek en drilt hem met hengel, molen en slip. Met vangsten en opdrachten verdien je geld voor uitrusting en een roeiboot, die je in een hengelsportzaak op de toonbank ziet draaien. Visgame, fishing simulator, snoekvissen.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#fbf6ea;--glass:rgba(24,27,20,.46);--hot:#ff8a3c}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
-body{background:#2a2c26;color:var(--ink);font:16px/1.45 "Barlow",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-[hidden]{display:none!important}
-body:has(#end:not([hidden])) #ctl{visibility:hidden}
-#top{position:fixed;inset:12px 16px auto;display:flex;justify-content:space-between;font-weight:600;text-shadow:0 1px 5px #000a;pointer-events:none}
-#ctl{pointer-events:none}#ctl button,#ctl input{pointer-events:auto}
-#ctl{position:fixed;inset:auto 0 0;padding:0 max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom))}
-#say{min-height:30px;text-wrap:balance;line-height:1.25;margin-bottom:8px;text-align:center;font-size:19px;font-weight:600;text-shadow:0 1px 6px #000c;pointer-events:none}
-#meter{height:5px;border-radius:3px;background:#0007;position:relative;overflow:hidden}
-#fill{position:absolute;inset:0;transform-origin:left;transform:scaleX(0)}
-#mark{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
-.row{display:flex;align-items:center;gap:12px;font-size:14px;text-shadow:0 1px 4px #000a}
-.row b{white-space:nowrap}
-input[type=range]{flex:1;height:44px;margin:0;accent-color:var(--hot);touch-action:none}
-.btns{display:flex;gap:12px}
-#lures button[aria-pressed=true]{background:var(--ink);color:#1d1f17}.small{gap:8px;margin:8px 0}.small button{min-height:46px;font-size:15px;border-radius:12px}
-#money{left:auto!important;right:16px}#lures button.none{opacity:.62}#lures button{padding:0 4px;font-size:14px}.small button[aria-pressed=true]{background:var(--ink);color:#1d1f17}
-#shop{position:fixed;inset:0;display:flex;flex-direction:column;background:#1b2119;padding:max(14px,env(safe-area-inset-top)) max(16px,calc(50% - 320px)) 0;touch-action:pan-y}
-#shop header{display:flex;gap:16px;align-items:flex-start}#shop header div{flex:1}#purse{display:block;font-size:34px;line-height:1.05}#level{display:block;color:#d3cdb9;font-size:15px;margin:2px 0 6px}#shop i{display:block;height:5px;border-radius:3px;background:#0007;overflow:hidden}#xp{display:block;height:100%;background:var(--hot)}
-#close{flex:none;min-height:46px;padding:0 16px;font-size:15px;border-radius:12px}#shop nav{flex:none;margin:14px 0 6px}
-#list{list-style:none;margin:0;padding:0 0 max(20px,env(safe-area-inset-bottom));overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}#list li{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #fff2}#list li:first-child{border:0}#list div{flex:1}#list b{display:block}#list span{color:#d3cdb9;font-size:15px;line-height:1.35}#list .note{color:#d3cdb9;font-size:15px}#list .mine div{opacity:.7}
-#list .buy{flex:0 0 108px;min-height:48px;font-size:15px;line-height:1.15;padding:4px 6px;border-radius:12px;background:var(--hot);border:0;color:#241104;touch-action:manipulation}#list .buy:disabled{background:none;border:1px solid #fff3;color:#d3cdb9}.wipe{min-height:46px;font-size:15px;touch-action:manipulation}
-#end{max-height:60%;overflow:hidden;display:flex;flex-direction:column}#told{overflow-y:auto;min-height:0;touch-action:pan-y}#end .btns{flex:none;padding-top:12px}#end .btns button{min-height:52px;width:auto}
-#start{position:fixed;inset:auto 0 0;padding:22px max(16px,calc(50% - 320px)) max(18px,env(safe-area-inset-bottom));background:linear-gradient(rgba(22,24,18,0),rgba(22,24,18,.78) 38%)}#start h1{margin:26px 0 2px;font-size:40px;line-height:1.05}#start p{margin:0 0 12px}
-#view{touch-action:none}
-button{flex:1;min-height:64px;border:1px solid rgba(251,246,234,.32);border-radius:16px;font:600 18px/1.1 "Barlow",system-ui,sans-serif;color:var(--ink);background:var(--glass);touch-action:none;-webkit-tap-highlight-color:transparent}
-button.on{background:rgba(251,246,234,.34)}
-#again{min-height:52px;width:100%;background:var(--hot);border:0;color:#241104}
-button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-button.tab{position:fixed;top:44px;left:16px;min-height:44px;padding:0 14px;border-radius:12px;font-size:15px}
-#end{position:fixed;inset:auto 0 0;padding:20px 16px max(16px,env(safe-area-inset-bottom));background:rgba(22,24,18,.94);max-height:54%;overflow:auto}
-#end h1{margin:0 0 4px;font-size:30px;line-height:1.05}
-#end p{margin:0 0 8px;max-width:60ch}
-#facts,#log{color:#d3cdb9}
-#log{list-style:none;margin:0;padding:8px 0 0;border-top:1px solid #fff3;font-size:14px}
-#log li{padding:1px 0;font-size:16px;color:var(--ink)}
-#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:linear-gradient(#7d8a92,#d9b183 48%,#4a4a38 52%,#23271d)}
-#load h1{margin:0;font-size:40px;line-height:1.05}
-#load div{height:4px;width:220px;margin:auto;background:#0005;border-radius:2px}#bar{display:block;height:100%;width:0;background:var(--ink);border-radius:2px}
-@media(min-width:700px){#ctl,#end{padding-inline:max(16px,calc(50% - 320px))}}
+:root{color-scheme:dark;--ink:#fff6e2;--dim:#d9ccb0;--red:#d8321f;--redlo:#9c1c10;--brass:#e8b04a;--brasslo:#9b6a1c;--paper:#f5e8cb;--bark:#2b1b10;--pine:#16241c;--head:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{background:#2a2c26;color:var(--ink);font:500 16px/1.4 "Barlow",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[hidden]{display:none!important}svg{display:block}img{display:block;pointer-events:none;-webkit-user-drag:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;-webkit-tap-highlight-color:transparent;touch-action:none}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ic{flex:none;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* Ronde knop met bijschrift */
+.rb{display:grid;justify-items:center;gap:5px;font-weight:600;font-size:14px;line-height:1;text-shadow:0 1px 4px #000c}
+.rb>span:first-child{position:relative;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;font-size:32px;background:radial-gradient(circle at 34% 26%,#5b6a55,#26332a 62%,#18211b);box-shadow:0 0 0 2.5px var(--brass),0 0 0 4px #0006,0 7px 14px #0008,inset 0 2px 3px #fff5}
+.rb img{width:58px;height:auto;filter:drop-shadow(0 3px 3px #0009)}
+.rb:active>span:first-child,.rb.on>span:first-child{transform:translateY(2px) scale(.96);filter:brightness(1.25)}
+.rb.sm>span:first-child{width:52px;height:52px;font-size:25px}.rb.sm img{width:44px}
+.coin{display:inline-grid;place-items:center;flex:none;width:1.25em;height:1.25em;border-radius:50%;font:800 .82em/1 var(--head);color:#6b430a;text-shadow:0 1px 0 #fff8;background:radial-gradient(circle at 35% 28%,#fff0b4,var(--brass) 52%,var(--brasslo));box-shadow:inset 0 0 0 .09em #fff6,inset 0 0 0 .16em #8a5b13,0 2px 3px #0007}
+.coin::before{content:"€"}
+.sum{display:inline-flex;align-items:center;gap:.3em;font:800 24px/1 var(--head);white-space:nowrap}
+/* Bovenrand */
+#top{position:fixed;inset:12px 16px auto;display:flex;justify-content:flex-end;gap:14px;font:700 24px/1 var(--head);text-shadow:0 2px 6px #000c;pointer-events:none}
+#side{position:fixed;top:14px;left:14px;display:grid;gap:12px}
+/* Onderrand */
+#ctl{position:fixed;inset:auto 0 0;padding:0 max(16px,calc(50% - 250px)) max(14px,env(safe-area-inset-bottom));pointer-events:none}
+#ctl::before{content:"";position:absolute;inset:-40px 0 0;background:linear-gradient(#0a0f0b00,#0a0f0bb8);z-index:-1}
+#ctl button,#ctl .knob{pointer-events:auto}
+#say{min-height:28px;margin-bottom:10px;text-align:center;font:700 23px/1.1 var(--head);text-shadow:0 2px 7px #000d;text-wrap:balance}
+.deck{padding-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+/* Koffer met vakjes */
+#lures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:14px;padding:6px;border-radius:14px;background:linear-gradient(#6b4a2c,#3d2816);box-shadow:0 8px 18px #0009,inset 0 1px 0 #fff4,inset 0 0 0 1.5px #0006}
+#lures button{position:relative;height:62px;border-radius:9px;background:linear-gradient(#e7d5ad,#c5a975);box-shadow:inset 0 3px 7px #5a3b1899,inset 0 0 0 1px #0003;overflow:hidden}
+#lures img{width:100%;height:100%;object-fit:contain;padding:3px;filter:drop-shadow(0 4px 3px #3b240a88)}
+#lures [aria-pressed=true]{box-shadow:0 0 0 3px var(--red),0 4px 12px #000a;background:linear-gradient(#fff6dd,#ecd7a6)}
+#lures .none{background:linear-gradient(#4c3a28,#33261a)}#lures .none img{filter:brightness(0) opacity(.42)}
+#lures em{position:absolute;right:4px;bottom:4px;min-width:22px;padding:3px 5px;border-radius:11px;font:800 15px/1 var(--head);text-align:center;background:var(--bark);color:var(--paper)}
+#lures .none em{background:none;color:var(--brass);font-size:17px;display:flex;gap:3px;align-items:center}
+/* Werpen en inhalen */
+#reel{position:relative;width:124px;height:124px;border-radius:50%;flex:none}
+#reel>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#reel .face{filter:drop-shadow(0 7px 9px #000a)}#reel:active .face,#reel.on .face{transform:scale(.96);transform-origin:50% 50%}
+#reel b{position:absolute;inset:auto 0 -19px;text-align:center;font:800 19px/1 var(--head);text-shadow:0 1px 5px #000,0 0 3px #000}
+#ring{fill:none;stroke-width:8;stroke-linecap:round;stroke:#7fc29b}
+.cast .spool,.wind .float{display:none}
+#crank,#knobface{transform-origin:62px 62px}
+#rod>span:first-child{width:84px;height:84px;font-size:46px}
+.knob{position:relative;width:88px;text-align:center;touch-action:none;cursor:grab}
+.knob svg{width:88px;height:88px;filter:drop-shadow(0 6px 8px #000a)}#knobface{transform-origin:44px 44px}
+.knob b{position:absolute;inset:29px 0 auto;font:800 23px/1 var(--head);color:#1b1408;pointer-events:none}.knob small{font:600 14px/1 "Barlow",sans-serif;text-shadow:0 1px 4px #000c;display:block;margin-top:5px}
+.knob input{position:absolute;inset:0;opacity:0;pointer-events:none}.knob:focus-within svg{outline:3px solid #fff;border-radius:50%}
+#rowing .rb>span:first-child{width:84px;height:84px;font-size:42px}#rowing #ahead>span:first-child{width:112px;height:112px}#rowing #ahead img{width:104px;transform:rotate(-38deg)}
+/* Start */
+#start{position:fixed;inset:auto 0 0;padding:70px max(16px,calc(50% - 250px)) max(18px,env(safe-area-inset-bottom));background:linear-gradient(#0a0f0b00,#0a0f0bcc 45%)}
+#start h1,#load h1{margin:0;font:800 min(64px,17vw)/.9 var(--head);text-shadow:0 4px 18px #000a}
+#start>svg{width:100%;height:26px;margin:4px 0 12px;overflow:visible}
+#start .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{position:relative;display:grid;justify-items:center;align-content:end;height:146px;padding:0 8px 12px;border-radius:16px;color:var(--bark);font:800 24px/1 var(--head);background:linear-gradient(#fdf3d9,#dcc294);box-shadow:0 10px 22px #000a,inset 0 2px 0 #fff,inset 0 0 0 5px #fff3}
+.card img{width:100%;height:96px;object-fit:contain;filter:drop-shadow(0 7px 6px #4a2f0f77)}
+.card.shut img{filter:brightness(.25) sepia(1) opacity(.75)}.card .sum{font-size:24px}
+.card:active{transform:translateY(2px)}
+/* Resultaat */
+#end{position:fixed;inset:auto 0 0;max-height:58%;display:flex;flex-direction:column;padding:16px max(16px,calc(50% - 250px)) max(14px,env(safe-area-inset-bottom));color:var(--bark);background:linear-gradient(#fbf0d6,#e6d0a3);border-radius:24px 24px 0 0;box-shadow:0 -10px 30px #000a,inset 0 3px 0 #fff}
+#told{overflow-y:auto;min-height:0;touch-action:pan-y}#end h2{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;font:800 38px/.95 var(--head)}#end p{margin:4px 0 10px;line-height:1.35}
+#mat{position:relative;height:66px;margin:0 0 10px;border-radius:8px;background:linear-gradient(#f7cf3a,#e3a91a);overflow:hidden;box-shadow:inset 0 0 0 2px #7a520c55}
+#mat svg{position:absolute;inset:0;width:100%;height:100%}#mat img{position:absolute;left:0;top:3px;height:44px;width:0;object-fit:fill;filter:drop-shadow(0 3px 2px #6b460b99);transition:width 1.1s cubic-bezier(.2,.8,.3,1)}
+#size{color:var(--red)}#size small{font-size:20px;color:var(--bark);margin-left:8px}
+#log{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#log li{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 12px 4px 8px;border-radius:12px;background:#fffaf0;box-shadow:0 2px 5px #6b460b44;font-weight:600;font-size:15px;line-height:1.15;animation:pop .45s cubic-bezier(.3,1.7,.5,1) backwards}
+#log img{width:46px;height:34px;object-fit:contain}#log .ic{font-size:26px;color:var(--red)}#log .lost img{filter:grayscale(1) opacity(.55)}#log .pay .sum{font-size:30px}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+#end .go{display:flex;gap:14px;align-items:center;padding-top:10px}
+.big{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 16px;border-radius:29px;font:800 25px/1 var(--head);color:#fff;text-shadow:0 1px 2px #5a0d06;background:linear-gradient(#f1553f,var(--red) 48%,var(--redlo));box-shadow:0 5px 0 #6d1109,0 10px 16px #0006,inset 0 2px 1px #fff8}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 #6d1109,inset 0 2px 1px #fff8}
+#end .rb{color:var(--bark);text-shadow:none}
+/* Winkel */
+.shopping :is(#ctl,#side,#top,#start,#end){visibility:hidden}
+#shop{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 0 0}
+#shop header{display:flex;align-items:center;gap:12px;padding:0 16px}
+.rnd{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;font-size:26px;background:#0b130fb8;box-shadow:0 0 0 2px #fff3}
+#rankbar{flex:1;font:700 20px/1 var(--head)}#rankbar i{display:block;height:9px;margin-top:6px;border-radius:5px;background:#0009;box-shadow:inset 0 0 0 1px #fff3;overflow:hidden}#xp{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--brasslo),var(--brass));transition:width .6s}
+#purse{padding:7px 13px 7px 8px;border-radius:24px;background:#0b130fcc;box-shadow:0 0 0 2px var(--brass);font-size:28px}#purse.hit{animation:hit .5s}@keyframes hit{40%{transform:scale(1.22)}}
+#tabs{display:flex;justify-content:center;gap:6px;margin-top:10px;padding:0 12px}#tabs button{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 11px;border-radius:22px;font:700 clamp(15px,4.4vw,19px)/1 var(--head);background:#0b130f99}#tabs .ic{font-size:20px}#tabs [aria-pressed=true]{background:var(--paper);color:var(--bark)}
+#stage{flex:1;min-height:120px;touch-action:pan-y;cursor:grab;position:relative}
+#burst{position:absolute;left:50%;top:50%}#burst .coin{position:absolute;font-size:22px;animation:fly .9s ease-out forwards}@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:0}}
+#tag{margin:0 max(14px,calc(50% - 260px));padding:14px 16px 16px;border-radius:18px;color:var(--bark);background:linear-gradient(#fdf3d9,#e4cd9e);box-shadow:0 12px 26px #0009,inset 0 2px 0 #fff}
+#tag .what{display:flex;gap:14px;align-items:center;margin-bottom:12px}#tag .what>div{flex:1}#tag h2{margin:0 0 3px;font:800 32px/.95 var(--head)}#tag p{margin:0;font-size:16px;line-height:1.25}#tag .what svg{flex:0 0 132px;width:132px;border-radius:10px}
+#buy{width:100%;touch-action:manipulation}#buy .sum{font-size:28px}#buy:disabled{color:var(--bark);text-shadow:none;background:#cdb482;box-shadow:inset 0 2px 5px #6b460b77;position:relative;overflow:hidden}#buy:disabled:active{transform:none}
+#buy>i:first-child{position:absolute;inset:0 auto 0 0;background:linear-gradient(#f3c869,#d99a2c);z-index:0}#buy span{position:relative;z-index:1}#buy.mine{background:#5f7f48;color:#fff}
+#shelf{display:flex;gap:9px;margin-top:12px;padding:10px max(16px,calc(50% - 260px)) max(14px,env(safe-area-inset-bottom));overflow-x:auto;scroll-snap-type:x proximity;background:linear-gradient(#4a2d17,#241408);box-shadow:inset 0 3px 0 #8a5a30,0 -6px 14px #0007;scrollbar-width:none}#shelf::-webkit-scrollbar{display:none}
+#shelf button{position:relative;flex:0 0 88px;height:76px;border-radius:11px;background:linear-gradient(#e7d5ad,#bfa26c);scroll-snap-align:center;touch-action:pan-x;box-shadow:inset 0 2px 5px #5a3b1877}
+#shelf img{width:100%;height:100%;object-fit:contain;padding:5px;filter:drop-shadow(0 4px 3px #3b240a77)}#shelf [aria-pressed=true]{box-shadow:0 0 0 3.5px var(--red);background:linear-gradient(#fff6dd,#ecd7a6)}
+#shelf .far{background:linear-gradient(#6b5a43,#463826)}#shelf .far img{filter:brightness(.18) opacity(.7)}
+#shelf em{position:absolute;right:-3px;top:-6px;display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;font:800 16px/1 var(--head);color:#fff;background:#5f7f48;box-shadow:0 2px 4px #0007}#shelf .far em{background:var(--bark)}#shelf em .ic{font-size:15px}
+#page{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;margin-top:12px;padding:4px max(16px,calc(50% - 260px)) 28px;-webkit-overflow-scrolling:touch}
+.quest{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 14px 10px 8px;border-radius:16px;color:var(--bark);background:linear-gradient(#fdf3d9,#e4cd9e);box-shadow:0 7px 14px #0008,inset 0 2px 0 #fff;font:700 22px/1.05 var(--head)}
+.quest img{flex:none;width:104px;height:76px;object-fit:contain;filter:drop-shadow(0 5px 4px #4a2f0f77)}.quest>div{flex:1}.quest .sum{font-size:30px}
+.pips{display:flex;gap:6px;margin-top:7px}.pips i{width:20px;height:20px;border-radius:50%;background:#0002;box-shadow:inset 0 0 0 2px #6b460b66}.pips .hit{background:var(--red);box-shadow:none}
+.stamps{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}.stamps i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:2.5px dashed #fff5}.stamps i.hit{border:3px solid var(--brass);background:#0b130f99}.stamps img{width:40px}.stamps .hit{transform:rotate(var(--r))}
+.fish{position:relative;height:96px;margin-bottom:12px;border-radius:10px;color:#3b2503;background:linear-gradient(#f7cf3a,#e3a91a);box-shadow:0 7px 14px #0008;overflow:hidden}.fish>svg{position:absolute;inset:0;width:100%;height:100%}
+.fish .pike{position:absolute;left:0;top:26px;height:46px;object-fit:fill;filter:drop-shadow(0 4px 3px #6b460b99)}.fish .bait{position:absolute;right:8px;bottom:18px;width:46px}.fish b{position:absolute;left:10px;top:4px;font:800 24px/1 var(--head)}.fish span{position:absolute;right:10px;top:7px;font:700 16px/1 var(--head)}.fish .ic{position:static;display:inline;width:.8em;height:.8em;fill:var(--red);stroke:var(--red);margin-left:6px}
+.none-yet{text-align:center;padding:20px 0}.none-yet img{width:88%;margin:0 auto 12px;filter:brightness(0) opacity(.45)}.none-yet b{font:800 26px/1.1 var(--head)}
+#wipe{display:block;margin:20px auto 0;min-height:44px;padding:0 18px;border-radius:22px;background:#0b130f99;font-weight:600;font-size:15px;touch-action:manipulation}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:16px;text-align:center;background:linear-gradient(#7d8a92,#d9b183 48%,#4a4a38 52%,#23271d)}
+#load div{height:8px;width:240px;margin:auto;background:#0005;border-radius:4px}#bar{display:block;height:100%;width:0;background:var(--red);border-radius:4px}
+@media(min-aspect-ratio:1/1) and (max-height:560px){#shop{display:grid;grid-template:auto 1fr auto/1fr 1fr}#shop header{grid-area:1/1}#tabs{grid-area:1/2;margin:0}#stage{grid-area:2/1/3/2}#tag{grid-area:2/2;align-self:center;margin:0 16px}#shelf{grid-area:3/1/4/3;margin:0}#page{grid-area:2/1/4/3}#end{max-height:84%;left:42%}#say{margin-bottom:4px}#lures{margin-bottom:8px}#lures button{height:48px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<canvas id="view" aria-label="Uitzicht over een polderplas, vanaf de kant of vanuit een roeiboot; sleep om te richten"></canvas>
-<div id="top"><span id="dist"></span><span id="state"></span></div>
-<button id="uw" class="tab" aria-pressed="false" hidden>Onder water</button><button id="place" class="tab" hidden>Naar de boot</button><button id="money" class="tab" hidden></button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.500 5l-7 7 7 7"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="M20 19c0-8-5-11-15-11M9.500 3.500L5 8l4.500 4.500"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M4 19c0-8 5-11 15-11M14.500 3.500L19 8l-4.500 4.500"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.500 12.500l5 5L20 6.500" stroke-width="3.400"/></symbol>
+<symbol id="i-dive" viewBox="0 0 24 24"><path d="M2 5q2.500-2 5 0t5 0 5 0 5 0"/><path d="M3.500 15q8.500-7.500 17 0-8.500 7.500-17 0z"/><circle cx="12" cy="15" r="2.300" fill="currentColor"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><path d="M2 18q2.500-2 5 0t5 0 5 0 5 0M6 13a6 6 0 0 1 12 0M12 3v1.500M4 6.500l1.200 1.200M20 6.500l-1.200 1.200"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M3 9.500h18V19a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 19zM8 9.500V6.500A1.500 1.500 0 0 1 9.500 5h5A1.500 1.500 0 0 1 16 6.500v3M3 14h18M12 12.500v3"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M6 4h12v16.500H6zM9.500 4V2.500h5V4M9 10l1.500 1.500L13.500 8.500M9 16h6"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6q-4-2.500-9-1.500V19q5-1 9 1.500 4-2.500 9-1.500V4.500Q16 3.500 12 6zM12 6v14.500"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.500l2.900 6.100 6.600.8-4.900 4.500 1.300 6.600L12 17.200l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.8z" fill="currentColor"/></symbol><symbol id="i-rod" viewBox="0 0 24 24"><path d="M4 21.500L9 11Q12 4 20 3.500" stroke-width="2.600"/><path d="M20 3.500v9" stroke-width="1.200"/><path d="M14.500 20.500v-7M11.500 16l3-3 3 3"/></symbol><symbol id="i-reed" viewBox="0 0 24 24"><path d="M3 20q4.500-2 9 0t9 0M8 18Q7 10 8.500 5M13 18q0-9 2-14M17.500 18q0-6 2-9"/><path d="M8.500 7.500V3.500M15 6.500l.4-4" stroke-width="4"/></symbol>
+</defs></svg>
+<canvas id="view" aria-label="Uitzicht over een polderplas; sleep om rond te kijken en te richten"></canvas>
+<div id="top"><span id="state"></span><span id="dist"></span></div>
+<div id="side"><button id="uw" class="rb sm" aria-pressed="false" hidden><span><svg class="ic"><use href="#i-dive"/></svg></span><span>Onder water</span></button><button id="place" class="rb sm" hidden><span><svg class="ic"><use href="#i-reed"/></svg></span><span>Naar de kant</span></button><button id="anchor" class="rb sm" hidden><span><img data-ph="anker" alt=""></span><span id="anchorcap">Anker uit</span></button></div>
 <div id="ctl" hidden>
   <div id="say" role="status"></div>
-  <div id="meterbox"><div id="meter" aria-hidden="true"><div id="fill"></div><div id="mark"></div></div></div>
-  <div id="lures" class="btns small" role="group" aria-label="Kunstaas kiezen"></div>
-  <div class="row" id="sliprow"><label for="drag">Slip</label><input id="drag" type="range" min="3" max="55" step="1" value="11"><b id="dragv"></b></div>
-  <div class="btns small" id="tools"><button id="anchor">Anker uit</button><button id="swap">Vissen</button></div>
-  <div class="btns" id="fishing"><button id="rod">Hengel op</button><button id="reel">Werpen</button></div>
-  <div class="btns" id="rowing" hidden><button id="left">Links</button><button id="ahead">Roeien</button><button id="right">Rechts</button></div>
+  <div id="lures" role="group" aria-label="Kunstaas kiezen"></div>
+  <div class="deck" id="fishing">
+    <button id="money" class="rb"><span><svg class="ic"><use href="#i-bag"/></svg></span><span class="sum" style="font-size:20px"><i class="coin"></i><span id="cash">0</span></span></button>
+    <button id="rod" class="rb" hidden><span><svg class="ic"><use href="#i-rod"/></svg></span><span>Hengel op</span></button>
+    <div class="knob" id="knob" hidden><svg viewBox="0 0 88 88" aria-hidden="true"><defs><radialGradient id="kg" cx=".35" cy=".28" r=".9"><stop stop-color="#fff3c4"/><stop offset=".5" stop-color="#e8b04a"/><stop offset="1" stop-color="#8a5b13"/></radialGradient></defs><g id="knobface"><path id="teeth" fill="#2a2016"/><circle cx="44" cy="44" r="33" fill="url(#kg)"/><path d="M44 5l5 9h-10z" fill="#d8321f"/></g><circle cx="44" cy="44" r="23" fill="#fbe7b2" stroke="#8a5b13" stroke-width="1.500"/></svg><b id="dragv"></b><small>Slip</small><input id="drag" type="range" min="3" max="55" step="1" value="11" aria-label="Slip"></div>
+    <button id="reel" class="cast" aria-label="Werpen">
+      <svg class="face" viewBox="0 0 124 124" aria-hidden="true"><defs><radialGradient id="fl" cx=".36" cy=".28" r=".85"><stop stop-color="#ff8d74"/><stop offset=".45" stop-color="#d8321f"/><stop offset="1" stop-color="#7e150b"/></radialGradient><radialGradient id="sp" cx=".36" cy=".28" r=".9"><stop stop-color="#9aa39b"/><stop offset=".5" stop-color="#39433c"/><stop offset="1" stop-color="#121814"/></radialGradient></defs>
+        <g class="float"><circle cx="62" cy="62" r="49" fill="#fff8e8"/><circle cx="62" cy="62" r="42" fill="url(#fl)"/><path d="M62 82V44M47 58l15-15 15 15" fill="none" stroke="#fff8e8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g class="spool"><circle cx="62" cy="62" r="49" fill="url(#sp)"/><circle cx="62" cy="62" r="47.500" fill="none" stroke="#e8b04a" stroke-width="3"/><g id="crank"><g fill="#0e1410"><circle cx="89.8" cy="77.9" r="7"/><circle cx="62.1" cy="94.0" r="7"/><circle cx="34.3" cy="78.1" r="7"/><circle cx="34.2" cy="46.1" r="7"/><circle cx="61.9" cy="30.0" r="7"/><circle cx="89.7" cy="45.9" r="7"/></g><rect x="57" y="22" width="10" height="42" rx="5" fill="#d9dedb"/><circle cx="62" cy="62" r="9" fill="#e8b04a"/><circle cx="62" cy="24" r="11" fill="#d9a066" stroke="#7a4d22" stroke-width="2"/></g></g></svg>
+      <svg viewBox="0 0 124 124" aria-hidden="true"><circle cx="62" cy="62" r="57" fill="none" stroke="#0008" stroke-width="8"/><circle id="ring" cx="62" cy="62" r="57" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 62 62)"/><path id="mark" d="M62 -2v14" stroke="#fff6e2" stroke-width="4" stroke-linecap="round"/></svg><b id="reelcap"></b></button>
+    <button id="swap2" class="rb" hidden><span id="swapart"></span><span id="swapcap"></span></button>
+  </div>
+  <div class="deck" id="rowing" hidden><button id="left" class="rb"><span><svg class="ic"><use href="#i-left"/></svg></span><span>Links</span></button><button id="ahead" class="rb"><span><img data-ph="riem" alt=""></span><span>Roeien</span></button><button id="right" class="rb"><span><svg class="ic"><use href="#i-right"/></svg></span><span>Rechts</span></button></div>
+  <div class="deck" id="moor" style="justify-content:center;margin-top:12px" hidden><button id="swap" class="big" style="flex:0 1 240px"><svg class="ic" style="font-size:28px"><use href="#i-rod"/></svg>Hier vissen</button></div>
 </div>
-<section id="end" hidden><div id="told"><h1 id="head"></h1><p id="tip"></p><p id="facts"></p><ul id="log"></ul></div><div class="btns"><button id="spend"></button><button id="again">Opnieuw werpen</button></div></section>
-<section id="start" hidden><h1>Strakke Lijn</h1><p id="rank"></p><div class="btns"><button id="bank">Vanaf de kant</button><button id="boat">Met de boot</button></div></section>
-<section id="shop" hidden aria-label="Winkel, opdrachten en vangstboek"><header><div><b id="purse"></b><span id="level"></span><i><em id="xp"></em></i></div><button id="close">Sluiten</button></header>
-<nav class="btns small"><button id="tab-winkel">Winkel</button><button id="tab-opdrachten">Opdrachten</button><button id="tab-vangstboek">Vangstboek</button></nav><ul id="list"></ul></section>
-<div id="load"><h1>Strakke Lijn</h1><p id="loadmsg" style="margin:0">De plas wordt opgebouwd</p><div><span id="bar"></span></div></div>
+<section id="end" hidden><div id="told"><h2><span id="head"></span><b id="size"></b></h2><p id="tip"></p><div id="mat"><svg preserveAspectRatio="none" class="ruler"></svg><img id="catch" alt=""></div><ul id="log"></ul></div><div class="go"><button id="spend" class="rb sm"><span><svg class="ic" style="color:#fff6e2"><use href="#i-bag"/></svg></span><span>Winkel</span></button><button id="again" class="big">Opnieuw werpen</button></div></section>
+<section id="start" hidden><h1>Strakke Lijn</h1><svg viewBox="0 0 340 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6H322q9 0 9 8t-7 8-7-7" fill="none" stroke="#fff6e2" stroke-width="2.200" stroke-linecap="round"/></svg><div class="pick"><button id="bank" class="card"><img data-ph="molen" alt="">Vanaf de kant</button><button id="boat" class="card"><img data-ph="boot" alt=""><span id="boatcap"></span></button></div></section>
+<section id="shop" hidden aria-label="Hengelsportzaak"><header><button id="close" class="rnd" aria-label="Terug naar het water"><svg class="ic"><use href="#i-back"/></svg></button><div id="rankbar"><span id="level"></span><i><em id="xp"></em></i></div><div id="purse" class="sum"><i class="coin"></i><span id="gold"></span></div></header>
+<nav id="tabs"><button id="tab-winkel"><svg class="ic"><use href="#i-bag"/></svg>Winkel</button><button id="tab-opdrachten"><svg class="ic"><use href="#i-list"/></svg>Opdrachten</button><button id="tab-vangstboek"><svg class="ic"><use href="#i-book"/></svg>Vangsten</button></nav>
+<div id="stage" aria-hidden="true"><div id="burst"></div></div><div id="tag"><div class="what"><div><h2 id="iname"></h2><p id="itext"></p></div><div id="iart" style="flex:0 0 132px"></div></div><button id="buy" class="big"></button></div><div id="shelf" role="group" aria-label="Producten"></div><div id="page" hidden></div></section>
+<div id="load"><h1>Strakke Lijn</h1><p id="loadmsg" style="margin:0"></p><div><span id="bar"></span></div></div>
 <script>
 "use strict";
 (() => {
@@ -313,13 +391,13 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     speedAvg = 0;
     boredom = 0;
     nearest = 99;
-    constructor(seed2, bait2 = LURES[0], pond2 = new Pond(seed2), stand2 = { ...BANK, boat: false }, tackle = SPINNING) {
+    constructor(seed2, bait2 = LURES[0], pond3 = new Pond(seed2), stand2 = { ...BANK, boat: false }, tackle = SPINNING) {
       this.rng = new Rng(seed2 ^ 1597463007);
       this.bait = bait2;
-      this.pond = pond2;
+      this.pond = pond3;
       this.stand = stand2;
       this.tackle = tackle;
-      this.who = pond2.fish[0];
+      this.who = pond3.fish[0];
       this.take(this.who);
     }
     get fish() {
@@ -661,23 +739,23 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
     { id: "plug", lure: "plug", name: "Plug", text: "Duikt bij het inhalen en blijft boven de planten.", price: 25, level: 0 },
     { id: "staal", name: "Stalen onderlijn", text: "Een grote snoek kan hem niet doorbijten.", price: 40, level: 1 },
     { id: "lijn", name: "Sterkere lijn", text: "Breekt bij 8,7 in plaats van 6,1 kg.", price: 45, level: 1 },
-    { id: "molen", name: "Molen met soepele slip", text: "Geeft lijn zonder schokken en draait sneller binnen.", price: 85, level: 1 },
+    { id: "molen", name: "Soepele molen", text: "Slip zonder schokken, en hij haalt sneller binnen.", price: 85, level: 1 },
     { id: "boot", name: "Roeiboot", text: "Roei zelf naar de beste stekken op de plas.", price: 400, level: 2 },
     { id: "anker", name: "Anker", text: "Blijf op je stek liggen, ook met wind.", price: 50, level: 2, needs: "boot" },
     { id: "diepte", name: "Dieptemeter", text: "Toont de diepte onder de boot.", price: 90, level: 2, needs: "boot" }
   ];
   var has = (c, id) => c.owned.includes(id);
   var stockOf = (c, id) => id === "spinner" ? Infinity : c.stock[id] ?? 0;
-  function blocked(c, item) {
-    if (!item.lure && has(c, item.id)) return "In bezit";
-    if (levelOf(c) < item.level) return `Vanaf ${LEVELS[item.level].name}`;
-    if (item.needs && !has(c, item.needs)) return `Eerst de ${ITEMS.find((i) => i.id === item.needs).name.toLowerCase()}`;
-    return c.money < item.price ? `Nog €${item.price - c.money}` : null;
+  function blocked(c, item2) {
+    if (!item2.lure && has(c, item2.id)) return "In bezit";
+    if (levelOf(c) < item2.level) return `Vanaf ${LEVELS[item2.level].name}`;
+    if (item2.needs && !has(c, item2.needs)) return `Eerst de ${ITEMS.find((i) => i.id === item2.needs).name.toLowerCase()}`;
+    return c.money < item2.price ? `Nog €${item2.price - c.money}` : null;
   }
   function buy(c, id) {
-    const item = ITEMS.find((i) => i.id === id);
-    if (!item || blocked(c, item)) return c;
-    return item.lure ? { ...c, money: c.money - item.price, stock: { ...c.stock, [item.lure]: stockOf(c, item.lure) + 1 } } : { ...c, money: c.money - item.price, owned: [...c.owned, id] };
+    const item2 = ITEMS.find((i) => i.id === id);
+    if (!item2 || blocked(c, item2)) return c;
+    return item2.lure ? { ...c, money: c.money - item2.price, stock: { ...c.stock, [item2.lure]: stockOf(c, item2.lure) + 1 } } : { ...c, money: c.money - item2.price, owned: [...c.owned, id] };
   }
   var tackleOf = (c) => ({
     ...SPINNING,
@@ -687,16 +765,16 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
   });
   var reward = (cm) => Math.round(10 + 90 * Math.pow(clamp((cm - 45) / 55, 0, 1.3), 2.1));
   var QUESTS = [
-    { id: "eerste", text: "Vang je eerste snoek", pay: 15, met: () => true },
-    { id: "lepel", text: "Vang een snoek op de lepel", pay: 20, met: (o) => o.lure === "lepel" },
-    { id: "slip", text: "Land een snoek met de slip steeds onder 1 kg", pay: 30, met: (o) => o.result.maxDrag < 9.81 },
-    { id: "plug", text: "Vang een snoek op de plug", pay: 25, met: (o) => o.lure === "plug" },
-    { id: "tachtig", text: "Vang een snoek van 80 cm of meer", pay: 40, met: (o) => o.result.length >= 80 },
-    { id: "drie", text: "Land drie snoeken achter elkaar", pay: 40, met: (_o, c) => c.streak >= 3 },
-    { id: "shad", text: "Vang een snoek op de shad", pay: 25, met: (o) => o.lure === "shad" },
-    { id: "sprong", text: "Land een snoek die is gesprongen", pay: 30, met: (o) => o.result.jumps > 0 },
-    { id: "boot", text: "Vang een snoek vanuit de boot", pay: 40, needs: "boot", met: (o) => o.boat },
-    { id: "meter", text: "Vang een snoek van een meter", pay: 100, met: (o) => o.result.length >= 100 }
+    { id: "eerste", art: "snoek", text: "Vang je eerste snoek", pay: 15, met: () => true },
+    { id: "lepel", art: "lepel", text: "Vang een snoek op de lepel", pay: 20, met: (o) => o.lure === "lepel" },
+    { id: "slip", art: "molen", text: "Land een snoek met de slip steeds onder 1 kg", pay: 30, met: (o) => o.result.maxDrag < 9.81 },
+    { id: "plug", art: "plug", text: "Vang een snoek op de plug", pay: 25, met: (o) => o.lure === "plug" },
+    { id: "tachtig", art: "snoek", text: "Vang een snoek van 80 cm of meer", pay: 40, met: (o) => o.result.length >= 80 },
+    { id: "drie", art: "snoek", text: "Land drie snoeken achter elkaar", pay: 40, met: (_o, c) => c.streak >= 3 },
+    { id: "shad", art: "shad", text: "Vang een snoek op de shad", pay: 25, met: (o) => o.lure === "shad" },
+    { id: "sprong", art: "snoek", text: "Land een snoek die is gesprongen", pay: 30, met: (o) => o.result.jumps > 0 },
+    { id: "boot", art: "boot", text: "Vang een snoek vanuit de boot", pay: 40, needs: "boot", met: (o) => o.boat },
+    { id: "meter", art: "snoek", text: "Vang een snoek van een meter", pay: 100, met: (o) => o.result.length >= 100 }
   ];
   var openQuests = (c) => QUESTS.filter((q) => !c.done.includes(q.id) && (!q.needs || has(c, q.needs))).slice(0, 3);
   function settle(c0, o) {
@@ -707,14 +785,14 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       c.streak++;
       c.money += pay;
       c.xp += 10;
-      news.push(`€${pay} van de visclub`);
+      news.push({ kind: "pay", amount: pay, text: "Van de visclub" });
       if (c0.best[o.lure] === void 0) {
         c.xp += 15;
-        if (c0.total) news.push("Eerste vangst op dit aas");
+        if (c0.total) news.push({ kind: "first", text: "Eerste op dit aas" });
       }
       if (c0.total && cm > record) {
         c.xp += 10;
-        news.push("Nieuw persoonlijk record");
+        news.push({ kind: "record", text: "Nieuw record" });
       }
       c.best[o.lure] = Math.max(c0.best[o.lure] ?? 0, cm);
       c.catches = [{ cm, kg: Math.round(mass * 10) / 10, lure: o.lure, boat: o.boat, day: o.day }, ...c0.catches].slice(0, 30);
@@ -722,7 +800,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
         c.done.push(q.id);
         c.money += q.pay;
         c.xp += 20;
-        news.push(`Opdracht gehaald: €${q.pay}`);
+        news.push({ kind: "quest", amount: q.pay, text: q.text });
       }
     } else if (o.result.time) {
       c.streak = 0;
@@ -730,10 +808,10 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+2
       c.xp += 2;
       if (["lijnbreuk", "plant", "doorgebeten"].includes(cause) && o.lure !== "spinner") {
         c.stock[o.lure] = Math.max(0, stockOf(c0, o.lure) - 1);
-        news.push(`Je bent je ${LURES.find((l) => l.id === o.lure).name.toLowerCase()} kwijt`);
+        news.push({ kind: "lost", text: `${LURES.find((l) => l.id === o.lure).name} kwijt` });
       }
     }
-    if (levelOf(c) > before) news.push(`Je bent nu ${LEVELS[levelOf(c)].name}: er ligt meer in de winkel`);
+    if (levelOf(c) > before) news.push({ kind: "level", text: LEVELS[levelOf(c)].name });
     return { career: c, news };
   }
   function revive(raw) {
@@ -1112,6 +1190,14 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); vec3 fog=
   var SKY_FS = `${HEAD}${COMMON}${ENVMAP}
 in vec2 uv; out vec4 o; uniform vec3 R,U,F; uniform vec2 K; uniform sampler2D env;
 void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); o=vec4(textureLod(env,envUv(atan(d.x,d.z),abs(d.y)/length(d.xz)),1.).rgb,1.); }`;
+  var BENCH_FS = `${HEAD}${COMMON}
+in vec2 uv; out vec4 o; uniform vec3 E,R,U,F; uniform vec2 K; uniform float T; uniform vec3 blob;
+vec3 wood(vec2 p,float w,vec3 a,vec3 b){ float k=floor(p.y/w), f=fract(p.y/w), h=h21(vec2(k,3.)); vec2 q=vec2(p.x*1.1+h*40.,p.y*9.+h*17.); float g=fbm(vec2(q.x,q.y*2.4)+.8*fbm(q*.6,3),5), r=.5+.5*sin((q.y*1.3+2.2*fbm(q*vec2(.5,.35),4))*9.); vec3 c=mix(a,b,g*.75+r*.22)*(.78+.4*h); return c*mix(.25,1.,smoothstep(0.,.022,min(f,1.-f))); }
+void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); vec3 c; float t=d.y<0.?-E.y/d.y:1e9; vec3 p=E+d*t;
+  if(p.z<-1.25||t>1e8){ t=(-1.25-E.z)/d.z; p=E+d*t; c=wood(vec2(p.y,p.x+7.),.21,vec3(.010,.022,.016),vec3(.028,.052,.037)); vec2 l=p.xy-vec2(0.,.62); c*=.45+2.3*exp(-dot(l,l)*1.1); c+=vec3(.5,.32,.13)*exp(-dot(l,l)*2.2)*.10; c*=.45+.55*smoothstep(0.,.16,p.y); }
+  else { c=wood(p.xz+vec2(3.,5.),.26,vec3(.115,.046,.014),vec3(.36,.175,.062)); vec2 l=p.xz-vec2(0.,.05); c*=.42+1.5*exp(-dot(l,l)*.75); vec3 r=reflect(d,vec3(0.,1.,0.)); c+=vec3(1.,.72,.42)*pow(max(dot(r,normalize(vec3(0.,.55,-1.))),0.),26.)*.20;
+    vec2 s=(p.xz-vec2(0.,.0))/max(blob.xy,vec2(.01)); c*=1.-blob.z*exp(-dot(s,s)*1.6); }
+  vec2 v=uv-vec2(.5,.62); c*=1.-.9*dot(v,v); o=vec4(finish(c*1.15)+(h21(gl_FragCoord.xy)-.5)*.014,1.); }`;
   var CAM = `uniform vec3 E,R,U,F; uniform vec2 K; uniform float T,mir;
 vec4 proj(vec3 p){ if(mir>.5) p.y=-p.y; vec3 q=p-E; float w=dot(q,F); return vec4(dot(q,R)*K.x,dot(q,U)*K.y,(w*400.06-48.)/399.94,w); }
 `;
@@ -1561,8 +1647,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   }
   var AXIS = -0.088;
   var CRANK = -0.03;
-  function reel() {
-    const b = new Builder(), dark = [0.022, 0.024, 0.028], grey = [0.16, 0.165, 0.175], alu = [0.62, 0.63, 0.65];
+  function reel(fine = true, strong = false) {
+    const b = new Builder(), dark = fine ? [0.022, 0.024, 0.028] : [0.13, 0.145, 0.15], grey = fine ? [0.16, 0.165, 0.175] : [0.24, 0.25, 0.25], alu = fine ? [0.62, 0.63, 0.65] : [0.42, 0.43, 0.44], GOLD2 = fine ? [0.95, 0.66, 0.26] : [0.5, 0.51, 0.52];
     b.grid(14, 14, (u, v) => {
       const a = v * TAU, z = 0.044 - 0.088 * u, r = Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * u)), 0.4);
       return [85e-4 * r * Math.cos(a), -0.0135 + 35e-4 * r * Math.sin(a), z];
@@ -1582,11 +1668,11 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const t = i / 20, a = Math.PI * t;
       return [0.0305 * Math.cos(a), AXIS + 0.036 * Math.sin(a), 0.055 + 0.017 * Math.sin(a)];
     }), 11e-4, { c: alu, m: 1, part: 1 }, 8);
-    b.ball([0.0305, AXIS, 0.055], [5e-3, 55e-4, 55e-4], { c: GOLD, m: 1, part: 1 }, 10);
+    b.ball([0.0305, AXIS, 0.055], [5e-3, 55e-4, 55e-4], { c: GOLD2, m: 1, part: 1 }, 10);
     const Z = 0.022;
     b.lathe([[Z, 0.0228], [Z + 6e-3, 0.0232], [Z + 7e-3, 0.0205]], { c: alu, m: 1, part: 4 }, 0, AXIS, 40);
-    b.lathe([[Z + 7e-3, 0.0207], [Z + 0.026, 0.0212]], (t) => ({ c: Math.sin(t * 160) > 0 ? [0.42, 0.45, 0.2] : [0.3, 0.33, 0.13], m: 2, part: 4 }), 0, AXIS, 40);
-    b.lathe([[Z + 0.026, 0.0205], [Z + 0.0275, 0.0238], [Z + 0.031, 0.0232], [Z + 0.034, 0.0165]], (t) => ({ c: t < 0.75 ? GOLD : dark, m: t < 0.75 ? 1 : 0, part: 4 }), 0, AXIS, 40);
+    b.lathe([[Z + 7e-3, 0.0207], [Z + 0.026, 0.0212]], (t) => ({ c: strong ? Math.sin(t * 160) > 0 ? [0.62, 0.66, 0.06] : [0.44, 0.48, 0.03] : Math.sin(t * 160) > 0 ? [0.36, 0.38, 0.33] : [0.25, 0.27, 0.23], m: 2, part: 4 }), 0, AXIS, 40);
+    b.lathe([[Z + 0.026, 0.0205], [Z + 0.0275, 0.0238], [Z + 0.031, 0.0232], [Z + 0.034, 0.0165]], (t) => ({ c: t < 0.75 ? GOLD2 : dark, m: t < 0.75 ? 1 : 0, part: 4 }), 0, AXIS, 40);
     b.grid(8, 60, (u, v) => {
       const a = v * TAU, r = u < 0.6 ? 0.0135 + 11e-4 * Math.sign(Math.sin(a * 9)) : 0.0135 * (1 - (u - 0.6) * 2.5);
       return [r * Math.cos(a), AXIS + r * Math.sin(a), Z + 0.033 + 9e-3 * Math.min(u / 0.6, 1)];
@@ -1684,6 +1770,76 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       const a = v * TAU, w = 0.02 + 0.055 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + u * 0.8)), 0.6);
       return [8e-3 * Math.sin(a), w * Math.cos(a), 1.12 + 0.62 * u];
     }, (u) => ({ c: u > 0.8 ? [0.55, 0.06, 0.03] : wood }), true);
+    return b.done();
+  }
+  function lineSpool() {
+    const b = new Builder(), c = [0.03, 0.03, 0.035];
+    for (const s of [-1, 1]) b.lathe([[s * 0.012, 0], [s * 0.0125, 0.012], [s * 0.0125, 0.033], [s * 0.0145, 0.035], [s * 0.0165, 0.033], [s * 0.017, 0.011], [s * 0.0155, 0]], (t, a) => ({ c: t > 0.55 && t < 0.86 ? Math.floor(a / TAU * 12) % 2 ? [0.62, 0.66, 0.06] : c : c }), 0, 0, 60);
+    b.lathe([[-0.0125, 0.0285], [0.0125, 0.0285]], (t) => ({ c: Math.sin(t * 190) > 0 ? [0.62, 0.66, 0.06] : [0.42, 0.46, 0.03], m: 2 }), 0, 0, 60);
+    b.tube(Array.from({ length: 30 }, (_, i) => {
+      const t = i / 29;
+      return [0.0288 + 0.03 * t, 0.012 * Math.sin(t * 5) - 0.012 * t, 6e-3 + 4e-3 * t];
+    }), 6e-4, { c: [0.62, 0.66, 0.06] }, 6);
+    return b.done();
+  }
+  function leader() {
+    const b = new Builder(), wire = { c: [0.6, 0.6, 0.62], m: 1 };
+    b.tube(Array.from({ length: 150 }, (_, i) => {
+      const a = i * 0.13, r = 0.036 + 22e-4 * Math.sin(i * 0.5);
+      return [r * Math.cos(a), r * Math.sin(a), 4e-3 * Math.sin(i * 0.21)];
+    }), 75e-5, wire, 6);
+    const end = (y, up) => {
+      b.tube([[0.036, up * 4e-3, 2e-3], [0.043, y * 0.5, 3e-3], [0.045, y, 4e-3]], 75e-5, wire, 6);
+    };
+    end(0.022, 1);
+    end(-0.024, -1);
+    b.ball([0.0455, 0.03, 4e-3], [31e-4, 52e-4, 31e-4], { c: BRASS, m: 1 });
+    b.ring([0.0455, 0.0385, 4e-3], 36e-4, 7e-4, { c: BRASS, m: 1 });
+    b.ring([0.0455, 0.0235, 4e-3], 28e-4, 7e-4, { c: BRASS, m: 1 });
+    b.tube(Array.from({ length: 26 }, (_, i) => {
+      const a = i / 25 * 5.7 - 1.2;
+      return [0.045 + 52e-4 * Math.cos(a), -0.037 + 0.0125 * Math.sin(a), 4e-3];
+    }), 9e-4, wire, 8);
+    b.ball([0.045, -0.0245, 4e-3], [27e-4, 36e-4, 27e-4], { c: BRASS, m: 1 });
+    return b.done();
+  }
+  function anchor() {
+    const b = new Builder(), zinc = { c: [0.5, 0.53, 0.55], m: 1 };
+    b.tube([[0, 0.02, 0], [0, 0.17, 0], [0, 0.34, 0]], (t) => 0.0115 - 3e-3 * t, zinc, 14);
+    b.tube([[0, 0.05, 0], [0, 0.085, 0]], 0.02, zinc, 16);
+    b.ring([0, 0.362, 0], 0.024, 42e-4, zinc);
+    for (let k = 0; k < 4; k++) {
+      const a = k * TAU / 4 + 0.5, c = Math.cos(a), s = Math.sin(a), pts = Array.from({ length: 14 }, (_, i) => {
+        const t = i / 13, r = 0.018 + 0.135 * Math.sin(t * 1.75), y = 0.035 - 0.035 * Math.sin(t * Math.PI) + 0.12 * Math.pow(t, 2.2);
+        return [c * r, y, s * r];
+      });
+      b.tube(pts, (t) => 85e-4 - 3e-3 * t, zinc, 10);
+      const e = pts[13];
+      for (const f2 of [false, true]) b.grid(8, 8, (u, v) => {
+        const x = (v - 0.5) * 2 * 0.032 * Math.sin(Math.PI * (0.12 + 0.88 * u) * 0.96);
+        return [e[0] - s * x - c * 2e-3, e[1] - 0.055 + 0.085 * u, e[2] + c * x - s * 2e-3];
+      }, () => zinc, f2);
+    }
+    b.tube(Array.from({ length: 200 }, (_, i) => {
+      const a = i * 0.19, n = Math.floor(a / TAU), r = 0.1 - 6e-3 * (n % 3);
+      return [r * Math.cos(a) + 0.16, 0.012 + 9e-3 * n * 0.75, r * Math.sin(a) + 0.05];
+    }), 68e-4, { c: [0.45, 0.36, 0.2], m: 2 }, 7);
+    return b.done();
+  }
+  function sounder() {
+    const b = new Builder(), sh = [0.035, 0.038, 0.042], sq = (a) => Math.sign(a) * Math.pow(Math.abs(a), 0.36);
+    b.grid(30, 48, (u, v) => {
+      const a = u * Math.PI, w = v * TAU, r = Math.pow(Math.sin(a), 0.32);
+      return [0.082 * r * sq(Math.cos(w)), 0.115 + 0.058 * r * sq(Math.sin(w)), 0.02 * Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), 0.5)];
+    }, () => ({ c: sh }), true);
+    b.grid(56, 84, (u, v) => [(v - 0.5) * 0.122, 0.158 - 0.074 * u, 0.0212], (u, v) => {
+      const floor = 0.66 + 0.13 * Math.sin(v * 7 + 0.6) + 0.04 * Math.sin(v * 23), fish = Math.pow((v - 0.6) / 0.085, 2) + Math.pow((u - (0.43 + 3.4 * Math.pow(v - 0.6, 2))) / 0.03, 2) < 1, digit = u < 0.24 && v < 0.3 && u > 0.07 && v > 0.05 && Math.floor(v * 25) % 3 !== 0 && Math.floor(u * 36) % 3 !== 1;
+      const c = digit ? [2.6, 2.7, 2.6] : fish ? [2.4, 1.3, 0.12] : u > floor + 0.12 ? [0.75, 0.3, 0.04] : u > floor ? [1.9, 0.95, 0.1] : u < 0.03 ? [1, 1.4, 1.7] : [0.03, 0.2 + 0.25 * (1 - u), 0.6];
+      return { c };
+    });
+    for (let k = 0; k < 4; k++) b.ball([0.0712, 0.143 - 0.018 * k, 0.0195], [52e-4, 52e-4, 35e-4], { c: k ? [0.2, 0.21, 0.22] : [0.6, 0.05, 0.03] }, 8);
+    b.tube([[0, 0.062, 0], [0, 0.03, 0], [0, 0.012, 0]], 0.012, { c: sh }, 14);
+    b.ball([0, 6e-3, 0], [0.05, 75e-4, 0.038], { c: sh });
     return b.done();
   }
 
@@ -1861,6 +2017,21 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   var ENV_W = 4096;
   var ENV_H = 1024;
   var TILES = 32;
+  var halfSize = (m) => Math.hypot(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2]) / 2;
+  var POSE = {
+    spinner: { yaw: 1.35, tilt: 0.12, stand: false },
+    lepel: { yaw: 1.3, tilt: 1, stand: false },
+    plug: { yaw: 1.3, tilt: 0.1, stand: false },
+    shad: { yaw: 1.3, tilt: 0.08, stand: false },
+    staal: { yaw: 0.35, tilt: 0, stand: true },
+    lijn: { yaw: 0.6, tilt: 0, stand: true },
+    molen: { yaw: 2.2, tilt: 0, stand: true },
+    boot: { yaw: 0.95, tilt: 0, stand: true },
+    anker: { yaw: 0.4, tilt: 0, stand: true },
+    diepte: { yaw: -0.35, tilt: 0, stand: true },
+    snoek: { yaw: Math.PI / 2, tilt: 0, stand: false },
+    riem: { yaw: 1.2, tilt: 0.3, stand: false }
+  };
   var turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
   var TIE = { spinner: [0, 0.0378], lepel: [16e-4, 0.042], plug: [-1e-3, 0.0553], shad: [0.0167, 0.0495] };
   var add2 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -1966,6 +2137,14 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     swirl = 0;
     trophy = 0;
     uwShift = 0.34;
+    goods = /* @__PURE__ */ new Map();
+    pBench;
+    /** Draaiing en sprongetje van het product op de toonbank. */
+    spin = 0;
+    spinV = 0;
+    pop = 0;
+    shown = null;
+    enter = 1;
     uwYaw = Math.PI;
     roll = spring(0);
     pitchB = spring(0);
@@ -2003,6 +2182,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       };
       this.sprigProg = new Prog(gl, SPRIG_VS, SPRIG_FS);
       this.copy = new Prog(gl, QUAD_VS, COPY_FS);
+      this.pBench = new Prog(gl, QUAD_VS, BENCH_FS);
       this.empty = gl.createVertexArray();
       this.reed = this.upload(reeds());
       this.clump = this.upload(reeds(11, true));
@@ -2010,7 +2190,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       this.fish = this.upload(pike());
       this.hull = this.upload(rowboat());
       this.oarV = this.upload(oar());
-      this.reel = this.upload(reel());
+      this.reel = this.upload(reel(false));
       this.bills = this.upload(this.plant());
       this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()) };
       this.tube = this.stream([3, 3, 2]);
@@ -2213,7 +2393,12 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.index, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
-      return { vao, n: m.index.length };
+      const w = m.stride.reduce((a, b) => a + b), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+      if (m.stride[0] === 3) for (let i = 0; i < m.data.length; i += w) for (let k = 0; k < 3; k++) {
+        lo[k] = Math.min(lo[k], m.data[i + k]);
+        hi[k] = Math.max(hi[k], m.data[i + k]);
+      }
+      return { vao, n: m.index.length, lo, hi };
     }
     stream(stride) {
       const gl = this.gl, vao = gl.createVertexArray(), buf = gl.createBuffer();
@@ -2407,7 +2592,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
         cam(this.p.fish);
         const p = this.p.fish, L = g.fish.length / 100, shake = fight && g.move === "kopschudden";
         if (this.trophy > 0) {
-          const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), 0.9), c = add2(add2(E, F, d), U, d * (land ? 0.12 : 0.17) - (1 - e) * 1.2);
+          const e = 1 - Math.pow(1 - this.trophy, 3), d = Math.max(L * (land ? 1.5 : 1.62 / Math.min(1, (kx > 0 ? ky / kx : 1) * 1.45)), 0.9), c = add2(add2(E, F, d), U, d * (land ? 0.12 : 0.27) - (1 - e) * 1.2);
           const yw = -Math.PI / 2 + hy + 0.22 * Math.sin(time * 0.6);
           face = [Math.sin(yw), 0, Math.cos(yw)];
           mouth = add2(c, face, L * 0.485);
@@ -2582,7 +2767,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       gl.drawElements(gl.TRIANGLES, this.reel.n, gl.UNSIGNED_INT, 0);
       const roll = add2(add2(add2(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), dir, 0.055);
       const tip = eyes[eyes.length - 1], gone = g.phase === "einde", b0 = g.bait, half = b0.cm * 52e-4;
-      let lp, lz, water = 0, big = 1;
+      let lp, lz, water2 = 0, big = 1;
       if (!out) {
         const want = this.charge > 0 || this.throwing ? 0.6 : clamp(tip[1] - 1.87 - low, 0.6, 3), was = this.lineLen;
         this.lineLen += clamp(want - was, -3.4 * dt, 1.6 * dt);
@@ -2607,17 +2792,17 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       } else if (mouth) {
         lz = norm(add2(tip, mouth, -1));
         lp = add2(mouth, lz, half * 0.4);
-        water = 1;
+        water2 = 1;
       } else {
         const t = norm(add2(tip, end, -1)), u = clamp(g.lure.u, 0, 1), far = g.reach(obj);
         lp = end;
-        water = 1;
+        water2 = 1;
         big = g.phase === "vlucht" ? clamp(far / 4, 1, 5) : clamp(far / 9, 1, 2.2);
         lz = g.phase === "vlucht" ? norm([-sa, 0.2, -ca]) : norm([t[0], g.lure.vy > 0.2 && u < 0.3 ? 0.55 : b0.dive * u > 0.5 && g.lure.y < 1.3 ? -0.35 : t[1] * 0.4, t[2]]);
       }
       this.tipWas = [...tip];
       if (!gone) {
-        const eye = this.placeLure(g, cam, lp, lz, big, water, g.phase === "binnenvissen" ? clamp(g.lure.u + Math.abs(g.lure.vy) * 0.8, 0, 1) : 0);
+        const eye = this.placeLure(g, cam, lp, lz, big, water2, g.phase === "binnenvissen" ? clamp(g.lure.u + Math.abs(g.lure.vy) * 0.8, 0, 1) : 0);
         end[0] = eye[0];
         end[1] = eye[1];
         end[2] = eye[2];
@@ -2708,8 +2893,179 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       gl.bindVertexArray(null);
     }
+    /** Molen en lijn op je hengel passen bij wat je gekocht hebt. */
+    fit(fine, strong) {
+      this.reel = this.good(`molen${fine ? 1 : 0}${strong ? 1 : 0}`, () => reel(fine, strong));
+    }
+    good(id, make) {
+      let m = this.goods.get(id);
+      if (!m) {
+        m = this.upload(make());
+        this.goods.set(id, m);
+      }
+      return m;
+    }
+    product(id) {
+      switch (id) {
+        case "spinner":
+        case "lepel":
+        case "plug":
+        case "shad":
+          return this.lures[id];
+        case "boot":
+          return this.hull;
+        case "riem":
+          return this.oarV;
+        case "snoek":
+          return this.fish;
+        case "molen":
+          return this.good("molen11", () => reel(true, true));
+        case "lijn":
+          return this.good("lijn", lineSpool);
+        case "staal":
+          return this.good("staal", leader);
+        case "anker":
+          return this.good("anker", anchor);
+        default:
+          return this.good("diepte", sounder);
+      }
+    }
+    /** Tekent een product passend in een bol met straal `r` rond `at`. */
+    putProduct(id, cam, at, r, yaw, time) {
+      const gl = this.gl, m = this.product(id), q = POSE[id], a = q.yaw + yaw, c = [(m.lo[0] + m.hi[0]) / 2, (m.lo[1] + m.hi[1]) / 2, (m.lo[2] + m.hi[2]) / 2], k = r / halfSize(m);
+      const Z = [Math.sin(a), 0, Math.cos(a)], X0 = [Math.cos(a), 0, -Math.sin(a)], ct = Math.cos(q.tilt), st = Math.sin(q.tilt), X = [X0[0] * ct, st, X0[2] * ct], Y = [-X0[0] * st, ct, -X0[2] * st];
+      if (q.stand) at = [at[0], (m.hi[1] - m.lo[1]) / 2 * k + at[1], at[2]];
+      if (id === "snoek") {
+        const p = this.p.fish;
+        cam(p);
+        p.set("P", ...at);
+        p.set("A", k, a, 0, 0);
+        p.set("W", time * 2, 0.02, 4);
+        p.set("roll", 0);
+        p.set("show", 1);
+      } else {
+        const p = this.p.prop, molen = id === "molen";
+        cam(p);
+        p.sampler("env", 0);
+        p.set("P", ...add2(add2(add2(at, X, -c[0] * k), Y, -c[1] * k), Z, -c[2] * k));
+        p.set("X", ...X);
+        p.set("Y", ...Y);
+        p.set("Z", ...Z);
+        p.set("S", k, 0, 0, 0);
+        p.set("G", molen ? time * 1.6 : id === "spinner" || id === "shad" ? time * 5 : 0, molen ? time * 0.31 : id === "shad" ? 0.5 : 0, 0, 0);
+        p.set("Q", molen ? AXIS : 0, molen ? CRANK : 0, 0);
+      }
+      gl.bindVertexArray(m.vao);
+      gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+    }
+    /** De toonbank met één draaiend product. `nx, ny` is waar het product in beeld komt (-1..1). */
+    drawShop(id, time, dt, nx, ny) {
+      const gl = this.gl, sc = this.scaler.scale, W = Math.max(1, Math.round(this.cv.clientWidth * sc)), H = Math.max(1, Math.round(this.cv.clientHeight * sc));
+      if (this.cv.width !== W || this.cv.height !== H) {
+        this.cv.width = W;
+        this.cv.height = H;
+      }
+      dt = clamp(dt, 1e-3, 0.05);
+      if (this.shown !== id) {
+        this.shown = id;
+        this.enter = 0;
+        this.spin = -0.9;
+        this.spinV = 0;
+      }
+      this.enter = Math.min(1, this.enter + dt * 2.6);
+      this.spinV *= Math.exp(-2.2 * dt);
+      this.spin += (this.spinV + 0.42) * dt;
+      this.pop = Math.max(0, this.pop - dt * 1.7);
+      const q = POSE[id], big = id === "boot" ? 0.56 : id === "molen" ? 0.4 : id === "staal" || id === "lijn" ? 0.33 : id === "anker" || id === "diepte" ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? (m.hi[1] - m.lo[1]) / 2 / halfSize(m) * big : 0.33;
+      const e = 1 - Math.pow(1 - this.enter, 3), tv = Math.max(0.4, 0.29 * H / W), E = [0, 0.66, 2.05], F = norm([nx * tv * (W / H) * 2, mid - ny * tv * 2.15 - E[1], -2.05]), R = norm([F[2], 0, -F[0]]), U = cross3(F, R), ky = 1 / tv, kx = ky * H / W;
+      const cam = (p) => {
+        gl.useProgram(p.p);
+        p.set("E", ...E);
+        p.set("R", ...R);
+        p.set("U", ...U);
+        p.set("F", ...F);
+        p.set("K", kx, ky);
+        p.set("T", time);
+        p.set("mir", 0);
+        p.set("hdr", 0);
+      };
+      gl.viewport(0, 0, W, H);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.env);
+      const wave = Math.sin(Math.PI * this.pop), hop = wave * 0.16, r = big * (0.55 + 0.45 * e) * (1 + 0.12 * wave);
+      cam(this.pBench);
+      this.pBench.set("blob", big * 0.9, big * 0.42, (q.stand ? 0.72 : 0.42) * e * (1 - hop * 3));
+      gl.bindVertexArray(this.empty);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enable(gl.DEPTH_TEST);
+      this.putProduct(id, cam, [0, (q.stand ? 4e-3 : 0.33 + 0.012 * Math.sin(time * 1.5)) + hop + (1 - e) * 0.25, 0], r, this.spin + this.pop * 5, time);
+      gl.bindVertexArray(null);
+    }
+    /** Productfoto met doorzichtige achtergrond, als adres voor een <img>. */
+    photo(id, w, h) {
+      const gl = this.gl, N = 3, W = w * N, H = h * N, t = gl.createTexture(), d = gl.createRenderbuffer(), f2 = gl.createFramebuffer();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, H);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, d);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f2);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+      gl.bindTexture(gl.TEXTURE_2D, this.env);
+      gl.viewport(0, 0, W, H);
+      gl.disable(gl.BLEND);
+      gl.enable(gl.DEPTH_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const F = norm([0, -0.16, -1]), R = [-1, 0, 0], U = cross3(F, R), tan = 0.17, E = [-F[0] * 6, -F[1] * 6, -F[2] * 6], ky = 1 / tan, kx = ky * H / W;
+      const cam = (p) => {
+        gl.useProgram(p.p);
+        p.set("E", ...E);
+        p.set("R", ...R);
+        p.set("U", ...U);
+        p.set("F", ...F);
+        p.set("K", kx, ky);
+        p.set("T", 0);
+        p.set("mir", 0);
+        p.set("hdr", 0);
+      };
+      const m = this.product(id), q = POSE[id], dx = m.hi[0] - m.lo[0], dy = m.hi[1] - m.lo[1], dz = m.hi[2] - m.lo[2], cy = Math.abs(Math.cos(q.yaw)), sy = Math.abs(Math.sin(q.yaw)), wide = (cy * dx + sy * dz) / 2, tall = (dy * Math.cos(q.tilt) + Math.abs(Math.sin(q.tilt)) * dx) / 2 + 0.08 * (cy * dz + sy * dx);
+      const k = 0.9 * Math.min(6 / kx / wide, 6 / ky / tall);
+      this.putProduct(id, cam, [0, q.stand ? -dy / 2 * k : 0, 0], halfSize(m) * k, 0, 0.4);
+      const px = new Uint8Array(W * H * 4);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteFramebuffer(f2);
+      gl.deleteTexture(t);
+      gl.deleteRenderbuffer(d);
+      gl.bindVertexArray(null);
+      const out = document.createElement("canvas");
+      out.width = w;
+      out.height = h;
+      const x = out.getContext("2d"), im = x.createImageData(w, h);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const c = [0, 0, 0];
+        let A = 0;
+        for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+          const s = ((H - 1 - (j * N + b)) * W + i * N + a) * 4, al = px[s + 3];
+          for (const n of [0, 1, 2]) c[n] += px[s + n] * al;
+          A += al;
+        }
+        if (A) {
+          const o = (j * w + i) * 4;
+          for (const n of [0, 1, 2]) im.data[o + n] = c[n] / A;
+          im.data[o + 3] = A / (N * N);
+        }
+      }
+      x.putImageData(im, 0, 0);
+      return out.toDataURL("image/png");
+    }
     /** Tekent het gekozen kunstaas; `z` wijst naar het lijnoog, `act` is hoe hard het werkt (0..1). */
-    placeLure(g, cam, at, z, scale, water, act) {
+    placeLure(g, cam, at, z, scale, water2, act) {
       const gl = this.gl, id = g.bait.id, show2 = g.phase === "klaar", a = this.lureSpin;
       const roll = show2 ? a * 1.1 : id === "lepel" ? 1.25 * Math.sin(a * 0.55) * act : id === "plug" ? 0.35 * Math.sin(a * 0.9) * act : 0;
       const wob = id === "plug" && !show2 ? 0.28 * act * Math.sin(a * 0.9 + 1) : 0;
@@ -2725,7 +3081,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       p.set("X", ...X);
       p.set("Y", ...Y);
       p.set("Z", ...z);
-      p.set("S", scale, water, 0, 0);
+      p.set("S", scale, water2, 0, 0);
       p.set("G", id === "shad" ? a * 0.9 : a, 0.35 + 0.65 * act, 0, 0);
       p.set("Q", 0, 0, 0);
       gl.bindVertexArray(this.lures[id].vao);
@@ -2734,6 +3090,33 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       return add2(add2(at, Y, ty * scale), z, tz * scale);
     }
   };
+
+  // src/view/art.ts
+  var water = (inner, id) => `<svg viewBox="0 0 150 96" role="img" aria-label="${id}"><defs><linearGradient id="w" x2="0" y2="1"><stop stop-color="#8fae8a"/><stop offset="1" stop-color="#1f4236"/></linearGradient></defs><rect width="150" height="96" rx="10" fill="#e9c99a"/><path d="M0 20h150v66a10 10 0 0 1-10 10H10A10 10 0 0 1 0 86z" fill="url(#w)"/><path d="M0 20q9-3 19 0t19 0 19 0 19 0 19 0 19 0 19 0 17 0" fill="none" stroke="#fff6dc" stroke-width="1.6"/>${inner}</svg>`;
+  var weeds = [70, 77, 84, 91, 98, 105].map((x, i) => `<path d="M${x} 90q${i % 2 ? 5 : -5}-13 0-${20 + i % 3 * 5}" stroke="#39683a" stroke-width="3.4" fill="none" stroke-linecap="round"/>`).join("");
+  var bed = '<path d="M0 88q40-7 80 0t70-2v0a10 10 0 0 1-10 10H10A10 10 0 0 1 0 86z" fill="#4a3c24"/>';
+  var RUN = {
+    spinner: "M138 22Q126 54 108 50T84 46T58 50T34 44T12 30",
+    lepel: "M140 22Q132 62 118 60Q104 34 92 52Q80 74 70 56Q58 32 46 54Q34 70 12 32",
+    plug: "M136 21Q122 22 114 34T92 40Q82 40 78 26Q72 24 64 36T40 40T12 26",
+    shad: "M138 22Q132 80 124 82Q116 58 106 82Q98 58 88 82Q78 58 68 81Q58 58 48 78Q36 54 12 36"
+  };
+  var pond = Array.from({ length: 60 }, (_, i) => {
+    const a = i / 60 * 6.2832, r = shoreR(a) * 0.86;
+    return `${i ? "L" : "M"}${(75 + r * Math.cos(a)).toFixed(1)} ${(48 - r * Math.sin(a)).toFixed(1)}`;
+  }).join("") + "Z";
+  function drawing(id, photo2) {
+    if (RUN[id]) {
+      const l = LURES.find((q) => q.id === id);
+      return water(`${bed}${weeds}<path d="${RUN[id]}" fill="none" stroke="#fff3cf" stroke-width="2.4" stroke-dasharray="1 5.5" stroke-linecap="round"/><image href="${photo2(id)}" x="4" y="${id === "shad" ? 30 : 22}" width="42" height="30"/>`, `${l.name} door het water`);
+    }
+    if (id === "boot") return `<svg viewBox="0 0 150 96" role="img" aria-label="Met de boot kom je op de hele plas"><rect width="150" height="96" rx="10" fill="#8d9a54"/><path d="${pond}" fill="#3f7467" stroke="#d9c58d" stroke-width="2.5"/>${WEEDS.map(([x, z, r]) => `<circle cx="${75 + x * 0.86}" cy="${48 - z * 0.86}" r="${r * 0.62}" fill="#86a53f"/>`).join("")}<path d="M75 78Q60 60 74 52T104 60Q116 44 96 34T62 26Q46 30 50 44" fill="none" stroke="#fff3cf" stroke-width="2.4" stroke-dasharray="1 5.5" stroke-linecap="round"/><circle cx="75" cy="79" r="4.5" fill="#d8321f" stroke="#fff" stroke-width="1.6"/><image href="${photo2("boot")}" x="30" y="34" width="38" height="28"/></svg>`;
+    if (id === "anker") return water(`${bed}<path d="M92 17Q100 46 122 84" stroke="#f0dcae" stroke-width="2" fill="none"/><path d="M116 80l7 7 7-6M123 87v-9" stroke="#dfe5e6" stroke-width="2.6" fill="none" stroke-linecap="round"/><image href="${photo2("boot")}" x="30" y="-12" width="72" height="52"/><g stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M8 6h20q5 0 5-4M10 12h15"/></g>`, "Boot blijft liggen aan het anker");
+    if (id === "diepte") return water(`<path d="M0 60Q26 56 44 74T92 82T126 58T150 54v32a10 10 0 0 1-10 10H10A10 10 0 0 1 0 86z" fill="#4a3c24"/><path d="M66 24v50" stroke="#ffcf45" stroke-width="2" stroke-dasharray="3 3"/><path d="M61 70l5 7 5-7" fill="#ffcf45"/><image href="${photo2("boot")}" x="30" y="-12" width="72" height="52"/><text x="76" y="56" fill="#fff3cf" font-size="17" font-weight="700">2,4 m</text>`, "Diepte onder de boot");
+    if (id === "lijn") return `<svg viewBox="0 0 150 96" role="img" aria-label="Breekt bij 8,7 in plaats van 6,1 kilo"><rect width="150" height="96" rx="10" fill="#2a352c"/><rect x="12" y="20" width="84" height="16" rx="8" fill="#8b9186"/><rect x="12" y="58" width="122" height="22" rx="11" fill="#d8dc25"/><text x="20" y="33" font-size="13" font-weight="700" fill="#1c241d">6,1 kg</text><text x="20" y="75" font-size="17" font-weight="800" fill="#1c241d">8,7 kg</text></svg>`;
+    if (id === "molen") return `<svg viewBox="0 0 150 96" role="img" aria-label="De slip geeft gelijkmatig lijn zonder schokken"><rect width="150" height="96" rx="10" fill="#2a352c"/><path d="M12 36l9-14 6 16 8-22 7 24 9-17 6 14 9-22 7 23 8-15 7 13 9-20 7 18 10-8" fill="none" stroke="#8b9186" stroke-width="3" stroke-linejoin="round"/><path d="M12 78Q40 60 74 64T138 60" fill="none" stroke="#e8b04a" stroke-width="6" stroke-linecap="round"/></svg>`;
+    return `<svg viewBox="0 0 150 96" role="img" aria-label="Snoekentanden komen niet door het staal"><rect width="150" height="96" rx="10" fill="#6d2a23"/><path d="M0 0h150v24l-9 14-9-14-9 18-10-18-9 14-10-14-9 19-10-19-9 14-9-14-10 18-9-18-9 14-10-14-9 17-10-17L9 38 0 24z" fill="#f4ecd8"/><path d="M0 96h150V74l-10-12-9 12-9-17-10 17-9-13-9 13-10-18-9 18-9-13-10 13-9-17-9 17-10-13-9 13-10-16-9 16-9-12L0 74z" fill="#e7dcc0"/><path d="M0 50Q38 45 75 50T150 48" fill="none" stroke="#cfd6d8" stroke-width="6"/><path d="M0 48.500Q38 43.500 75 48.500T150 46.500" fill="none" stroke="#fff" stroke-width="1.400"/></svg>`;
+  }
 
   // src/view/sound.ts
   var ctx = null;
@@ -2797,6 +3180,23 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     s.connect(f2).connect(g).connect(ctx.destination);
     s.start();
   }
+  function coin() {
+    if (!ctx || ctx.state !== "running") return;
+    for (const [f2, at] of [[1568, 0], [2349, 0.07]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+      o.type = "triangle";
+      o.frequency.value = f2;
+      g.gain.setValueAtTime(1e-4, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 8e-3);
+      g.gain.exponentialRampToValueAtTime(1e-4, t + 0.42);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.45);
+    }
+  }
+  function click() {
+    tick(1500, 0.03, 0.02);
+  }
 
   // src/view/main.ts
   var $ = (id) => document.getElementById(id);
@@ -2833,10 +3233,20 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   }
   var view = null;
   var bait = LURES[0];
-  var pond = new Pond(seed());
+  var SHOTS = [["spinner", 220, 160], ["lepel", 220, 160], ["plug", 220, 160], ["shad", 220, 160], ["staal", 220, 160], ["lijn", 220, 160], ["molen", 280, 200], ["boot", 320, 220], ["anker", 220, 160], ["diepte", 220, 160], ["riem", 260, 120], ["snoek", 640, 180]];
+  var photos = {};
+  function photo(id) {
+    const i = document.createElement("img");
+    i.alt = "";
+    i.dataset.ph = id;
+    if (photos[id]) i.src = photos[id];
+    return i;
+  }
+  var priceOf = (id) => ITEMS.find((i) => i.id === id || i.lure === id)?.price ?? 0;
+  var pond2 = new Pond(seed());
   var boat = new Boat(BANK.x - 4.9, BANK.z + 6, 0.35);
   var stand = { x: BANK.x, z: BANK.z, boat: false };
-  var game = new Game(seed(), bait, pond, stand, tackleOf(career));
+  var game = new Game(seed(), bait, pond2, stand, tackleOf(career));
   var look = 0;
   var sail = false;
   var aimed = false;
@@ -2846,6 +3256,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   var acc = 0;
   var last = 0;
   var clock = 0;
+  var crank = 0;
   var wasPhase = game.phase;
   var wasY = 1;
   var playing = false;
@@ -2869,8 +3280,9 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     document.querySelectorAll("button.on").forEach((b) => b.classList.remove("on"));
   }
   function fresh() {
+    view?.fit(has(career, "molen"), has(career, "lijn"));
     if (!stockOf(career, bait.id)) bait = LURES[0];
-    game = new Game(seed(), bait, pond, stand, tackleOf(career));
+    game = new Game(seed(), bait, pond2, stand, tackleOf(career));
     showLures();
     showDrag();
     wasPhase = game.phase;
@@ -2880,7 +3292,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   }
   function go(toBoat) {
     if (toBoat && !has(career, "boot")) {
-      shop("winkel");
+      shop("winkel", "boot");
       return;
     }
     stand.boat = toBoat;
@@ -2983,9 +3395,10 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   for (const l of LURES) {
     const b = document.createElement("button");
     b.id = `aas-${l.id}`;
+    b.append(photo(l.id), document.createElement("em"));
     b.addEventListener("click", () => {
       if (!stockOf(career, l.id)) {
-        shop("winkel");
+        shop("winkel", l.id);
         return;
       }
       bait = game.bait = l;
@@ -2996,23 +3409,74 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   }
   function showLures() {
     for (const l of LURES) {
-      const n = stockOf(career, l.id), b = $(`aas-${l.id}`);
+      const n = stockOf(career, l.id), b = $(`aas-${l.id}`), e = b.querySelector("em");
       b.setAttribute("aria-pressed", String(l === bait));
       b.classList.toggle("none", !n);
-      b.textContent = n === Infinity ? l.name : n ? `${l.name} ${n}×` : `${l.name} €${ITEMS.find((i) => i.lure === l.id).price}`;
+      b.setAttribute("aria-label", n ? `${l.name}, ${n === Infinity ? "altijd gratis" : `${n} in je koffer`}` : `${l.name}, te koop voor ${priceOf(l.id)} euro`);
+      if (n) e.textContent = n === Infinity ? "∞" : String(n);
+      else {
+        const c = document.createElement("i");
+        c.className = "coin";
+        e.replaceChildren(c, String(priceOf(l.id)));
+      }
     }
   }
+  var turnOf = (v) => (v - 3) / 52 * 270 - 135;
   function showDrag() {
-    $("dragv").textContent = `${kg(drag.valueAsNumber)} kg`;
-    $("mark").style.left = `calc(${drag.valueAsNumber / game.tackle.breakN * 100}% - 1px)`;
+    const v = drag.valueAsNumber;
+    $("dragv").textContent = kg(v);
+    $("knobface").style.transform = `rotate(${turnOf(v)}deg)`;
+    drag.setAttribute("aria-valuetext", `${kg(v)} kilo`);
+    $("mark").setAttribute("transform", `rotate(${clamp(v / game.tackle.breakN, 0, 1) * 360} 62 62)`);
+  }
+  $("teeth").setAttribute("d", Array.from({ length: 72 }, (_, i) => {
+    const a = i / 72 * Math.PI * 2, q = i % 4 < 2 ? 42.5 : 38.5;
+    return `${i ? "L" : "M"}${(44 + q * Math.sin(a)).toFixed(1)} ${(44 - q * Math.cos(a)).toFixed(1)}`;
+  }).join("") + "Z");
+  {
+    const k = $("knob");
+    let id = -1, x = 0, y = 0, val = 0;
+    k.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      id = e.pointerId;
+      x = e.clientX;
+      y = e.clientY;
+      val = drag.valueAsNumber;
+      k.setPointerCapture(id);
+    });
+    k.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== id) return;
+      const q = k.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + 44, near = Math.hypot(e.clientX - cx, e.clientY - cy) < 62;
+      if (near) {
+        const d = Math.atan2(e.clientY - cy, e.clientX - cx) - Math.atan2(y - cy, x - cx);
+        val += Math.atan2(Math.sin(d), Math.cos(d)) * 180 / Math.PI * (52 / 270);
+      } else val += (y - e.clientY + (e.clientX - x)) * 0.16;
+      x = e.clientX;
+      y = e.clientY;
+      val = clamp(val, 3, 55);
+      const was = drag.valueAsNumber;
+      drag.valueAsNumber = Math.round(val);
+      if (drag.valueAsNumber !== was) {
+        showDrag();
+        click();
+      }
+    });
+    for (const n of ["pointerup", "pointercancel"]) k.addEventListener(n, (e) => {
+      if (e.pointerId === id) id = -1;
+    });
   }
   drag.addEventListener("input", showDrag);
   $("uw").addEventListener("click", () => {
     under = !under;
     $("uw").setAttribute("aria-pressed", String(under));
-    $("uw").textContent = under ? "Boven water" : "Onder water";
+    $("uw").querySelector("use").setAttribute("href", under ? "#i-sun" : "#i-dive");
+    $("uw").lastElementChild.textContent = under ? "Boven water" : "Onder water";
   });
-  $("place").addEventListener("click", () => go(!stand.boat));
+  $("place").addEventListener("click", () => go(false));
+  $("swap2").addEventListener("click", () => {
+    if (stand.boat) $("swap").click();
+    else go(true);
+  });
   $("swap").addEventListener("click", () => {
     sail = !sail;
     release();
@@ -3023,7 +3487,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     if (boat.anchor) boat.anchor = null;
     else {
       boat.anchor = { x: boat.x, z: boat.z };
-      pond.disturb(boat.x, boat.z, 1, 1);
+      pond2.disturb(boat.x, boat.z, 1, 1);
       view?.splash(boat.x + Math.sin(boat.yaw) * 1.9, boat.z + Math.cos(boat.yaw) * 1.9, 0.5);
       splash(0.4);
     }
@@ -3036,8 +3500,8 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     if (!onEnd && e.detail) e.stopPropagation();
   }, true);
   $("again").addEventListener("click", () => {
-    if (game.result?.cause === "geland") pond.replace(game.who);
-    pond.mix();
+    if (game.result?.cause === "geland") pond2.replace(game.who);
+    pond2.mix();
     look = view?.yaw ?? look;
     fresh();
     $("end").hidden = true;
@@ -3056,7 +3520,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   function say() {
     const g = game;
     if (sail) return boat.anchor ? "Het anker ligt uit: haal het eerst op" : boat.speed < 0.15 && !held.ahead ? aimed ? "Roei naar een stek en laat je het laatste stuk drijven" : "Sleep om rond te kijken" : "";
-    if (g.phase === "klaar") return view?.throwing ? "" : charging ? "Loslaten om te werpen" : !overWater() ? "Draai naar het water om te werpen" : aimed ? bait.hint : "Sleep om rond te kijken en te richten";
+    if (g.phase === "klaar") return view?.throwing ? "" : charging ? "Loslaten om te werpen" : !overWater() ? "Draai naar het water om te werpen" : aimed ? bait.name : "Sleep om te richten";
     if (g.phase === "binnenvissen") {
       if (g.mood === "merkt") return "Er beweegt iets onder water";
       if (g.mood === "volgt") return `Hij volgt je ${bait.name.toLowerCase()}`;
@@ -3077,15 +3541,41 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   function ended() {
     const r = game.result;
     if (!r) return;
-    $("head").textContent = HEAD2[r.cause];
-    $("tip").textContent = r.tip;
-    $("facts").textContent = r.time ? `Snoek van ${Math.round(r.length)} cm, ongeveer ${r.mass.toFixed(1).replace(".", ",")} kg. Dril ${Math.round(r.time)} s, ${r.runs} ${r.runs === 1 ? "sprint" : "sprints"}, piek ${kg(r.peakN)} kg.` : "";
-    const { career: next, news } = settle(career, { result: r, lure: bait.id, boat: stand.boat, day: today() });
+    const won = r.cause === "geland", cm = Math.round(r.length);
+    text("head", HEAD2[r.cause]);
+    text("tip", won ? "" : r.tip);
+    show("tip", !won);
+    show("mat", won);
+    show("size", won);
+    const { career: next, news } = settle(career, { result: r, lure: bait.id, boat: stand.boat, day: today() }), lure = bait.id;
     keep(next);
     showLures();
-    $("log").replaceChildren(...news.map((n) => el("li", n)));
+    if (won) {
+      const p = $("catch"), w = `${cm / RULE * 100}%`;
+      p.src = photos.snoek ?? "";
+      p.style.width = "0";
+      setTimeout(() => {
+        p.style.width = w;
+      }, 60);
+      $("size").replaceChildren(`${cm} cm`, el("small", `${r.mass.toFixed(1).replace(".", ",")} kg`));
+    }
+    const chip = (n) => {
+      if (n.kind === "pay") return el("li", "", "pay", sum(n.amount, "+"));
+      if (n.kind === "quest") {
+        const q = QUESTS.find((k) => k.text === n.text);
+        return el("li", "", "quest-done", ...q ? [photo(q.art)] : [], el("span", n.text), sum(n.amount, "+"));
+      }
+      if (n.kind === "lost") return el("li", n.text, "lost", photo(lure));
+      if (n.kind === "first") return el("li", "", "", photo(lure), el("span", n.text));
+      return el("li", "", "", icon(n.kind === "level" ? "bag" : "star"), el("span", n.kind === "level" ? `${n.text}: nieuw in de winkel` : n.text));
+    };
+    $("log").replaceChildren(...news.map((n, i) => {
+      const c = chip(n);
+      c.style.animationDelay = `${0.35 + i * 0.22}s`;
+      return c;
+    }));
     $("log").hidden = !news.length;
-    text("spend", `€${career.money} · Winkel`);
+    if (won) setTimeout(coin, 380);
     onEnd = false;
     $("end").hidden = false;
     $("told").scrollTop = 0;
@@ -3101,68 +3591,200 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     e.append(...kids);
     return e;
   }
+  function icon(id) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    s.setAttribute("class", "ic");
+    u.setAttribute("href", `#i-${id}`);
+    s.append(u);
+    return s;
+  }
+  var sum = (n, plus = "") => el("span", "", "sum", document.createTextNode(plus), el("i", "", "coin"), document.createTextNode(String(n)));
+  var RULE = 115;
+  function ruler(svg) {
+    let d = "";
+    for (let i = 0; i <= RULE; i += 1) d += `M${i} 100v${i % 10 ? i % 5 ? -9 : -15 : -24}`;
+    svg.setAttribute("viewBox", `0 0 ${RULE} 100`);
+    svg.setAttribute("preserveAspectRatio", "none");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", d);
+    p.setAttribute("stroke", "#5a3a06");
+    p.setAttribute("stroke-width", "1.4");
+    p.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.replaceChildren(p);
+    return svg;
+  }
+  ruler(document.querySelector(".ruler"));
   var TABS = ["winkel", "opdrachten", "vangstboek"];
   var tab = "winkel";
+  var item = ITEMS[0];
   var sure = false;
   for (const t of TABS) $(`tab-${t}`).addEventListener("click", () => shop(t));
+  for (const i of ITEMS) {
+    const b = el("button", "", "", photo(i.id), el("em"));
+    b.id = `plank-${i.id}`;
+    b.addEventListener("click", () => {
+      click();
+      item = i;
+      showShop();
+      b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    });
+    $("shelf").append(b);
+  }
   function closeShop() {
     $("shop").hidden = true;
-    text("spend", `€${career.money} · Winkel`);
-    text("boat", has(career, "boot") ? "Met de boot" : "Boot: €400");
+    document.body.classList.remove("shopping");
+    startCards();
     if (playing && game.phase === "klaar") {
       const y = view?.yaw ?? look;
       fresh();
       if (view) view.yaw = y;
     }
   }
-  function shop(t) {
+  function shop(t, id) {
     if (t !== tab) sure = false;
     tab = t;
+    if (id) item = ITEMS.find((i) => i.id === id) ?? item;
     release();
+    wake();
     $("shop").hidden = false;
+    document.body.classList.add("shopping");
+    showShop();
+    if (id) $(`plank-${id}`).scrollIntoView({ inline: "center", block: "nearest" });
+  }
+  function showShop() {
     const lv = levelOf(career), up = LEVELS[lv + 1];
-    text("purse", `€${career.money}`);
-    text("level", up ? `${LEVELS[lv].name}, nog ${up.xp - career.xp} ervaring tot ${up.name}` : LEVELS[lv].name);
+    text("gold", String(career.money));
+    text("level", LEVELS[lv].name);
     $("xp").style.width = `${up ? (career.xp - LEVELS[lv].xp) / (up.xp - LEVELS[lv].xp) * 100 : 100}%`;
-    for (const k of TABS) $(`tab-${k}`).setAttribute("aria-pressed", String(k === t));
-    const list = $("list");
-    if (t === "winkel") list.replaceChildren(...ITEMS.map((i) => {
-      const why = blocked(career, i), n = i.lure ? stockOf(career, i.lure) : 0, b = el("button", why ?? `€${i.price}`, "buy");
-      b.id = `koop-${i.id}`;
-      b.disabled = !!why;
-      b.setAttribute("aria-label", why ? `${i.name}: ${why}` : `Koop ${i.name} voor ${i.price} euro`);
-      b.addEventListener("click", () => {
-        keep(buy(career, i.id));
-        if (i.lure) bait = game.phase === "klaar" ? game.bait = LURES.find((l) => l.id === i.lure) : bait;
-        showLures();
-        shop("winkel");
-      });
-      return el("li", "", why === "In bezit" ? "mine" : "", el("div", "", "", el("b", n ? `${i.name}, ${n} in je koffer` : i.name), el("span", why && why !== "In bezit" ? `${i.text} Kost €${i.price}.` : i.text)), b);
-    }));
-    else if (t === "opdrachten") {
-      const open = openQuests(career);
-      list.replaceChildren(...open.length ? open.map((q) => el("li", "", "", el("div", "", "", el("b", q.text)), el("b", `€${q.pay}`))) : [el("li", "Je hebt alle opdrachten gehaald.")], el("li", `${career.done.length} gehaald. Een nieuwe opdracht verschijnt zodra je er een afrondt.`, "note"));
-    } else {
-      const rows = LURES.filter((l) => career.best[l.id]).map((l) => el("li", "", "", el("div", "", "", el("b", `Record op de ${l.name.toLowerCase()}`)), el("b", `${career.best[l.id]} cm`)));
-      const date = (d) => {
-        const [y, m, k] = d.split("-").map(Number);
-        return y ? new Date(y, m - 1, k).toLocaleDateString("nl-NL", { day: "numeric", month: "long" }) : "";
-      };
-      const wipe = el("button", sure ? "Ja, wis alles" : "Opnieuw beginnen", "wipe");
-      wipe.addEventListener("click", () => {
-        if (!sure) {
-          sure = true;
-          shop("vangstboek");
-          return;
-        }
-        keep(start());
-        sure = false;
-        bait = LURES[0];
-        if (stand.boat) go(false);
-        shop("winkel");
-      });
-      list.replaceChildren(el("li", career.total ? `${career.total} gevangen, ${career.lost} verspeeld` : "Nog niets gevangen. Je eerste snoek komt hier te staan.", "note"), ...rows, ...career.catches.map((c) => el("li", "", "", el("div", "", "", el("b", `${c.cm} cm, ${String(c.kg).replace(".", ",")} kg`), el("span", `${date(c.day)}, ${LURES.find((l) => l.id === c.lure).name.toLowerCase()}${c.boat ? ", vanuit de boot" : ""}`)))), el("li", "", "note", wipe));
+    for (const k of TABS) $(`tab-${k}`).setAttribute("aria-pressed", String(k === tab));
+    const sell = tab === "winkel";
+    show("stage", sell);
+    show("tag", sell);
+    show("shelf", sell);
+    show("page", !sell);
+    if (sell) counter();
+    else if (tab === "opdrachten") quests();
+    else book();
+  }
+  function counter() {
+    for (const i of ITEMS) {
+      const b2 = $(`plank-${i.id}`), e = b2.querySelector("em"), n = i.lure ? stockOf(career, i.lure) : 0, own2 = !i.lure && has(career, i.id), far = !own2 && (levelOf(career) < i.level || !!(i.needs && !has(career, i.needs)));
+      b2.setAttribute("aria-pressed", String(i === item));
+      b2.classList.toggle("far", far);
+      b2.setAttribute("aria-label", `${i.name}, ${own2 ? "in bezit" : `${i.price} euro`}`);
+      e.hidden = !(n || own2 || far);
+      e.replaceChildren(own2 ? icon("check") : far ? icon("lock") : document.createTextNode(String(n)));
     }
+    text("iname", item.name);
+    text("itext", item.text);
+    $("iart").innerHTML = drawing(item.id, (id) => photos[id] ?? "");
+    const b = $("buy"), own = !item.lure && has(career, item.id), low = levelOf(career) < item.level, needs = item.needs && !has(career, item.needs);
+    b.disabled = own || low || !!needs || career.money < item.price;
+    b.className = own ? "big mine" : "big";
+    if (own) b.replaceChildren(icon("check"), el("span", "Van jou"));
+    else if (low) b.replaceChildren(icon("lock"), el("span", LEVELS[item.level].name));
+    else if (needs) b.replaceChildren(icon("lock"), el("span", `Eerst de ${ITEMS.find((i) => i.id === item.needs).name.toLowerCase()}`));
+    else if (career.money < item.price) {
+      const bar = el("i");
+      bar.style.width = `${career.money / item.price * 100}%`;
+      const t = sum(item.price);
+      t.prepend(`${career.money} van `);
+      b.replaceChildren(bar, t);
+    } else b.replaceChildren(el("span", "Koop"), sum(item.price));
+    b.setAttribute("aria-label", own ? `${item.name} is van jou` : `${item.name}: ${blocked(career, item) ?? `kopen voor ${item.price} euro`}`);
+  }
+  $("buy").addEventListener("click", () => {
+    if (blocked(career, item)) return;
+    keep(buy(career, item.id));
+    coin();
+    if (view) view.pop = 1;
+    if (item.lure && game.phase === "klaar") bait = game.bait = LURES.find((l) => l.id === item.lure);
+    $("burst").replaceChildren(...Array.from({ length: 12 }, (_, i) => {
+      const c = el("i", "", "coin"), a = i / 12 * 6.28;
+      c.style.setProperty("--x", `${Math.cos(a) * (70 + i % 3 * 34)}px`);
+      c.style.setProperty("--y", `${Math.sin(a) * 70 - 40}px`);
+      return c;
+    }));
+    const p = $("purse");
+    p.classList.remove("hit");
+    void p.offsetWidth;
+    p.classList.add("hit");
+    try {
+      navigator.vibrate?.(30);
+    } catch {
+    }
+    showLures();
+    showShop();
+  });
+  {
+    const st = $("stage");
+    let id = -1, x = 0, t = 0;
+    st.addEventListener("pointerdown", (e) => {
+      id = e.pointerId;
+      x = e.clientX;
+      t = e.timeStamp;
+      st.setPointerCapture(id);
+    });
+    st.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== id || !view) return;
+      const d = (x - e.clientX) * 0.012;
+      view.spin += d;
+      view.spinV = d / Math.max((e.timeStamp - t) / 1e3, 8e-3) * 0.6;
+      x = e.clientX;
+      t = e.timeStamp;
+    });
+    for (const n of ["pointerup", "pointercancel"]) st.addEventListener(n, () => {
+      id = -1;
+    });
+  }
+  function quests() {
+    const open = openQuests(career);
+    $("page").replaceChildren(
+      ...open.map((q) => {
+        const d = el("div", "", "", document.createTextNode(q.text));
+        if (q.id === "drie") d.append(el("div", "", "pips", ...[0, 1, 2].map((i) => el("i", "", i < career.streak ? "hit" : ""))));
+        return el("div", "", "quest", photo(q.art), d, sum(q.pay));
+      }),
+      el("div", "", "stamps", ...QUESTS.map((q, i) => {
+        const hit = career.done.includes(q.id), e = el("i", "", hit ? "hit" : "", ...hit ? [photo(q.art)] : []);
+        e.style.setProperty("--r", `${i * 37 % 24 - 12}deg`);
+        e.title = q.text;
+        return e;
+      }))
+    );
+  }
+  function book() {
+    const top = Math.max(0, ...career.catches.map((c) => c.cm)), date = (d) => {
+      const [y, m, k] = d.split("-").map(Number);
+      return y ? new Date(y, m - 1, k).toLocaleDateString("nl-NL", { day: "numeric", month: "short" }) : "";
+    };
+    const wipe = el("button", sure ? "Ja, wis alles" : "Opnieuw beginnen");
+    wipe.id = "wipe";
+    wipe.addEventListener("click", () => {
+      if (!sure) {
+        sure = true;
+        book();
+        return;
+      }
+      keep(start());
+      sure = false;
+      bait = LURES[0];
+      if (stand.boat) go(false);
+      shop("winkel", "lepel");
+    });
+    $("page").replaceChildren(...career.catches.length ? career.catches.map((c) => {
+      const p = photo("snoek"), b = photo(c.lure), n = el("b", `${c.cm} cm`);
+      p.className = "pike";
+      p.style.width = `${c.cm / RULE * 100}%`;
+      b.className = "bait";
+      if (c.cm === top) n.append(icon("star"));
+      return el("div", "", "fish", ruler(document.createElementNS("http://www.w3.org/2000/svg", "svg")), p, b, n, el("span", `${String(c.kg).replace(".", ",")} kg, ${date(c.day)}`));
+    }) : [el("div", "", "none-yet", photo("snoek"), el("b", "Hier komt je eerste snoek"))], ...career.total || career.money ? [wipe] : []);
+  }
+  function startCards() {
+    const own = has(career, "boot");
+    $("boat").classList.toggle("shut", !own);
+    $("boatcap").replaceChildren(own ? "Met de boot" : sum(ITEMS.find((i) => i.id === "boot").price));
   }
   var show = (id, on) => {
     const e = $(id);
@@ -3177,6 +3799,11 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     const dt = Math.min((ms - last) / 1e3, 0.05);
     last = ms;
     clock += dt;
+    if (!$("shop").hidden) {
+      const q = tab === "winkel" ? $("stage").getBoundingClientRect() : { left: 0, width: cv.clientWidth, top: -cv.clientHeight * 0.9, height: 0 };
+      view.drawShop(item.id, clock, dt, (q.left + q.width / 2) / cv.clientWidth * 2 - 1, 1 - (q.top + q.height * 0.52) / cv.clientHeight * 2);
+      return;
+    }
     if (charging) charge = clamp(charge + dt / 1.1, 0, 1);
     acc += dt;
     const input = { reel: held.reel, rodUp: held.rod, drag: drag.valueAsNumber }, helm = sail && !boat.anchor ? held : { left: false, right: false, ahead: false };
@@ -3187,7 +3814,7 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
       game.step(input);
       acc -= DT;
     }
-    pond.disturb(boat.x, boat.z, helm.ahead || helm.left || helm.right ? 1 : 0, dt);
+    pond2.disturb(boat.x, boat.z, helm.ahead || helm.left || helm.right ? 1 : 0, dt);
     if (sail) look = boat.yaw;
     {
       const t = gaze.step(dt, body(), game.phase !== "klaar" || sail && (helm.ahead || helm.left || helm.right), charging || view.throwing || game.phase === "einde");
@@ -3228,34 +3855,50 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
     }
     wasY = game.pos.y;
     lineSounds(game.phase === "dril" ? game.slip : 0, game.winding, dt);
-    const ready = game.phase === "klaar", busy = charging || view.throwing;
+    const ready = game.phase === "klaar", busy = charging || view.throwing, calm = playing && ready && !busy, own = has(career, "boot");
+    show("ctl", playing && !!$("end").hidden);
     show("uw", playing && (game.phase === "binnenvissen" || game.phase === "aanbeet"));
-    show("place", playing && ready && !busy && has(career, "boot"));
-    show("money", playing && ready && !busy);
-    text("money", `€${career.money} · Winkel`);
-    show("anchor", has(career, "anker"));
-    view.boatVisible = has(career, "boot");
-    text("place", stand.boat ? "Naar de kant" : "Naar de boot");
-    show("lures", ready && !sail && !busy);
-    show("sliprow", !ready);
-    show("meterbox", !sail);
+    show("place", calm && stand.boat);
+    show("anchor", calm && stand.boat && has(career, "anker"));
+    text("anchorcap", boat.anchor ? "Ophalen" : "Anker uit");
+    show("lures", calm && !sail);
     show("fishing", !sail);
     show("rowing", sail);
-    show("tools", stand.boat && ready && !busy);
-    text("swap", sail ? "Vissen" : "Varen");
-    text("anchor", boat.anchor ? "Anker ophalen" : "Anker uit");
+    show("moor", sail);
+    show("money", ready && !busy);
+    show("swap2", ready && !busy);
     show("rod", !ready);
-    show("ctl", playing);
+    show("knob", !ready);
+    text("cash", String(career.money));
+    $("fishing").style.justifyContent = busy ? "center" : "";
+    const side = stand.boat ? "riem" : "boot", cap = stand.boat ? "Varen" : own ? "Boot" : "";
+    if ($("swap2").dataset.is !== side + own) {
+      $("swap2").dataset.is = side + own;
+      const p = photo(side);
+      if (!stand.boat && !own) p.style.filter = "brightness(0) opacity(.6)";
+      $("swapart").replaceChildren(p);
+      $("swapcap").replaceChildren(cap || sum(priceOf("boot")));
+      $("swap2").setAttribute("aria-label", cap || "Roeiboot bekijken in de winkel");
+    }
+    view.boatVisible = own;
     view.under = under;
     if (charging) view.charge = charge;
     view.draw(game, boat, look, sail, gaze, clock, dt);
-    text("reel", ready ? "Werpen" : "Inhalen");
-    const strain = ready ? charge * (busy ? 1 : 0) : game.phase === "einde" ? 0 : game.tension / game.strength, fill = $("fill");
-    fill.style.transform = `scaleX(${clamp(strain, 0, 1)})`;
-    fill.style.background = ready ? "#f4d36b" : strain > 0.75 ? "#e5432d" : strain > 0.5 ? "#ff7a2f" : "#7fc29b";
-    $("mark").hidden = ready;
+    const strain = clamp(ready ? charge * (busy ? 1 : 0) : game.phase === "einde" ? 0 : game.tension / game.strength, 0, 1), rb = $("reel"), ring = $("ring");
+    if (rb.className.includes("cast") !== ready) {
+      rb.classList.toggle("cast", ready);
+      rb.classList.toggle("wind", !ready);
+      rb.setAttribute("aria-label", ready ? "Werpen" : "Inhalen");
+    }
+    text("reelcap", busy ? "" : ready ? "Werpen" : "Inhalen");
+    ring.setAttribute("stroke-dasharray", `${(strain * 100).toFixed(1)} 100`);
+    ring.style.opacity = strain > 0.01 ? "1" : "0";
+    ring.style.stroke = ready ? "#ffcf45" : strain > 0.75 ? "#ff3b22" : strain > 0.5 ? "#ff9a2f" : "#8fd6a8";
+    $("mark").style.display = ready ? "none" : "";
+    crank += game.winding * dt * 480;
+    $("crank").style.transform = `rotate(${crank % 360}deg)`;
     text("dist", ready || game.phase === "einde" ? "" : `${Math.round(game.reach(game.phase === "dril" || game.phase === "aanbeet" ? game.pos : game.lure))} m`);
-    text("state", game.phase === "dril" ? `${kg(game.tension)} kg op de lijn` : stand.boat && ready && playing && has(career, "diepte") ? `Diepte ${depth(boat.x, boat.z).toFixed(1).replace(".", ",")} m` : "");
+    text("state", game.phase === "dril" ? `${kg(game.tension)} kg` : stand.boat && ready && playing && has(career, "diepte") ? `${depth(boat.x, boat.z).toFixed(1).replace(".", ",")} m diep` : "");
     text("say", playing ? say() : "");
   }
   function boot(d) {
@@ -3266,17 +3909,26 @@ in float l; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=dot(q,q
   else boot({});
   showDrag();
   showLures();
+  var shot = 0;
   function load(t) {
     const p = view.prepare();
-    $("bar").style.width = `${p * 100}%`;
+    $("bar").style.width = `${(p * 0.8 + shot / SHOTS.length * 0.2) * 100}%`;
     if (p < 1) {
+      requestAnimationFrame(load);
+      return;
+    }
+    if (shot < SHOTS.length) {
+      const [id, w, h] = SHOTS[shot++], src = view.photo(id, w, h);
+      photos[id] = src;
+      document.querySelectorAll(`img[data-ph="${id}"]`).forEach((i) => {
+        i.src = src;
+      });
       requestAnimationFrame(load);
       return;
     }
     $("load").hidden = true;
     $("start").hidden = false;
-    text("boat", has(career, "boot") ? "Met de boot" : "Boot: €400");
-    text("rank", career.total ? `${LEVELS[levelOf(career)].name}, ${career.total} ${career.total === 1 ? "snoek" : "snoeken"}, €${career.money}` : "Begin op de kant met een spinner. De rest verdien je.");
+    startCards();
     last = t;
     frame(t);
   }
