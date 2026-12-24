@@ -28,8 +28,8 @@ export interface Tackle {
   net?: boolean;
 }
 /** Van eerste hengel tot topstuk. */
-export type RodId = 'bamboe' | 'carbon' | 'werphengel' | 'baitcaster';
-export const RODS: RodId[] = ['bamboe', 'carbon', 'werphengel', 'baitcaster'];
+export type RodId = 'bamboe' | 'carbon' | 'werphengel' | 'baitcaster' | 'karperhengel' | 'meervalhengel';
+export const RODS: RodId[] = ['bamboe', 'carbon', 'werphengel', 'baitcaster', 'karperhengel', 'meervalhengel'];
 export const isPole = (r: RodId) => r === 'bamboe' || r === 'carbon';
 
 export const SPINNING: Tackle = {
@@ -39,6 +39,12 @@ export const SPINNING: Tackle = {
 
 /** Baitcaster op een korte, stevige hengel met zware lijn. */
 export const BAITCASTER: Tackle = { breakN: 105, stretch: 0.03, rodSoft: 36, rodStiff: 560, rodLength: 2.2, lureSpeed: 1.1, reelSpeed: 2.5, reelStallN: 60, stick: 1.04, steel: true, thumb: true };
+
+/** Lange, zachte karperhengel met nylon: vangt klappen op. */
+export const CARP: Tackle = { breakN: 88, stretch: 0.1, rodSoft: 24, rodStiff: 330, rodLength: 3.6, lureSpeed: 1.5, reelSpeed: 1.9, reelStallN: 44, stick: 1.05, steel: true };
+/** Korte, loeisterke meervalhengel met dikke gevlochten lijn. */
+export const CATFISH: Tackle = { breakN: 225, stretch: 0.04, rodSoft: 62, rodStiff: 820, rodLength: 2.7, lureSpeed: 1.4, reelSpeed: 1.6, reelStallN: 120, stick: 1.04, steel: true };
+export const isGroundRod = (r: RodId) => r === 'karperhengel' || r === 'meervalhengel';
 
 /** Hengelstand 0 = wijst naar de vis, 1 = rechtop. */
 export function rodStiffness(t: Tackle, rod: number): number {

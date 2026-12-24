@@ -9,7 +9,7 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const ss = (a: number, b: number, x: number) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const gauss = (x: number, w: number) => exp(-(x * x) / (w * w));
 /** Vloeiende kromme door punten zonder uitschieters. */
-function curve(rows: number[][], k: number): (x: number) => number {
+export function curve(rows: number[][], k: number): (x: number) => number {
   const n = rows.length, d = rows.slice(1).map((r, i) => (r[k] - rows[i][k]) / (r[0] - rows[i][0])), m = rows.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
   return x => { if (x <= rows[0][0]) return rows[0][k]; if (x >= rows[n - 1][0]) return rows[n - 1][k]; let i = 0; while (rows[i + 1][0] < x) i++; const h = rows[i + 1][0] - rows[i][0], t = (x - rows[i][0]) / h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * rows[i][k] + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * rows[i + 1][k] + (t3 - t2) * h * m[i + 1]; };
 }
@@ -22,6 +22,7 @@ interface Spec {
   mouth: { y0: number; t1: number; y1: number; lip: number }; fins: Fin[];
   tail: { t: number; h: number; rays: number; out: number; mid: number; spread: number; low: number };
   pect: { t: number; y: number; len: number; rays: number }; pelv: { t: number; len: number; rays: number };
+  /** Bekdraden: vanaf plek (t, y), lengte, en richting [opzij, omhoog, naar achteren]. */ barbels?: { t: number; y: number; len: number; r: number; dir: [number, number, number]; droop: number }[];
 }
 const lin = (a: number, b: number, p = 1) => (u: number) => a + (b - a) * pow(u, p);
 const soft = (f: (u: number) => number) => (u: number) => f(u) * (0.62 + 0.38 * ss(0, 0.14, u));
@@ -49,6 +50,20 @@ export const SPECS: Record<SpeciesId, Spec> = {
     sq: () => 0.98, scale: 0.0132, eye: { t: 0.074, y: 0.017, r: 0.0156 }, gill: { t: 0.232, y: 0.004, r: 0.1, k: 0.055 }, mouth: { y0: -0.005, t1: 0.073, y1: -0.03, lip: 1.2 },
     fins: [{ kind: 8, rays: 14, from: 0.258, to: 0.47, len: u => 0.03 + 0.077 * pow(sin(PI * min(1, 0.2 + 0.78 * pow(u, 0.72))), 0.8), tilt: [0.28, 0.85], curl: 0.05 }, { kind: 1, rays: 15, from: 0.488, to: 0.615, len: soft(lin(0.088, 0.042, 0.9)), tilt: [0.55, 1.0], curl: 0.08 }, { kind: 2, rays: 10, from: 0.61, to: 0.685, len: soft(lin(0.08, 0.042, 0.9)), tilt: [0.6, 1.0], curl: 0.08 }],
     tail: { t: 0.851, h: 0.036, rays: 17, out: 0.132, mid: 0.096, spread: 0.47, low: 1 }, pect: { t: 0.243, y: -0.04, len: 0.1, rays: 14 }, pelv: { t: 0.272, len: 0.1, rays: 6 },
+  },
+  karper: {
+    body: [[0, -0.002, -0.014, 0.007], [0.006, 0.011, -0.025, 0.018], [0.018, 0.022, -0.034, 0.0275], [0.045, 0.04, -0.05, 0.04], [0.08, 0.062, -0.067, 0.051], [0.12, 0.088, -0.083, 0.06], [0.17, 0.118, -0.1, 0.067], [0.23, 0.142, -0.116, 0.0715], [0.3, 0.153, -0.126, 0.0725], [0.38, 0.15, -0.127, 0.07], [0.46, 0.137, -0.12, 0.064], [0.55, 0.116, -0.105, 0.0545], [0.63, 0.093, -0.083, 0.043], [0.7, 0.072, -0.063, 0.032], [0.76, 0.058, -0.052, 0.0225], [0.805, 0.053, -0.049, 0.014], [0.83, 0.055, -0.052, 0.0075], [0.844, 0.047, -0.045, 0.002]],
+    sq: () => 0.98, scale: 0.0292, eye: { t: 0.082, y: 0.016, r: 0.0122 }, gill: { t: 0.212, y: -0.006, r: 0.1, k: 0.04 }, mouth: { y0: -0.013, t1: 0.034, y1: -0.032, lip: 1.9 },
+    fins: [{ kind: 1, rays: 22, from: 0.345, to: 0.665, len: soft(u => 0.056 + 0.062 * pow(1 - u, 3)), tilt: [0.5, 1.02], curl: 0.1 }, { kind: 2, rays: 8, from: 0.655, to: 0.715, len: soft(lin(0.1, 0.05, 0.8)), tilt: [0.62, 1.02], curl: 0.08 }],
+    tail: { t: 0.831, h: 0.046, rays: 19, out: 0.17, mid: 0.092, spread: 0.52, low: 1.02 }, pect: { t: 0.226, y: -0.08, len: 0.122, rays: 17 }, pelv: { t: 0.375, len: 0.105, rays: 9 },
+    barbels: [{ t: 0.032, y: -0.03, len: 0.044, r: 0.0026, dir: [0.5, -0.75, 0.35], droop: 0.6 }, { t: 0.016, y: -0.014, len: 0.021, r: 0.0017, dir: [0.75, -0.6, 0.1], droop: 0.5 }],
+  },
+  meerval: {
+    body: [[0, -0.004, -0.02, 0.026], [0.006, 0.004, -0.029, 0.043], [0.018, 0.012, -0.037, 0.056], [0.045, 0.024, -0.048, 0.069], [0.08, 0.036, -0.058, 0.0765], [0.12, 0.047, -0.067, 0.0785], [0.17, 0.057, -0.079, 0.075], [0.23, 0.064, -0.091, 0.069], [0.3, 0.066, -0.095, 0.063], [0.37, 0.063, -0.085, 0.0535], [0.45, 0.057, -0.068, 0.0435], [0.55, 0.05, -0.056, 0.0345], [0.65, 0.043, -0.048, 0.027], [0.75, 0.036, -0.04, 0.0195], [0.83, 0.029, -0.032, 0.0125], [0.89, 0.023, -0.025, 0.0065], [0.915, 0.018, -0.02, 0.002]],
+    sq: t => 0.86 + 0.14 * ss(0.1, 0.35, t), scale: 0.011, eye: { t: 0.066, y: 0.008, r: 0.0055 }, gill: { t: 0.205, y: -0.02, r: 0.075, k: 0.045 }, mouth: { y0: -0.013, t1: 0.05, y1: -0.021, lip: 1.7 },
+    fins: [{ kind: 1, rays: 4, from: 0.285, to: 0.305, len: lin(0.056, 0.038), tilt: [0.5, 0.95], curl: 0.1 }, { kind: 2, rays: 84, from: 0.435, to: 0.9, len: u => 0.052 * pow(sin(PI * min(1, 0.1 + 0.82 * u)), 0.4) * (1 - 0.25 * u), tilt: [0.6, 0.95], curl: 0.12 }],
+    tail: { t: 0.905, h: 0.021, rays: 17, out: 0.074, mid: 0.092, spread: 0.42, low: 1 }, pect: { t: 0.212, y: -0.052, len: 0.105, rays: 15 }, pelv: { t: 0.405, len: 0.058, rays: 11 },
+    barbels: [{ t: 0.03, y: -0.004, len: 0.27, r: 0.0042, dir: [0.8, 0.12, 0.55], droop: 0.5 }, { t: 0.055, y: -0.046, len: 0.07, r: 0.0022, dir: [0.35, -0.75, 0.55], droop: 0.35 }, { t: 0.04, y: -0.043, len: 0.052, r: 0.002, dir: [0.12, -0.8, 0.5], droop: 0.35 }],
   },
   snoek: {
     body: [[0, -0.007, -0.02, 0.012], [0.006, -0.0005, -0.0235, 0.0185], [0.02, 0.003, -0.026, 0.0235], [0.045, 0.0075, -0.0295, 0.026], [0.075, 0.0155, -0.034, 0.0275], [0.105, 0.0275, -0.039, 0.03], [0.14, 0.036, -0.0455, 0.0345], [0.18, 0.042, -0.053, 0.0395], [0.24, 0.0505, -0.0605, 0.044], [0.32, 0.0575, -0.0675, 0.047], [0.42, 0.062, -0.0725, 0.0485], [0.52, 0.062, -0.0725, 0.0475], [0.6, 0.0585, -0.067, 0.0435], [0.67, 0.052, -0.0565, 0.0375], [0.73, 0.042, -0.0435, 0.029], [0.785, 0.031, -0.0315, 0.02], [0.83, 0.0275, -0.0285, 0.012], [0.855, 0.0295, -0.03, 0.006], [0.868, 0.025, -0.026, 0.0015]],
@@ -112,6 +127,12 @@ export function fishMesh(id: SpeciesId): Mesh {
     const side = (t: number, y: number): V3 => { let lo = 0, hi = PI; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (raw(t, m)[1] > y) lo = m; else hi = m; } const p = raw(t, lo); return [p[0] * s, p[1], p[2]]; };
     const P = S.pect; fin(4, P.rays, (u, t) => { const b = side(P.t + 0.012 * u, P.y + 0.012 - 0.024 * u), L = P.len * (0.5 + 0.5 * pow(sin(PI * (0.42 + 0.5 * (1 - u))), 0.8)) * (1 - 0.35 * u), a = -0.32 - 0.5 * u - 0.1 * t; return [b[0] * 0.94 + s * (L * t * (0.24 - 0.1 * t) + fold(u, t, P.rays, 0.7)), b[1] + sin(a) * L * t, b[2] - cos(a) * L * t]; });
     const V = S.pelv, vb = bot(V.t); fin(5, V.rays, (u, t) => { const L = V.len * (1 - 0.42 * pow(u, 0.9)) * (0.75 + 0.25 * ss(0, 0.12, u)), a = -0.72 + 0.36 * u - 0.08 * t, b = V.t + 0.03 * u; return [s * (0.017 - 0.008 * u + L * t * (0.2 - 0.05 * t) + fold(u, t, V.rays, 0.7) * s), vb + 0.006 + (bot(b) - vb) + sin(a) * L * t, 0.5 - b - cos(a) * L * t]; });
+  }
+  // Bekdraden: zachte, taps toelopende draden
+  for (const b of S.barbels ?? []) for (const s of [1, -1]) {
+    let lo = 0, hi = PI; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (raw(b.t, m)[1] > b.y) lo = m; else hi = m; } const o = raw(b.t, lo), d = unit([b.dir[0], b.dir[1], -b.dir[2]]), n = 22, c = 8, s0 = v.length / 12;
+    const path = (t: number): V3 => { const q = b.len * t; return [s * (o[0] * 0.93 + d[0] * q * (1 - 0.35 * t) + 0.03 * b.len * sin(t * 7)), o[1] + d[1] * q - b.droop * b.len * t * t * 0.45 + 0.03 * b.len * sin(t * 6 + 1), o[2] + d[2] * q * (1 + 0.55 * t)]; };
+    for (let i = 0; i <= n; i++) { const t = i / n, p = path(t), f = unit(add(path(min(1, t + 0.02)), path(max(0, t - 0.02)), -1)), x = unit(cross(abs(f[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], f)), y = cross(f, x), r = b.r * (1 - 0.82 * t); for (let j = 0; j <= c; j++) { const a = (j / c) * 2 * PI, k = unit(add([x[0] * cos(a), x[1] * cos(a), x[2] * cos(a)], y, sin(a))); put(add(p, k, r), k, t, 0.5, 7, t, a, 0); if (i && j) { const w = s0 + i * (c + 1) + j; ix.push(w, w - 1, w - c - 2, w, w - c - 2, w - c - 1); } } }
   }
   return { data: new Float32Array(v), index: new Uint32Array(ix), stride: [3, 3, 3, 3] };
 }

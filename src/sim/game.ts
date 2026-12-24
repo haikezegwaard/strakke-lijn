@@ -1,6 +1,6 @@
 /** Eén worp: vlucht, binnenvissen, aanbeet en dril. x en z zijn plek op de plas, y is diepte. */
 import { Rng, clamp } from './rng.ts';
-import { LURES, sizeFit, type Lure } from './lures.ts';
+import { LURES, perchFit, sizeFit, type Lure } from './lures.ts';
 import { SPINNING, dragForce, rodBend, tensionFor, type Tackle } from './tackle.ts';
 import { burstForce, chooseMove, waterDrag, type Move, type Pike } from './pike.ts';
 import type { SpeciesId } from './white.ts';
@@ -66,7 +66,11 @@ export class Game {
     this.who = pond.fish[0]; this.take(this.who);
   }
   get fish(): Pike { return this.who.pike; }
-  private take(r: Resident) { this.who = r; this.pos = { x: r.x, y: Math.max(depth(r.x, r.z) - 0.7, 0.2), z: r.z, vx: 0, vy: 0, vz: 0 }; }
+  /** Kracht en taaiheid ten opzichte van een snoek, en de trekkracht waarboven de haak gaat scheuren (N). */
+  protected vigor = 1; protected stamina = 1; protected soft = 17; /** Hoe snel de haak losraakt als je doordraait terwijl hij lijn neemt. */ protected twist = 0; twisted = 0; private against = 0; /** Hoe hard de lijn in de planten slijt. */ protected chafe = 1;
+  /** Vissen die dit aas aankunnen: snoek, en baars op klein spul. */
+  private get pool(): Resident[] { const c = this.bait.cm; return this.pond.perch.length && !this.bait.weedless ? [...this.pond.fish, ...this.pond.perch.filter(p => p.pike.length * 0.36 > c)] : this.pond.fish; }
+  private take(r: Resident) { this.who = r; this.species = r.species ?? 'snoek'; this.pos = { x: r.x, y: Math.max(depth(r.x, r.z) - 0.7, 0.2), z: r.z, vx: 0, vy: 0, vz: 0 }; }
 
   tip() { const f = 2.1 - 2 * this.rod; return { x: this.stand.x + Math.sin(this.aim) * f, y: -(0.9 + 1.9 * this.rod), z: this.stand.z + Math.cos(this.aim) * f }; }
   /** Horizontale afstand tot de visser. */
@@ -96,7 +100,7 @@ export class Game {
     }
     if (this.phase === 'vlucht') this.fly(input, dt);
     else if (this.phase === 'binnenvissen') this.retrieve(input, dt);
-    else if (this.phase === 'aanbeet') this.bite(input);
+    else if (this.phase === 'aanbeet') this.bite(input, dt);
     else if (this.phase === 'dril') this.fight(input, dt);
   }
 
@@ -110,9 +114,14 @@ export class Game {
     if (l.y < 0) return;
     if (shore(l.x, l.z) < 0.5) { const t = 2.6; l.x = this.stand.x + Math.sin(this.aim) * t; l.z = this.stand.z + Math.cos(this.aim) * t; }
     Object.assign(l, { y: 0, vx: 0, vy: 0, vz: 0, u: 0 }); this.lineOut = this.span(l);
+    this.splashDown(!!brake);
+  }
+  /** Aas op het water. */
+  protected splashDown(brake: boolean) {
+    const l = this.lure;
     if (this.legend && this.legend.species === 'snoek') { const k = this.rng.range(0.25, 0.45), o = this.rng.next() < 0.5 ? 1.2 : -1.2; /* op de baan van je aas */ this.who = { pike: this.legend.pike, x: l.x + (this.stand.x - l.x) * k + o * Math.cos(this.aim), z: l.z + (this.stand.z - l.z) * k - o * Math.sin(this.aim), spooked: 0 }; keepIn(this.who, 1); this.pond.fish.push(this.who); }
     if (this.kid && this.who.pike !== this.legend?.pike && this.rng.next() < (this.easy ? 0.85 : 0.6)) { // er ligt altijd wel een snoek op de baan van je aas
-      const f = this.pond.fish.reduce((a, b) => (Math.hypot(a.x - l.x, a.z - l.z) < Math.hypot(b.x - l.x, b.z - l.z) ? a : b)), k = this.rng.range(0.15, 0.4); f.x = l.x + (this.stand.x - l.x) * k; f.z = l.z + (this.stand.z - l.z) * k; f.spooked = 0; keepIn(f, 1); this.take(f);
+      const small = this.pond.perch.length && this.bait.cm < 10 && this.rng.next() < 0.5, f = (small ? this.pond.perch : this.pond.fish).reduce((a, b) => (Math.hypot(a.x - l.x, a.z - l.z) < Math.hypot(b.x - l.x, b.z - l.z) ? a : b)), k = this.rng.range(0.15, 0.4); f.x = l.x + (this.stand.x - l.x) * k; f.z = l.z + (this.stand.z - l.z) * k; f.spooked = 0; keepIn(f, 1); this.take(f);
     }
     this.seek(); if (this.tackle.thumb && !brake && !this.kid) this.grace = 0.3;
     if (Math.hypot(l.x - this.pos.x, l.z - this.pos.z) < 1.5) this.interest -= this.fish.wariness;
@@ -131,12 +140,12 @@ export class Game {
   /** Zolang er niets volgt telt steeds de dichtstbijzijnde snoek. */
   private seek() {
     const l = this.lure; let best = this.who, bd = Infinity;
-    for (const f of this.pond.fish) { const d = Math.hypot(f.x - l.x, f.z - l.z); if (d < bd) { bd = d; best = f; } }
+    for (const f of this.pool) { const d = Math.hypot(f.x - l.x, f.z - l.z); if (d < bd) { bd = d; best = f; } }
     this.nearest = Math.min(this.nearest, bd);
     if (best !== this.who) { this.take(best); this.interest = Math.min(this.interest, 0); }
   }
 
-  private retrieve(input: Input, dt: number) {
+  protected retrieve(input: Input, dt: number) {
     if (this.stuck) { this.tug(input, dt); return; }
     if (this.mood === 'rust') this.seek();
     const l = this.lure, f = this.fish, b = this.bait, p = this.pos;
@@ -159,11 +168,11 @@ export class Game {
     const change0 = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
     this.jerky += (change0 - this.jerky) * Math.min(1, dt / 2.5); this.suit = this.pond.swim ? this.pond.swim.suits(this.speedAvg / this.tackle.lureSpeed, this.jerky) : 1;
     // Zonder levend water telt alleen afwisseling; anders het tempo waar de snoek nu zin in heeft
-    const change = this.pond.swim ? 0.08 * change0 + 0.5 * this.suit * (0.7 + 0.3 * Math.min(1.2, b.flash)) : change0, wise = this.pond.swim?.wise('snoek', b.id) ?? 0;
+    const change = this.pond.swim ? 0.08 * change0 + 0.5 * this.suit * (0.7 + 0.3 * Math.min(1.2, b.flash)) : change0, wise = this.pond.swim?.wise(this.species, b.id) ?? 0, perch = this.species === 'baars', likes = b.best && b.best === this.pond.swim?.style ? 1.2 : 1;
     const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz);
     const seen = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
     if (this.mood !== 'weigert') {
-      const gain = seen * alive * height * f.hunger * FEED[this.sky].bite.snoek * (1 - 0.12 * this.flow) * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f.length) * (f === this.legend?.pike ? 1.6 : 1) * (0.2 + 1.1 * change) * (1 - 0.8 * wise);
+      const gain = seen * alive * height * f.hunger * FEED[this.sky].bite[perch ? 'baars' : 'snoek'] * (perch ? 1.5 * Math.min(1.3, 0.55 + 0.45 * place.fish.baars) : 1) * likes * (1 - 0.12 * this.flow) * (1 - 0.75 * this.who.spooked) * (perch ? perchFit(b.cm, f.length) : sizeFit(b.cm, f.length)) * (f === this.legend?.pike ? 1.6 : 1) * (0.2 + 1.1 * change) * (1 - 0.8 * wise);
       if (this.kid) this.interest = Math.max(0, Math.min(1.2, this.interest + Math.max(gain, seen * (this.easy ? 0.55 : 0.36)) * dt)); else this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f.wariness * (seen > 0 ? 1 : 0)) * dt, -0.5, 1.2);
     }
     if (seen > 0.3 && this.mood === 'rust' && this.interest > 0.02) this.mood = 'merkt';
@@ -186,15 +195,14 @@ export class Game {
     if (this.reach(l) < 1.7) this.finish(this.mood === 'weigert' || this.mood === 'volgt' ? 'geweigerd' : 'geen-interesse');
   }
 
-  private bite(input: Input) {
+  protected strike(hold: number) { this.hold = hold; if (this.species === 'baars') this.stamina = 2.4; this.lineOut = this.span(this.pos); this.setPhase('dril'); this.move = 'vlucht'; this.moveLeft = 2.2; this.runs = 1; this.turn = this.rng.range(-0.7, 0.7); }
+  protected bite(input: Input, _dt = DT) {
     this.tension = 5 + 4 * Math.sin(this.phaseTime * 34);
     if (input.rodUp) {
       const t = this.phaseTime;
       // Meteen slaan trekt het aas uit de bek; te lang wachten en hij spuugt het uit.
       this.hold = clamp(t < 0.12 ? 0.35 + 3 * t : t < 0.75 ? 1 : 1 - (t - 0.75) * 0.8, 0.35, 1);
-      this.lineOut = this.span(this.pos); this.setPhase('dril');
-      this.move = 'vlucht'; this.moveLeft = 2.2; this.runs = 1; this.turn = this.rng.range(-0.7, 0.7);
-      return;
+      this.strike(this.hold); return;
     }
     if (this.phaseTime > (this.mid ? 2.4 : 1.4) * (1 - 0.22 * this.flow)) this.finish('te-laat');
   }
@@ -208,7 +216,7 @@ export class Game {
       if (c.move === 'sprong') this.jumps++;
       this.move = c.move; this.moveLeft = c.time; this.leapt = false; this.turn = this.rng.range(-1.15, 1.15);
     }
-    const power = burstForce(f) * (1 + 0.14 * this.flow) * (0.22 + 0.78 * this.energy), ax = (p.x - this.stand.x) / (R || 1), az = (p.z - this.stand.z) / (R || 1);
+    const power = burstForce(f) * this.vigor * (1 + 0.14 * this.flow) * (0.22 + 0.78 * this.energy), ax = (p.x - this.stand.x) / (R || 1), az = (p.z - this.stand.z) / (R || 1);
     const ct = Math.cos(this.turn), st = Math.sin(this.turn), rx = ax * ct + az * st, rz = az * ct - ax * st;
     let ahead = 0, fy = 0, effort = 0, dirX = rx, dirZ = rz; const ph = this.time * 2 * Math.PI;
     if (this.move === 'vlucht') { ahead = power; fy = 0.12 * power; effort = 1; }
@@ -236,7 +244,7 @@ export class Game {
     // 3. Waterplanten: remmen, dempen de trekkracht en slijten de lijn.
     const weedy = p.y > deep - WEED_HEIGHT ? weedAt(p.x, p.z) : 0;
     this.inWeeds = clamp(this.inWeeds + (weedy > 0.3 ? 0.45 : -1.4) * dt, 0, 1);
-    this.wear = clamp(this.wear + this.inWeeds * 0.009 * dt, 0, 0.6);
+    this.wear = clamp(this.wear + this.inWeeds * 0.009 * this.chafe * dt, 0, 0.6);
     const vh = Math.hypot(p.vx, p.vz), sp = Math.hypot(vh, p.vy), grip = this.inWeeds * 13 * Math.min(1, sp * 4);
 
     // 4. Krachten op de vis.
@@ -252,21 +260,23 @@ export class Game {
     this.drift(dt);
 
     // 5. Vermoeidheid: sprinten kost kracht, zwemmen tegen druk nog meer.
-    const load = 0.35 + 1.5 * clamp(T / (burstForce(f) + 4), 0, 1);
-    this.energy = clamp(this.energy - (effort * load * 0.047 - (T < 3 ? 0.03 : 0.004)) * dt * (this.easy ? 2 : this.mid ? 1.5 : 1), 0, 1);
+    const load = 0.35 + 1.5 * clamp(T / (burstForce(f) * this.vigor + 4), 0, 1);
+    this.energy = clamp(this.energy - (effort * load * 0.047 * this.stamina - (T < 3 ? 0.03 : 0.004)) * dt * (this.easy ? 2 : this.mid ? 1.5 : 1), 0, 1);
 
     // 6. Houvast van de haak.
     this.tension = T;
     if (T > this.peakN) { this.peakN = T; this.peakDrag = input.drag; }
     const shaking = this.move === 'kopschudden' || airborne || this.move === 'sprong';
-    this.slack = T < 0.8 ? this.slack + dt : Math.max(0, this.slack - 3 * dt);
+    this.slack = T < Math.min(0.8, 0.5 * f.mass * 9.81) ? this.slack + dt : Math.max(0, this.slack - 3 * dt);
     if (this.slack > 0.6) this.hold -= (shaking ? 0.4 : 0.11) * dt;
-    if (T > 17) this.hold -= (T - 17) * (shaking ? 0.022 : 0.006) * dt;
+    if (T > this.soft) this.hold -= (T - this.soft) * (17 / this.soft) * (shaking ? 0.022 : 0.006) * dt;
+    this.against = this.twist && input.reel && this.slip > 0.25 ? this.against + dt : 0;
+    if (this.against > 0.75) { /* even tijd om te reageren */ this.hold -= this.twist * (this.mid ? 0.7 : 1) * dt; this.twisted += dt; }
     if (airborne && T > 9) this.hold -= 0.35 * dt;
 
     // 7. Een dunne onderlijn schuurt langs de tanden: hoe groter de snoek en hoe langer de dril, hoe erger
     this.maxDrag = Math.max(this.maxDrag, input.drag);
-    if (!t.steel) this.fray += Math.pow(clamp((f.length - 62) / 40, 0, 1.2), 1.5) * (this.move === 'kopschudden' ? 0.04 : 0.008) * dt;
+    if (!t.steel && this.species === 'snoek') this.fray += Math.pow(clamp((f.length - 62) / 40, 0, 1.2), 1.5) * (this.move === 'kopschudden' ? 0.04 : 0.008) * dt;
 
     // 8. Afloop.
     if (this.mid) { this.fray = 0; this.wear = 0; }
@@ -288,7 +298,9 @@ export class Game {
     if (p.y < 0.12 && this.move !== 'sprong' && p.vy < 0) { p.y = 0.12; p.vy = 0; }
   }
 
-  private finish(cause: Cause) {
+  /** Eigen uitleg van een andere manier van vissen. */
+  protected excuse(_cause: string): string | null { return null; }
+  protected finish(cause: Cause) {
     const share = Math.round((this.peakDrag / this.tackle.breakN) * 100), aas = this.bait.name.toLowerCase();
     const tips: Record<Cause, string> = {
       'geland': 'Goed gedaan: druk houden als hij rust, lijn geven als hij sprint.',
@@ -299,13 +311,13 @@ export class Game {
       'kwijt': 'Je aas bleef vastzitten en de lijn knapte. Gooi iets minder ver, of wip het voorzichtig los met de hengel.',
       'doorgebeten': 'Hij beet door je dunne onderlijn. Een kortere dril helpt; met een stalen onderlijn gebeurt dit niet.',
       'te-laat': `Hij had je ${aas} en spuugde hem weer uit. Haal de hengel op zodra je de tik ziet.`,
-      'geen-interesse': this.nearest > 6.5 ? 'Hier lag geen snoek in de buurt. Zoek waterplanten, de rietkant of een diepteverschil op.' : `Er lag een snoek, maar je ${aas} kwam niet goed langs. Vis er dichter en op zijn diepte langs, of kies ander kunstaas.`,
-      'geweigerd': this.who.spooked > 0.35 ? 'Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven.' : `Hij volgde je ${aas}, maar vertrouwde het niet. ${this.pond.swim ? this.pond.swim.wise('snoek', this.bait.id) > 0.4 ? 'Ze hebben dit aas hier te vaak gezien: neem iets anders.' : { traag: 'Hij wil het nu rustig: haal in met korte halen.', stop: 'Hij wil het nu grillig: haal in en stop steeds even.', snel: 'Hij wil het nu vlot: blijf doordraaien.' }[this.pond.swim.style] : 'Wissel meer van tempo of kies een ander formaat.'}`,
+      'geen-interesse': this.nearest > 6.5 ? 'Hier lag geen vis in de buurt. Zoek waterplanten, de rietkant of een diepteverschil op.' : `Er lag een ${this.species}, maar je ${aas} kwam niet goed langs. Vis er dichter en op zijn diepte langs, of kies ander kunstaas.`,
+      'geweigerd': this.who.spooked > 0.35 ? 'Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven.' : `Hij volgde je ${aas}, maar vertrouwde het niet. ${this.pond.swim ? this.pond.swim.wise(this.species, this.bait.id) > 0.4 ? 'Ze hebben dit aas hier te vaak gezien: neem iets anders.' : { traag: 'Hij wil het nu rustig: haal in met korte halen.', stop: 'Hij wil het nu grillig: haal in en stop steeds even.', snel: 'Hij wil het nu vlot: blijf doordraaien.' }[this.pond.swim.style] : 'Wissel meer van tempo of kies een ander formaat.'}`,
     };
     const fought = this.phase === 'dril';
-    this.result = { cause, legend: this.legend && this.legend.pike === this.fish ? this.legend.id : undefined, species: this.species, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: tips[cause] };
+    this.result = { cause, legend: this.legend && this.legend.pike === this.fish ? this.legend.id : undefined, species: this.species, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: this.excuse(cause) ?? tips[cause] };
     if (fought) this.who.spooked = 1;
-    if (!this.easy && cause !== 'kwijt' && cause !== 'geen-interesse') this.pond.swim?.took('snoek', this.bait.id, cause === 'geland', null);
+    if (!this.easy && cause !== 'kwijt' && cause !== 'geen-interesse') this.pond.swim?.took(this.species, this.bait.id, cause === 'geland', null);
     this.setPhase('einde');
   }
   /** Kracht waarmee de lijn aan de visser trekt; de boot voelt dit ook. */

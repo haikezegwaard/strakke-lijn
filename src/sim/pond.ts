@@ -3,6 +3,7 @@ import { Rng, clamp } from './rng.ts';
 import { spawnPike, type Pike } from './pike.ts';
 import { Swim } from './swim.ts';
 import type { SkyId } from './sky.ts';
+import type { SpeciesId } from './white.ts';
 import { PLACES, type Place, type PlaceId } from './places.ts';
 
 /** De gekozen stek. Alles hieronder verandert mee met `setPlace`. */
@@ -39,11 +40,17 @@ export const BANK = { x: 0, z: 0 };
 export function setPlace(id: PlaceId) { place = PLACES.find(p => p.id === id) ?? PLACES[0]; WEEDS.splice(0, WEEDS.length, ...place.weeds); BANK.z = -shoreR(-Math.PI / 2) - 0.9 + (place.pier && place.pier + 0.9); }
 setPlace('plas');
 
-export interface Resident { pike: Pike; x: number; z: number; spooked: number }
+export interface Resident { pike: Pike; x: number; z: number; spooked: number; /** Zonder soort is het een snoek. */ species?: SpeciesId }
 export class Pond {
   /** Trekkende scholen; zonder `swim` gedraagt de plas zich overal gelijk (voor tests van losse onderdelen). */
   swim: Swim | null = null;
-  live(sky?: SkyId) { this.swim = new Swim(Math.floor(this.rng.next() * 2 ** 31), { shore, bank: { ...BANK }, fish: place.fish, weeds: WEEDS, hug: place.hug, shy: place.shy }, sky); return this; }
+  live(sky?: SkyId) { this.swim = new Swim(Math.floor(this.rng.next() * 2 ** 31), { shore, bank: { ...BANK }, fish: place.fish, weeds: WEEDS, hug: place.hug, shy: place.shy, depth }, sky); for (let i = 0; i < 4; i++) this.pod(i); return this; }
+  /** Baarzen die in groepjes van drie op kleine visjes jagen; ze pakken ook kunstaas. */
+  readonly perch: Resident[] = [];
+  private pod(i: number) {
+    const r = this.rng, big = r.next(); let x = BANK.x, z = BANK.z + 9; for (let k = 0; k < 80; k++) { const a = r.range(-1.05, 1.05), d = r.range(8, 27); x = BANK.x + Math.sin(a) * d; z = BANK.z + Math.cos(a) * d; const e = shore(x, z); if (e > 1.3 && (e < 6 || weedAt(x, z) > 0.05 || k > 40)) break; }
+    for (let k = 0; k < 3; k++) { const cm = 14 + 30 * Math.pow(clamp(big + r.range(-0.12, 0.12), 0, 1), 2.5 - 0.5 * place.boost), q = { x: x + r.range(-1.6, 1.6), z: z + r.range(-1.6, 1.6) }; keepIn(q, 1); this.perch[i * 3 + k] = { species: 'baars', pike: { length: cm, mass: (0.0105 * Math.pow(cm, 3.08)) / 1000, aggression: r.next(), jumper: 0.15, weedLover: 0.1, hunger: r.range(0.7, 1.1), wariness: r.range(0.05, 0.4) }, x: q.x, z: q.z, spooked: 0 }; }
+  }
   /** Vangnet: groeit zolang er geen mooie vis is gevangen (0..1,5). */
   luck = 0;
   readonly rng: Rng;
@@ -62,7 +69,7 @@ export class Pond {
     for (const f of this.fish) { const d = Math.hypot(f.x - x, f.z - z); f.spooked = clamp(f.spooked + (noise * clamp(1 - d / 8, 0, 1) * 0.5 - 0.012) * dt, 0, 1); }
   }
   /** Na een vangst zwemt er een andere snoek naar een van de stekken. */
-  replace(r: Resident) { const [x, z, w] = WEEDS[Math.floor(this.rng.next() * WEEDS.length)]; Object.assign(r, this.settle(x, z, w * 0.75)); }
+  replace(r: Resident) { if (r.species) { const i = this.perch.indexOf(r); if (i >= 0) r.spooked = 1; return; } const [x, z, w] = WEEDS[Math.floor(this.rng.next() * WEEDS.length)]; Object.assign(r, this.settle(x, z, w * 0.75)); }
   /** Tussen twee worpen zwemt een deel van de snoeken naar een andere stek; er blijven er altijd een paar binnen bereik van de kant. */
   mix() {
     const r = this.rng, near = (f: { x: number; z: number }) => { const d = Math.hypot(f.x - BANK.x, f.z - BANK.z); return d > 8 && d < 34; };
@@ -75,6 +82,7 @@ export class Pond {
       }
       f.pike.hunger = r.range(0.45, 1);
     };
+    if (this.perch.length) for (let i = 0; i < 4; i++) { const pod = this.perch.slice(i * 3, i * 3 + 3); if (pod.every(p => p.spooked > 0.6) || r.next() < 0.22) this.pod(i); }
     for (const f of this.fish) if (r.next() < (f.spooked > 0.6 ? 0.9 : 0.35)) move(f, r.next() < 0.35);
     let n = this.fish.filter(near).length;
     while (n < 5) { const far = this.fish.filter(f => !near(f)); move(far[Math.floor(r.next() * far.length)], true); const now = this.fish.filter(near).length; if (now === n) break; n = now; }

@@ -9,7 +9,8 @@ import { Pole, poleAngle } from '../sim/pole.ts';
 import type { RodId } from '../sim/tackle.ts';
 import type { SpeciesId } from '../sim/white.ts';
 import { STREET, mountains, barge, boathouse, boulders, canal, castle, steelBridge } from './buildings.ts';
-import { elastic, frog, groundbait, jerk, loaf, maggotBox, net, shades, AXIS, CAST_AXIS, CRANK, anchor, baitcastRod, bambooRod, carbonRod, castReel, castingRod, float, hookBait, leader, lineSpool, oar, plug, reel, rowboat, MILL_AXIS, fallen, pier, windmill, shad, shot, sounder, spinner, spoon, tin, tub } from './props.ts';
+import { elastic, frog, groundbait, loaf, maggotBox, net, shades, AXIS, CAST_AXIS, CRANK, anchor, baitcastRod, bambooRod, carbonRod, castReel, castingRod, float, hookBait, leader, lineSpool, oar, reel, rowboat, MILL_AXIS, fallen, pier, windmill, shot, sounder, tin, tub, boilieBag, wormPail } from './props.ts';
+import { boilie, glide, jerk, plug, shad, spinner, spoon, swimbait, wormBunch } from './lures3d.ts';
 import { BANK, place, shore, shoreR } from '../sim/pond.ts';
 import type { PlaceId } from '../sim/places.ts';
 import { Rng } from '../sim/rng.ts';
@@ -27,21 +28,22 @@ const ENV_W = 4096, ENV_H = 1024, TILES = 32;
 interface Vao { vao: WebGLVertexArrayObject; n: number; lo: V3; hi: V3 }
 const halfSize = (m: Vao) => Math.hypot(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2]) / 2;
 /** Alles wat je in de winkel, de koffer of het vangstboek ziet. */
-const KIND: Record<SpeciesId, number> = { snoek: 0, blankvoorn: 1, rietvoorn: 2, baars: 3, brasem: 4 };
+const KIND: Record<SpeciesId, number> = { snoek: 0, blankvoorn: 1, rietvoorn: 2, baars: 3, brasem: 4, karper: 5, meerval: 6 };
 const isFish = (id: string): id is SpeciesId => id in KIND;
-export type Product = Lure['id'] | SpeciesId | 'blik' | 'bakje' | 'doosje' | 'broodje' | 'lokvoer' | 'elastiek' | 'schepnet' | 'bril' | RodId | 'staal' | 'lijn' | 'molen' | 'boot' | 'anker' | 'diepte' | 'riem';
+export type Product = Lure['id'] | SpeciesId | 'blik' | 'bakje' | 'doosje' | 'broodje' | 'lokvoer' | 'elastiek' | 'schepnet' | 'bril' | RodId | 'staal' | 'lijn' | 'molen' | 'boot' | 'anker' | 'diepte' | 'riem' | 'zak' | 'emmer';
 /** Mooiste kant voor de foto (draaiing, kanteling) en of het op de toonbank staat. */
 const POSE: Record<Product, { yaw: number; tilt: number; stand: boolean; up?: boolean }> = {
   spinner: { yaw: 1.35, tilt: 0.12, stand: false }, lepel: { yaw: 1.3, tilt: 1.0, stand: false }, plug: { yaw: 1.3, tilt: 0.1, stand: false }, shad: { yaw: 1.3, tilt: 0.08, stand: false },
   kikker: { yaw: 0.95, tilt: 0.1, stand: false }, jerk: { yaw: 1.3, tilt: 0.1, stand: false }, brood: { yaw: 2.8, tilt: 0, stand: false, up: true }, doosje: { yaw: 0.4, tilt: 0, stand: true }, broodje: { yaw: 0.7, tilt: 0, stand: true }, lokvoer: { yaw: 0.35, tilt: 0, stand: true }, elastiek: { yaw: 0.55, tilt: 0, stand: true }, schepnet: { yaw: 1.05, tilt: 0.1, stand: false }, bril: { yaw: 0.45, tilt: 0, stand: true },
   maden: { yaw: 3.0, tilt: 0, stand: false, up: true }, mais: { yaw: 2.8, tilt: 0, stand: false, up: true }, worm: { yaw: 3.1, tilt: 0, stand: false, up: true }, blik: { yaw: 0.75, tilt: 0, stand: true }, bakje: { yaw: 0.3, tilt: 0, stand: true }, werphengel: { yaw: 1.25, tilt: 0.06, stand: false }, baitcaster: { yaw: 1.05, tilt: 0.12, stand: false }, bamboe: { yaw: 1.25, tilt: 0.05, stand: false }, carbon: { yaw: 1.2, tilt: 0.05, stand: false },
   blankvoorn: { yaw: Math.PI / 2, tilt: 0, stand: false }, rietvoorn: { yaw: Math.PI / 2, tilt: 0, stand: false }, baars: { yaw: Math.PI / 2, tilt: 0, stand: false }, brasem: { yaw: Math.PI / 2, tilt: 0, stand: false },
+  karper: { yaw: Math.PI / 2, tilt: 0, stand: false }, meerval: { yaw: Math.PI / 2, tilt: 0, stand: false }, baarsshad: { yaw: 1.3, tilt: 0.08, stand: false }, swimbait: { yaw: 1.25, tilt: 0.08, stand: false }, glide: { yaw: 1.3, tilt: 0.08, stand: false }, boilie: { yaw: 2.9, tilt: 0, stand: false, up: true }, tros: { yaw: 3.0, tilt: 0, stand: false, up: true }, zak: { yaw: 0.35, tilt: 0, stand: true }, emmer: { yaw: 0.4, tilt: 0, stand: true }, karperhengel: { yaw: 1.25, tilt: 0.06, stand: false }, meervalhengel: { yaw: 1.05, tilt: 0.1, stand: false },
   staal: { yaw: 0.35, tilt: 0, stand: true }, lijn: { yaw: 0.6, tilt: 0, stand: true }, molen: { yaw: 2.2, tilt: 0, stand: true }, boot: { yaw: 0.95, tilt: 0, stand: true }, anker: { yaw: 0.4, tilt: 0, stand: true }, diepte: { yaw: -0.35, tilt: 0, stand: true }, snoek: { yaw: Math.PI / 2, tilt: 0, stand: false }, riem: { yaw: 1.2, tilt: 0.3, stand: false },
 };
 /** Hoekverschil in het bereik -pi..pi. */
 const turnTo = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 /** Lijnoog per kunstaas: [hoogte, voorkant] in meters. */
-const TIE: Record<Lure['id'], [number, number]> = { spinner: [0, 0.0378], lepel: [0.0016, 0.042], plug: [-0.001, 0.0553], shad: [0.0167, 0.0495], kikker: [0, 0.035], jerk: [0, 0.0805], brood: [0, 0.0122], maden: [0, 0.0122], mais: [0, 0.0122], worm: [0, 0.0122] };
+const TIE: Record<Lure['id'], [number, number]> = { spinner: [0, 0.0378], lepel: [0.0012, 0.0445], plug: [-0.001, 0.0537], shad: [0.0167, 0.0495], baarsshad: [0.0104, 0.0307], kikker: [0, 0.035], swimbait: [0.0005, 0.0793], glide: [-0.0005, 0.0902], jerk: [0, 0.0802], boilie: [0, 0.0152], tros: [0, 0.0197], brood: [0, 0.0122], maden: [0, 0.0122], mais: [0, 0.0122], worm: [0, 0.0122] };
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const norm = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -139,7 +141,7 @@ export class View {
     this.sprigProg = new Prog(gl, S.SPRIG_VS, S.SPRIG_FS); this.copy = new Prog(gl, S.QUAD_VS, S.COPY_FS); this.pBench = new Prog(gl, S.QUAD_VS, S.BENCH_FS); this.pRain = new Prog(gl, S.QUAD_VS, S.RAIN_FS); this.pMat = new Prog(gl, S.QUAD_VS, S.MAT_FS); this.empty = gl.createVertexArray()!;
     [this.light, this.light2] = [0, 1].map(() => { const b = gl.createBuffer()!; gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferData(gl.UNIFORM_BUFFER, 160, gl.DYNAMIC_DRAW); return b; }); this.shine(pack(this.scene));
     this.reed = this.upload(reeds()); this.clump = this.upload(reeds(11, true)); this.grass = this.upload(grass()); this.fish = this.upload(fishMesh('snoek')); this.hull = this.upload(rowboat()); this.oarV = this.upload(oar()); this.reel = this.upload(reel(false)); this.bills = this.upload(this.plant());
-    this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()), kikker: this.upload(frog()), jerk: this.upload(jerk()), brood: this.upload(hookBait('brood')), maden: this.upload(hookBait('maden')), mais: this.upload(hookBait('mais')), worm: this.upload(hookBait('worm')) }; this.floatV = this.upload(float()); this.shotV = this.upload(shot());
+    this.lures = { spinner: this.upload(spinner()), lepel: this.upload(spoon()), plug: this.upload(plug()), shad: this.upload(shad()), baarsshad: this.upload(shad(true)), kikker: this.upload(frog()), swimbait: this.upload(swimbait()), glide: this.upload(glide()), jerk: this.upload(jerk()), boilie: this.upload(boilie()), tros: this.upload(wormBunch()), brood: this.upload(hookBait('brood')), maden: this.upload(hookBait('maden')), mais: this.upload(hookBait('mais')), worm: this.upload(hookBait('worm')) }; this.floatV = this.upload(float()); this.shotV = this.upload(shot());
     this.tube = this.stream([3, 3, 2]); this.line = this.stream([3, 3, 2]); this.drop = this.stream([4]);
     const tex = (w: number, h: number, wrap: number) => {
       const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
@@ -321,7 +323,8 @@ export class View {
 
   ring(x: number, z: number, size: number) { this.ringData.set([x, z, 0, size], this.ringNext * 4); this.ringNext = (this.ringNext + 1) % 20; }
   /** Teken van vis: belletjes, een kring, opspattende visjes of een jagende snoek. */
-  sign(type: 'bel' | 'kring' | 'vlucht' | 'jacht', x: number, z: number) {
+  sign(type: 'bel' | 'kring' | 'vlucht' | 'jacht' | 'rol' | 'brok', x: number, z: number) {
+    if (type === 'rol') { this.splash(x, z, 0.65); this.ring(x, z, 1); return; } if (type === 'brok') { for (let i = 0; i < 3; i++) this.sign('bel', x + (Math.random() - 0.5) * 0.9, z + (Math.random() - 0.5) * 0.9); return; } // karper rolt, meerval borrelt
     if (type === 'bel') { this.ring(x, z, 0.3); for (let i = 0; i < 5; i++) this.drops.push({ p: [x + (Math.random() - 0.5) * 0.3, 0.01, z + (Math.random() - 0.5) * 0.3], v: [0, 0, 0], life: 1.2 + 1.6 * Math.random(), still: true }); } else if (type === 'kring') this.ring(x, z, 0.55);
     else if (type === 'jacht') this.splash(x, z, 0.9); else for (let i = 0; i < 4; i++) setTimeout(() => this.splash(x + (Math.random() - 0.5) * 1.5, z + (Math.random() - 0.5) * 1.5, 0.12), i * 90);
   }
@@ -506,7 +509,7 @@ export class View {
   private rodAndLine(g: Game, obj: { x: number; y: number; z: number }, cam: (p: Prog) => void, dt: number, time: number, W: number, H: number, mouth: V3 | null, B: V3, fwd: V3, rt: V3, low: number) {
     const gl = this.gl, out = g.phase !== 'klaar', pole = g instanceof Pole ? g : null, watch = !!pole && (g.phase === 'binnenvissen' || g.phase === 'aanbeet');
     this.pose(g, dt);
-    const el = this.el.x, lean = this.lean.x, len = pole ? pole.len : g.tackle.thumb ? 2.7 : 2.95, h0 = this.hand, hand = add(add([B[0], h0[1] + low, B[2]], rt, h0[0]), fwd, h0[2]);
+    const el = this.el.x, lean = this.lean.x, len = pole ? pole.len : g.tackle.thumb ? 2.7 : g.tackle.rodLength > 3 ? 3.5 : 2.95, h0 = this.hand, hand = add(add([B[0], h0[1] + low, B[2]], rt, h0[0]), fwd, h0[2]);
     const sa = Math.sin(this.aim), ca = Math.cos(this.aim), dir = norm([sa * Math.cos(el) + ca * lean, Math.sin(el), ca * Math.cos(el) - sa * lean]);
     const end: V3 = out ? [obj.x, -obj.y, obj.z] : [...this.bob];
     if (g.phase === 'vlucht') { this.start ??= add(this.launch, end, -1); const k = Math.exp(-g.phaseTime * 7); for (let i = 0; i < 3; i++) end[i] += this.start[i] * k; }
@@ -606,7 +609,7 @@ export class View {
       const body = this.product(g.species); cam(this.p.fish); const p = this.p.fish; p.set('kind', KIND[g.species]); p.set('P', ...add(add([at[0], -g.pos.y, at[2]], R, rel + back), F, clamp(lat, -0.4, 3) + 0.05)); p.set('A', L, base + this.uwYaw, clamp(-g.pos.vy * 0.3, -0.5, 0.5), 2);
       p.set('W', this.swim, 0.05 + 0.04 * Math.min(sp, 2), 5); p.set('roll', 0); p.set('show', 0); gl.bindVertexArray(body.vao); gl.drawElements(gl.TRIANGLES, body.n, gl.UNSIGNED_INT, 0);
     }
-    const u = clamp(g.lure.u, 0, 1), tilt = g.lure.vy > 0.2 && u < 0.35 ? (g.bait.id === 'shad' ? -0.35 : 0.5) : g.bait.id === 'plug' && u > 0.3 ? -0.3 : 0.12;
+    const u = clamp(g.lure.u, 0, 1), tilt = g.lure.vy > 0.2 && u < 0.35 ? (g.bait.id === 'shad' || g.bait.id === 'baarsshad' ? -0.35 : 0.5) : g.bait.id === 'plug' && u > 0.3 ? -0.3 : 0.12;
     const eye = this.placeLure(g, cam, at, g.pole ? [0, 1, 0] : norm([-R[0], tilt, -R[2]]), g.pole ? 1.3 : 1.7, 2, clamp(u + Math.abs(g.lure.vy) * 0.8, 0, 1)), way: V3 = g.pole ? [0, 1, 0] : [-R[0], 0.32, -R[2]], b = add(eye, norm(way), 2.5), lv: number[] = [];
     for (const [p, m] of [[eye, -1], [eye, 1], [b, -1], [eye, 1], [b, 1], [b, -1]] as [V3, number][]) lv.push(...p, ...add(p, way, 0.1), m, 0);
     cam(this.p.line); this.p.line.set('px', 2 / w, 2 / h); this.p.line.set('strain', 0); gl.bindVertexArray(this.line.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.line.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lv), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.bindVertexArray(null);
@@ -617,10 +620,11 @@ export class View {
   private good(id: string, make: () => Mesh): Vao { let m = this.goods.get(id); if (!m) { m = this.upload(make()); this.goods.set(id, m); } return m; }
   private product(id: Product): Vao {
     switch (id) {
-      case 'spinner': case 'lepel': case 'plug': case 'shad': case 'maden': case 'mais': case 'worm': case 'kikker': case 'jerk': case 'brood': return this.lures[id];
+      case 'spinner': case 'lepel': case 'plug': case 'shad': case 'maden': case 'mais': case 'worm': case 'kikker': case 'jerk': case 'brood': case 'baarsshad': case 'swimbait': case 'glide': case 'boilie': case 'tros': return this.lures[id];
+      case 'zak': return this.good(id, boilieBag); case 'emmer': return this.good(id, wormPail); case 'karperhengel': return this.good(id, () => castingRod('karper')); case 'meervalhengel': return this.good(id, () => castingRod('meerval'));
       case 'doosje': return this.good(id, maggotBox); case 'broodje': return this.good(id, loaf); case 'lokvoer': return this.good(id, groundbait); case 'elastiek': return this.good(id, elastic); case 'schepnet': return this.good(id, net); case 'bril': return this.good(id, shades);
-      case 'blankvoorn': case 'rietvoorn': case 'baars': case 'brasem': return this.good(id, () => fishMesh(id));
-      case 'blik': return this.good('blik', tin); case 'bakje': return this.good('bakje', tub); case 'werphengel': return this.good('werphengel', castingRod); case 'baitcaster': return this.good('baitcaster', baitcastRod); case 'bamboe': return this.good('bamboe', bambooRod); case 'carbon': return this.good('carbon', carbonRod);
+      case 'blankvoorn': case 'rietvoorn': case 'baars': case 'brasem': case 'karper': case 'meerval': return this.good(id, () => fishMesh(id));
+      case 'blik': return this.good('blik', tin); case 'bakje': return this.good('bakje', tub); case 'werphengel': return this.good('werphengel', () => castingRod()); case 'baitcaster': return this.good('baitcaster', baitcastRod); case 'bamboe': return this.good('bamboe', bambooRod); case 'carbon': return this.good('carbon', carbonRod);
       case 'boot': return this.hull; case 'riem': return this.oarV; case 'snoek': return this.fish;
       case 'molen': return this.good('molen11', () => reel(true, true)); case 'lijn': return this.good('lijn', lineSpool); case 'staal': return this.good('staal', leader); case 'anker': return this.good('anker', anchor); default: return this.good('diepte', sounder);
     }
@@ -632,17 +636,18 @@ export class View {
     if (q.stand) at = [at[0], ((m.hi[1] - m.lo[1]) / 2) * k + at[1], at[2]];
     if (isFish(id)) { const p = this.p.fish; cam(p); p.set('kind', KIND[id]); p.set('P', ...at); p.set('A', k, a, 0, 0); p.set('W', time * 2, 0.02, 4); p.set('roll', 0); p.set('show', 1); }
     else {
-      const p = this.p.prop, cast = id === 'baitcaster', molen = id === 'molen' || id === 'werphengel' || cast; cam(p); p.sampler('env', 0); p.set('P', ...add(add(add(at, X, -c[0] * k), Y, -c[1] * k), Z, -c[2] * k)); p.set('X', ...X); p.set('Y', ...Y); p.set('Z', ...Z); p.set('S', k, 0, 0, 0);
-      p.set('G', molen ? time * 1.6 : id === 'spinner' || id === 'shad' ? time * 5 : 0, molen ? time * 0.31 : id === 'shad' ? 0.5 : 0, 0, 0); p.set('Q', cast ? CAST_AXIS : molen ? AXIS : 0, molen && !cast ? CRANK : 0, 0);
+      const p = this.p.prop, cast = id === 'baitcaster', molen = id === 'molen' || id === 'werphengel' || id === 'karperhengel' || id === 'meervalhengel' || cast; cam(p); p.sampler('env', 0); p.set('P', ...add(add(add(at, X, -c[0] * k), Y, -c[1] * k), Z, -c[2] * k)); p.set('X', ...X); p.set('Y', ...Y); p.set('Z', ...Z); p.set('S', k, 0, 0, 0);
+      p.set('G', molen ? time * 1.6 : id === 'spinner' || id === 'shad' || id === 'baarsshad' || id === 'swimbait' ? time * 5 : 0, molen ? time * 0.31 : id === 'shad' || id === 'baarsshad' ? 0.5 : id === 'swimbait' ? 0.45 : 0, 0, 0); p.set('Q', cast ? CAST_AXIS : molen ? AXIS : 0, molen && !cast ? CRANK : 0, 0);
     }
-    gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+    const clear = id === 'plug' || id === 'zak'; if (clear) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+    gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); if (clear) gl.disable(gl.BLEND);
   }
   /** De toonbank met één draaiend product. `nx, ny` is waar het product in beeld komt (-1..1). */
   drawShop(id: Product, time: number, dt: number, nx: number, ny: number) {
     const gl = this.gl, sc = this.scaler.scale, W = Math.max(1, Math.round(this.cv.clientWidth * sc)), H = Math.max(1, Math.round(this.cv.clientHeight * sc)); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
     this.shine(pack(SCENES[0])); dt = clamp(dt, 0.001, 0.05); if (this.shown !== id) { this.shown = id; this.enter = 0; this.spin = -0.9; this.spinV = 0; }
     this.enter = Math.min(1, this.enter + dt * 2.6); this.spinV *= Math.exp(-2.2 * dt); this.spin += (this.spinV + 0.42) * dt; this.pop = Math.max(0, this.pop - dt * 1.7);
-    const q = POSE[id], big = id === 'boot' ? 0.56 : id === 'werphengel' || id === 'baitcaster' ? 0.5 : id === 'carbon' ? 0.55 : id === 'blik' || id === 'bakje' || id === 'doosje' || id === 'lokvoer' ? 0.38 : id === 'broodje' || id === 'elastiek' || id === 'bril' ? 0.36 : id === 'molen' ? 0.4 : id === 'staal' || id === 'lijn' ? 0.33 : id === 'anker' || id === 'diepte' ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? ((m.hi[1] - m.lo[1]) / 2 / halfSize(m)) * big : 0.33;
+    const q = POSE[id], big = id === 'boot' ? 0.56 : id === 'werphengel' || id === 'baitcaster' || id === 'karperhengel' || id === 'meervalhengel' ? 0.5 : id === 'carbon' ? 0.55 : id === 'blik' || id === 'bakje' || id === 'doosje' || id === 'lokvoer' || id === 'zak' || id === 'emmer' ? 0.38 : id === 'broodje' || id === 'elastiek' || id === 'bril' ? 0.36 : id === 'molen' ? 0.4 : id === 'staal' || id === 'lijn' ? 0.33 : id === 'anker' || id === 'diepte' ? 0.42 : 0.46, m = this.product(id), mid = q.stand ? ((m.hi[1] - m.lo[1]) / 2 / halfSize(m)) * big : 0.33;
     const e = 1 - Math.pow(1 - this.enter, 3), tv = Math.max(0.4, (0.29 * H) / W), E: V3 = [0, 0.66, 2.05], F = norm([nx * tv * (W / H) * 2, mid - ny * tv * 2.15 - E[1], -2.05]), R = norm([F[2], 0, -F[0]]), U = cross(F, R), ky = 1 / tv, kx = (ky * H) / W;
     const cam = (p: Prog) => { gl.useProgram(p.p); p.set('E', ...E); p.set('R', ...R); p.set('U', ...U); p.set('F', ...F); p.set('K', kx, ky); p.set('T', time); p.set('mir', 0); p.set('hdr', 0); };
     gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.env);
@@ -678,11 +683,12 @@ export class View {
     // Eigen actie: lepel schommelt om zijn as, plug slingert, spinner en shad blijven rustig
     const roll = show ? (g.pole ? a * 0.35 : a * 1.1) : id === 'lepel' ? 1.25 * Math.sin(a * 0.55) * act : id === 'plug' ? 0.35 * Math.sin(a * 0.9) * act : 0;
     const wob = id === 'plug' && !show ? 0.28 * act * Math.sin(a * 0.9 + 1) : 0;
+    if (id === 'glide' && !show) { const q = Math.sin(a * 0.22), x0 = norm(cross([0, 1, 0], z)); at = add(at, x0, 0.16 * q * act * Math.min(scale, 1.5)); z = norm(add(z, x0, 0.62 * act * Math.cos(a * 0.22))); } // breed zwenken
     let x = norm(cross(Math.abs(z[1]) > 0.95 ? [0, 0, -1] : [0, 1, 0], z)); let y = cross(z, x);
     z = norm(add(z, x, wob)); x = norm(cross(y, z));
     const c = Math.cos(roll), s = Math.sin(roll), X: V3 = add([x[0] * c, x[1] * c, x[2] * c], y, s), Y: V3 = add([y[0] * c, y[1] * c, y[2] * c], x, -s);
     cam(this.p.prop); const p = this.p.prop; p.sampler('env', 0); p.set('P', ...at); p.set('X', ...X); p.set('Y', ...Y); p.set('Z', ...z); p.set('S', scale, water, 0, 0);
-    if (g.pole) p.set('G', 0, 0, 0, 0); else p.set('G', id === 'shad' ? a * 0.9 : a, 0.35 + 0.65 * act, 0, 0); p.set('Q', 0, 0, 0);
+    if (g.pole) p.set('G', 0, 0, 0, 0); else p.set('G', id === 'shad' || id === 'baarsshad' ? a * 0.9 : id === 'swimbait' ? a * 0.5 : a, id === 'swimbait' ? 0.25 + act : 0.35 + 0.65 * act, 0, 0); p.set('Q', 0, 0, 0);
     gl.bindVertexArray(this.lures[id].vao); gl.drawElements(gl.TRIANGLES, this.lures[id].n, gl.UNSIGNED_INT, 0);
     const [ty, tz] = TIE[id]; return add(add(at, Y, ty * scale), z, tz * scale);
   }

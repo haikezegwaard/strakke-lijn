@@ -1,8 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { LEGENDS, LEGEND_STEP, chance, dailies, learn, legendFor, legendPike } from '../src/sim/rewards.ts';
 import { relief, spend, start, stockOf, tackleOf, type Career } from '../src/sim/career.ts';
-import { ALL_BAIT, isBait } from '../src/sim/lures.ts'; import { Pole } from '../src/sim/pole.ts'; import { DT, Game } from '../src/sim/game.ts';
-import { BANK, Pond, setPlace } from '../src/sim/pond.ts'; import { good, lure, whip } from './bots.ts'
+import { ALL_BAIT, isBait, isGround } from '../src/sim/lures.ts'; import { Pole } from '../src/sim/pole.ts'; import { DT, Game } from '../src/sim/game.ts';
+import { BANK, Pond, setPlace } from '../src/sim/pond.ts'; import { good, lure, whip } from './bots.ts'; import { sit } from './bottom.ts';
 
 test('dagopdrachten: zelfde dag gelijk, drie stuks, en genoeg afwisseling', () => {
   const kit = { places: ['plas', 'vaart'] as const, casting: true, level: 2 } as unknown as Parameters<typeof dailies>[1], line = (d: string) => dailies(d, kit).map(q => q.text).join('|');
@@ -18,7 +18,8 @@ test('je zit nooit zonder aas en zonder geld', () => { let c: Career = { ...star
 test('elke legende bijt en is te landen met de juiste spullen', () => {
   const c: Career = { ...start(), owned: ['carbon', 'elastiek', 'schepnet', 'werphengel', 'baitcaster', 'staal', 'lijn', 'molen'] };
   for (const l of LEGENDS) {
-    setPlace(l.place); let bit = 0, won = 0; const N = l.fish === 'snoek' ? 40 : 16;
+    setPlace(l.place); if (l.fish === 'karper' || l.fish === 'meerval') { let bit = 0, won = 0; for (let s = 1; s <= 8; s++) { const g = sit(s, l.fish, { legend: { id: l.id, pike: legendPike(l), species: l.fish }, sky: l.sky[0] }); if (g.result?.legend === l.id) { bit++; if (g.result.cause === 'geland') won++; } } console.log(`# ${l.name}: ${bit} van 8 gebeten, ${won} geland`); assert.ok(isGround(l.lure[0]) && bit >= 5 && won >= 2, `${l.name} ${bit} ${won}`); continue; }
+    let bit = 0, won = 0; const N = l.fish === 'snoek' ? 40 : 16;
     for (let s = 1; s <= N; s++) {
       const bait = ALL_BAIT.find(b => b.id === l.lure[s % l.lure.length])!, pond = new Pond(s * 7), fish = { id: l.id, pike: legendPike(l), species: l.fish }; assert.equal(legendFor([], l.place, l.sky[0], bait.id)?.id, l.id);
       let g: Game;

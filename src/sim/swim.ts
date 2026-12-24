@@ -16,10 +16,12 @@ export interface School {
 }
 /** Hoe een snoek je aas wil zien. */
 export type Style = 'traag' | 'stop' | 'snel';
-export interface Sign { type: 'bel' | 'kring' | 'vlucht' | 'jacht'; x: number; z: number }
+/** Plek van zware vis: karper bij planten en oevers binnen werpafstand, meerval in de diepste kuilen. */
+export interface Haunt { fish: 'karper' | 'meerval'; x: number; z: number; left: number; sign: number }
+export interface Sign { type: 'bel' | 'kring' | 'vlucht' | 'jacht' | 'rol' | 'brok'; x: number; z: number }
 /** Wat er aan je aanpak schort, als het stil blijft. */
 export type Why = '' | 'plek' | 'diepte' | 'aas' | 'schuw';
-interface Water { shore(x: number, z: number): number; bank: { x: number; z: number }; fish: Record<WhiteId, number>; weeds: [number, number, number][]; hug?: boolean; shy?: number }
+interface Water { shore(x: number, z: number): number; bank: { x: number; z: number }; fish: Record<WhiteId, number>; weeds: [number, number, number][]; hug?: boolean; shy?: number; depth(x: number, z: number): number }
 
 const SIGN: Record<WhiteId, Sign['type']> = { brasem: 'bel', blankvoorn: 'kring', rietvoorn: 'kring', baars: 'vlucht' };
 export const REACH = 1.75;
@@ -31,7 +33,20 @@ export class Swim {
     this.rng = new Rng(seed ^ 0x2545f491); this.w = water; this.sky = sky;
     for (let i = 0; i < 6; i++) { const s: School = { kind: 'blankvoorn', x: 0, z: 0, level: 0.7, nerve: 0, left: 0, sign: 0, bank: i < 3, tx: 0, tz: 0 }; this.settle(s, i === 0); s.x = s.tx; s.z = s.tz; s.sign = 1 + 3 * i; this.schools.push(s); }
     this.pickStyle();
+    for (let i = 0; i < 3; i++) this.haunts.push(this.lair({ fish: 'karper', x: 0, z: 0, left: 0, sign: 4 + 7 * i }));
+    // Kuilen: de diepste punten van de plas, een eind uit elkaar
+    const pits: { x: number; z: number; d: number }[] = []; for (let i = 0; i < 900; i++) { const x = this.rng.range(-62, 62), z = this.rng.range(-62, 62); if (water.shore(x, z) > 3) pits.push({ x, z, d: water.depth(x, z) }); }
+    pits.sort((a, b) => b.d - a.d); for (const p of pits) if (this.haunts.length < 6 && this.haunts.slice(3).every(h => Math.hypot(h.x - p.x, h.z - p.z) > 13)) this.haunts.push({ fish: 'meerval', x: p.x, z: p.z, left: Infinity, sign: 5 + 6 * this.haunts.length });
   }
+  haunts: Haunt[] = [];
+  private lair(h: Haunt): Haunt {
+    const r = this.rng, w = this.w; for (let i = 0; i < 90; i++) { const a = r.range(-1, 1), d = r.range(9, 26), x = w.bank.x + Math.sin(a) * d, z = w.bank.z + Math.cos(a) * d, e = w.shore(x, z), plant = Math.min(...w.weeds.map(([p, q, s]) => Math.abs(Math.hypot(x - p, z - q) - s))); if (e < 1.4 || Math.hypot(x - h.x, z - h.z) < 6 || (e > 4.5 && plant > 1.6 && i < 70) || this.haunts.some(o => o !== h && Math.hypot(o.x - x, o.z - z) < 6)) continue; h.x = x; h.z = z; break; }
+    h.left = r.range(240, 420); return h;
+  }
+  /** Na een vangst trekt de karper verder; een meervalkuil blijft. */
+  moved(fish: 'karper' | 'meerval', x: number, z: number) { if (fish === 'karper') { const h = this.haunts.filter(h => h.fish === fish).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (h && this.rng.next() < 0.5) this.lair(h); } }
+  /** Hoe goed zwaar aas hier ligt (0..1). Meerval bijt alleen vanaf de boot goed. */
+  big(fish: 'karper' | 'meerval', x: number, z: number, boat: boolean): number { const R = fish === 'karper' ? 3.2 : 6.5, d = Math.min(...this.haunts.filter(h => h.fish === fish).map(h => Math.hypot(h.x - x, h.z - z))); return fish === 'meerval' && !boat ? 0 : 0.08 + 0.92 * Math.exp(-((d / R) ** 2)); }
   /** Zoekt een nieuwe plek en een nieuwe soort; de eerste school ligt altijd binnen handbereik. */
   private settle(s: School, easy = false) {
     const r = this.rng, odds = WHITES.map(w => this.w.fish[w.id] * FEED[this.sky].bite[w.id] * (0.55 + 0.45 * w.common)); let q = r.next() * odds.reduce((a, b) => a + b, 0);
@@ -60,6 +75,7 @@ export class Swim {
     }
     for (const b of this.burst) if ((b.t -= dt) <= 0) { b.n--; b.t = b.s.kind === 'brasem' ? 0.28 : 0.7; const a = this.rng.range(0, 6.283), q = b.s.kind === 'brasem' ? 0.35 : 1.1 * Math.sqrt(this.rng.next()); this.signs.push({ type: SIGN[b.s.kind], x: b.s.x + Math.cos(a) * q, z: b.s.z + Math.sin(a) * q }); }
     this.burst = this.burst.filter(b => b.n > 0);
+    for (const h of this.haunts) { if ((h.left -= dt) <= 0) this.lair(h); if ((h.sign -= dt) <= 0) { h.sign = this.rng.range(14, 30); const a = this.rng.range(0, 6.283); this.signs.push({ type: h.fish === 'karper' ? 'rol' : 'brok', x: h.x + Math.cos(a), z: h.z + Math.sin(a) }); } }
     // Een jagende snoek verraadt zich af en toe
     for (const p of pikes) if (p.spooked < 0.4 && this.rng.next() < dt * 0.012 * p.pike.hunger) this.signs.push({ type: 'jacht', x: p.x, z: p.z });
     if (this.signs.length > 12) this.signs.splice(0, this.signs.length - 12);

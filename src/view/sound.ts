@@ -45,3 +45,7 @@ export function coin() {
 }
 /** Tikje bij kiezen en bij elke stand van de slipknop. */
 export function click() { tick(1500, 0.03, 0.02); }
+/** Beetmelder: kort, helder piepje. */
+export function beep(f: number) {
+  if (!ctx || ctx.state !== 'running') return; const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.006); g.gain.setValueAtTime(0.09, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); o.connect(g).connect(out); o.start(t); o.stop(t + 0.12);
+}
