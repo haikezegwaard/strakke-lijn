@@ -18,3 +18,20 @@ test('makkelijke stand op snoek: alleen de draaiknop is genoeg', () => {
     for (let s = 1; s <= N; s++) { const g = new Game(s, LURES[s % 5], new Pond(s).live(), stand, tackle); g.easy = true; g.cast(0.2 + 0.08 * (s % 10), (s % 7 - 3) * 0.12); while (g.phase !== 'einde' && g.time < 400) g.step({ reel: down(g.time), rodUp: false, drag: 11 }, DT); time += g.time; if (g.result?.cause === 'geland') won++; else if (g.result?.time) lost++; }
     console.log(`# snoek, ${name}: ${won} van ${N} worpen, verspeeld ${lost}, gemiddeld ${(time / N).toFixed(0)} s`); assert.ok(won / N > 0.55, `${name} ${won}`); assert.ok(lost <= 1); }
 });
+/** Trekt de vis? Een kind ziet het met vertraging. */
+const past = new WeakMap<Game, number[]>();
+function calm(g: Game, lag: number) { let h = past.get(g); if (!h) past.set(g, h = []); h.push(g.move === 'vlucht' ? 1 : 0); return !h[Math.max(0, h.length - 1 - Math.round(lag / DT))]; }
+/** Middelste stand: opletten moet lonen, wild drukken niet altijd. */
+test('middelste stand: opletten loont, zomaar vasthouden niet', () => {
+  const kids: Record<string, (g: Game, t: number) => boolean> = {
+    'let op': g => (g.phase === 'aanbeet' ? g.phaseTime > 0.75 : g.phase === 'dril' ? calm(g, 0.45) : false),
+    'is laat': g => (g.phase === 'aanbeet' ? g.phaseTime > 1.5 : g.phase === 'dril' ? calm(g, 0.9) : false),
+    'houdt vast': g => (g.phase === 'aanbeet' ? g.phaseTime > 0.75 : g.phase === 'dril'), 'tikt wild': (_g, t) => t % 0.7 < 0.35 };
+  const rate: Record<string, number> = {};
+  for (const [name, down] of Object.entries(kids)) { let won = 0, lost = 0, time = 0; const N = 150, why: Record<string, number> = {};
+    for (let s = 1; s <= N; s++) { const pond = new Pond(s).live(), sw = pond.swim!, q = sw.schools[0], g = new Pole(s, BAITS[s % 4], pond, stand, s % 2 ? 'bamboe' : 'carbon'); g.mid = true; g.flow = 0; const d = Math.hypot(q.x - BANK.x, q.z - BANK.z), aim = Math.atan2(q.x - BANK.x, q.z - BANK.z), p = (d - g.len + 1) / (g.far - g.len + 1); let t = 0; g.cast(p, aim);
+      while (g.phase !== 'einde' && t < 120) { if (g.phase === 'klaar') g.cast(p, aim); g.step({ reel: false, rodUp: down(g, t), drag: 0 }, DT); t += DT; } time += t; const c = g.result?.cause ?? 'geen'; why[c] = (why[c] ?? 0) + 1; if (c === 'geland') won++; else lost++; }
+    rate[name] = won / N; console.log(`# middel stok, ${name}: ${won} van ${N}, ${(time / N).toFixed(0)} s ${JSON.stringify(why)}`); }
+  assert.ok(rate['let op'] > 0.85); assert.ok(rate['is laat'] > 0.55 && rate['is laat'] < 0.95); assert.ok(rate['houdt vast'] < 0.5);
+  for (const [name, react, let_go] of [['let op', 0.75, true], ['laat', 1.6, false], ['drukt niet bij beet', 9, false]] as const) { let won = 0, hooked = 0; for (let s = 1; s <= 60; s++) { const g = new Game(s, LURES[s % 5], new Pond(s).live(), stand, SPINNING); g.mid = true; g.cast(0.2 + 0.08 * (s % 10), (s % 7 - 3) * 0.12); while (g.phase !== 'einde' && g.time < 400) g.step({ reel: g.phase === 'aanbeet' ? g.phaseTime > react : g.phase === 'dril' ? !(let_go && g.move === 'sprong') : true, rodUp: false, drag: 0 }, DT); if (g.result?.time) hooked++; if (g.result?.cause === 'geland') won++; } console.log(`# middel snoek, ${name}: gehaakt ${hooked}, geland ${won} van 60 worpen`); if (react < 9) assert.ok(won / 60 > 0.35); }
+});
