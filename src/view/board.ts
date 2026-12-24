@@ -1,11 +1,12 @@
 /** Scorebord met andere spelers. Zonder instellingen in `scorebord.json` bestaat het bord niet; zonder verbinding speel je gewoon door. */
+import { slot } from './who.ts';
 import type { Career } from '../sim/career.ts';
 
 export type BoardId = 'xp' | 'snoek' | 'brasem' | 'baars' | 'blankvoorn' | 'rietvoorn';
 export const BOARDS: { id: BoardId; name: string }[] = [{ id: 'xp', name: 'Punten' }, { id: 'snoek', name: 'Snoek' }, { id: 'brasem', name: 'Brasem' }, { id: 'baars', name: 'Baars' }, { id: 'blankvoorn', name: 'Blankvoorn' }, { id: 'rietvoorn', name: 'Rietvoorn' }];
 export interface Row { rank: number; name: string; score: number; me: boolean }
 interface Me { id: string; key: string; on: boolean }
-const KEY = 'strakke-bord';
+const KEY = slot('strakke-bord');
 let url = '', apikey = '', me: Me | null = null, sent = '', timer = 0;
 
 const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');

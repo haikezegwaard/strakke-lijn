@@ -803,6 +803,8 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     /** Past je tempo bij wat de snoek nu wil (0..1)? */
     suit = 1;
     nearest = 99;
+    /** Makkelijke stand, voor jonge kinderen: één knop, vis in de buurt, en wat je haakt raak je niet kwijt. */
+    easy = false;
     constructor(seed2, bait2 = LURES[0], pond2 = new Pond(seed2), stand2 = { ...BANK, boat: false }, tackle = SPINNING) {
       this.rng = new Rng(seed2 ^ 1597463007);
       this.bait = bait2;
@@ -850,6 +852,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       if (this.phase === "einde" || this.phase === "klaar") return;
       this.time += dt;
       this.phaseTime += dt;
+      if (this.easy) input = this.phase === "aanbeet" ? { ...input, rodUp: input.rodUp || input.reel && this.phaseTime > 0.3 || this.phaseTime > 1.3 } : this.phase === "dril" ? { reel: input.reel && this.tension < this.tackle.breakN * 0.45, rodUp: this.move !== "sprong", drag: this.tackle.breakN * 0.27 } : input;
       this.rod += clamp((input.rodUp ? 1 : 0.25) - this.rod, -3 * dt, (this.phase === "dril" ? 1.6 : 4.5) * dt);
       if (this.phase !== "vlucht") {
         const o = this.phase === "dril" ? this.pos : this.lure, want = Math.atan2(o.x - this.stand.x, o.z - this.stand.z), d = want - this.aim;
@@ -888,15 +891,23 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         keepIn(this.who, 1);
         this.pond.fish.push(this.who);
       }
+      if (this.easy && this.who.pike !== this.legend?.pike && this.rng.next() < 0.85) {
+        const f2 = this.pond.fish.reduce((a, b) => Math.hypot(a.x - l.x, a.z - l.z) < Math.hypot(b.x - l.x, b.z - l.z) ? a : b), k2 = this.rng.range(0.15, 0.4);
+        f2.x = l.x + (this.stand.x - l.x) * k2;
+        f2.z = l.z + (this.stand.z - l.z) * k2;
+        f2.spooked = 0;
+        keepIn(f2, 1);
+        this.take(f2);
+      }
       this.seek();
-      if (this.tackle.thumb && !brake) this.grace = 0.3;
+      if (this.tackle.thumb && !brake && !this.easy) this.grace = 0.3;
       if (Math.hypot(l.x - this.pos.x, l.z - this.pos.z) < 1.5) this.interest -= this.fish.wariness;
       this.setPhase("binnenvissen");
       this.hang(shore(l.x, l.z));
     }
     /** Vlak tegen het riet geworpen: soms blijft het hangen. */
     hang(edge) {
-      if (!this.bait.weedless && edge < 1.5 && this.rng.next() < 0.42 * (1.5 - edge) / 0.9 * (place.reed > 0.2 ? 1 : 0.5)) {
+      if (!this.easy && !this.bait.weedless && edge < 1.5 && this.rng.next() < 0.42 * (1.5 - edge) / 0.9 * (place.reed > 0.2 ? 1 : 0.5)) {
         this.stuck = 0.01;
         this.stuckIn = "riet";
       }
@@ -978,7 +989,8 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       const seen2 = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep2 - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
       if (this.mood !== "weigert") {
         const gain = seen2 * alive * height * f2.hunger * FEED[this.sky].bite.snoek * (1 - 0.12 * this.flow) * (1 - 0.75 * this.who.spooked) * sizeFit(b.cm, f2.length) * (f2 === this.legend?.pike ? 1.6 : 1) * (0.2 + 1.1 * change2) * (1 - 0.8 * wise);
-        this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f2.wariness * (seen2 > 0 ? 1 : 0)) * dt, -0.5, 1.2);
+        if (this.easy) this.interest = Math.max(0, Math.min(1.2, this.interest + Math.max(gain, seen2 * 0.55) * dt));
+        else this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f2.wariness * (seen2 > 0 ? 1 : 0)) * dt, -0.5, 1.2);
       }
       if (seen2 > 0.3 && this.mood === "rust" && this.interest > 0.02) this.mood = "merkt";
       if (this.mood === "merkt" && this.interest > 0.16) this.mood = "volgt";
@@ -996,14 +1008,14 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
           this.setPhase("aanbeet");
           return;
         }
-        if (this.boredom > 6 || this.reach(l) < 2.4) this.mood = "weigert";
+        if (this.boredom > 6 && !this.easy || this.reach(l) < 2.4) this.mood = "weigert";
       } else {
         const back = this.mood === "weigert" ? 1 : 0, k = Math.min(1, 3 * dt);
         p.vx += (clamp((this.who.x - p.x) * 0.8, -1, 1) * back - p.vx) * k;
         p.vz += (clamp((this.who.z - p.z) * 0.8, -1, 1) * back - p.vz) * k;
         p.vy += (clamp(depth(p.x, p.z) - 0.7 - p.y, -0.4, 0.4) - p.vy) * k;
       }
-      if (!b.weedless && l.u > 0.2 && this.mood === "rust" && deep2 - l.y < WEED_HEIGHT * 0.75 && weedAt(l.x, l.z) > 0.3 && this.rng.next() < 0.022 * dt) {
+      if (!this.easy && !b.weedless && l.u > 0.2 && this.mood === "rust" && deep2 - l.y < WEED_HEIGHT * 0.75 && weedAt(l.x, l.z) > 0.3 && this.rng.next() < 0.022 * dt) {
         this.stuck = 0.01;
         this.stuckIn = "planten";
       }
@@ -1115,7 +1127,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       p.vz += fz / m * dt;
       this.drift(dt);
       const load2 = 0.35 + 1.5 * clamp(T / (burstForce(f2) + 4), 0, 1);
-      this.energy = clamp(this.energy - (effort * load2 * 0.047 - (T < 3 ? 0.03 : 4e-3)) * dt, 0, 1);
+      this.energy = clamp(this.energy - (effort * load2 * 0.047 - (T < 3 ? 0.03 : 4e-3)) * dt * (this.easy ? 2 : 1), 0, 1);
       this.tension = T;
       if (T > this.peakN) {
         this.peakN = T;
@@ -1128,10 +1140,16 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       if (airborne && T > 9) this.hold -= 0.35 * dt;
       this.maxDrag = Math.max(this.maxDrag, input.drag);
       if (!t.steel) this.fray += Math.pow(clamp((f2.length - 62) / 40, 0, 1.2), 1.5) * (this.move === "kopschudden" ? 0.04 : 8e-3) * dt;
-      if (this.fray > 1) return this.finish("doorgebeten");
-      if (T > this.strength) return this.finish(this.wear > 0.2 ? "plant" : "lijnbreuk");
-      if (this.hold <= 0) return this.finish(this.slack > 0.6 ? "slap" : "uitgescheurd");
-      if (this.reach(p) < 2.7 && this.energy < (this.tackle.net ? 0.45 : 0.3) && this.move !== "vlucht") this.finish("geland");
+      if (this.easy) {
+        this.fray = 0;
+        this.wear = 0;
+        this.hold = 1;
+      } else {
+        if (this.fray > 1) return this.finish("doorgebeten");
+        if (T > this.strength) return this.finish(this.wear > 0.2 ? "plant" : "lijnbreuk");
+        if (this.hold <= 0) return this.finish(this.slack > 0.6 ? "slap" : "uitgescheurd");
+      }
+      if (this.reach(p) < 2.7 && this.energy < (this.easy ? 0.6 : this.tackle.net ? 0.45 : 0.3) && this.move !== "vlucht") this.finish("geland");
     }
     drift(dt) {
       const p = this.pos;
@@ -1172,7 +1190,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       const fought = this.phase === "dril";
       this.result = { cause, legend: this.legend && this.legend.pike === this.fish ? this.legend.id : void 0, species: this.species, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: tips[cause] };
       if (fought) this.who.spooked = 1;
-      if (cause !== "kwijt" && cause !== "geen-interesse") this.pond.swim?.took("snoek", this.bait.id, cause === "geland", null);
+      if (!this.easy && cause !== "kwijt" && cause !== "geen-interesse") this.pond.swim?.took("snoek", this.bait.id, cause === "geland", null);
       this.setPhase("einde");
     }
     /** Kracht waarmee de lijn aan de visser trekt; de boot voelt dit ook. */
@@ -1278,9 +1296,10 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       this.time += dt;
       this.phaseTime += dt;
       this.chum = Math.max(0, this.chum - dt);
+      if (this.easy && this.phase === "dril") input = { ...input, rodUp: (input.rodUp || this.phaseTime > 14) && this.tension < this.tackle.breakN * 0.45 };
       const strike = input.rodUp && !this.was;
       this.was = input.rodUp;
-      const go2 = this.phase === "dril" ? input.rodUp ? 0.85 : -1.1 : input.rodUp ? 1.5 : -1.2;
+      const go2 = this.phase === "dril" ? input.rodUp ? 0.85 : this.easy && this.tension < this.tackle.breakN * 0.45 ? -0.2 : -1.1 : input.rodUp ? 1.5 : -1.2;
       if (this.phase !== "vlucht") this.rod = clamp(this.rod + go2 * dt, 0, 1);
       if (this.phase === "vlucht") this.swing(dt);
       else if (this.phase === "dril") this.play(input, dt);
@@ -1295,6 +1314,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       if (t < 1) return;
       l.y = 0.02;
       this.float = { x: this.to.x, z: this.to.z, dip: 0.02, lean: 1 };
+      if (this.easy) this.deep = Math.max(0.3, Math.min(this.deep, depth(this.to.x, this.to.z) * 0.8));
       this.dipV = 0;
       this.lineOut = this.line;
       this.setPhase("binnenvissen");
@@ -1321,7 +1341,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       l.vy = down ? 0 : 0.33;
       l.x = f2.x;
       l.z = f2.z;
-      if (place.flow && this.phase === "binnenvissen") {
+      if (place.flow && !this.easy && this.phase === "binnenvissen") {
         const nx = f2.x + place.flow[0] * dt, nz = f2.z + place.flow[1] * dt;
         if (Math.hypot(nx - this.stand.x, nz - this.stand.z) < this.far && shore(nx, nz) > 0.7) {
           f2.x = nx;
@@ -1347,7 +1367,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         p.z = f2.z;
         p.y = l.y;
         this.tension = 0.4 * k;
-        if (strike) return this.hook(t);
+        if (strike || this.easy && (up && t > 0.3 || t > Math.min(3.5, this.kind.holds * 0.9))) return this.hook(t);
         if (t > this.kind.holds * (1 - 0.25 * this.flow)) {
           this.bare = this.rng.next() < 0.6;
           this.leave();
@@ -1366,7 +1386,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         }
         to = this.pulse > 0 ? 0.03 : 0;
         this.follow(l, 0.14, dt);
-        if (strike) {
+        if (strike && !this.easy) {
           this.early++;
           if (this.rng.next() < 0.3) this.bare = true;
           this.leave();
@@ -1387,13 +1407,13 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
           p.z += p.vz * dt;
           if (Math.hypot(p.x - l.x, p.z - l.z) > 4) this.mood = "rust";
         }
-        if (down && !this.bare && this.quiet <= 0 && this.rod < 0.15 && this.drag < 0.5) this.visit(b, bed2, dt);
+        if (down && !this.bare && this.quiet <= 0 && (this.rod < 0.15 || this.easy) && this.drag < 0.5) this.visit(b, bed2, dt);
       }
       this.dipV += ((to - f2.dip) * 190 - 9 * this.dipV) * dt;
       f2.dip += this.dipV * dt;
       f2.lean += (lean - f2.lean) * Math.min(1, 6 * dt);
       this.up = up ? this.up + dt : 0;
-      if (this.up > 0.5) {
+      if (this.up > (this.easy ? 12 : 0.5) && (!this.easy || this.stage === "geen")) {
         this.mood = "rust";
         this.stage = "geen";
         this.tension = 0;
@@ -1409,6 +1429,14 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     visit(b, bed2, dt) {
       const swim = this.pond.swim;
       let extra = 0;
+      if (this.easy) {
+        if (this.rng.next() > 0.4 * dt) return;
+        const w2 = WHITES.map((s) => place.fish[s.id] * s.common);
+        let r2 = this.rng.next() * w2.reduce((a, c) => a + c, 0);
+        this.kind = WHITES[w2.findIndex((x) => (r2 -= x) <= 0)] ?? WHITES[0];
+        this.school = null;
+        return this.arrive(b, bed2 - 0.3);
+      }
       if (swim) {
         const f2 = this.float, reed2 = clamp(1.6 - shore(f2.x, f2.z) / 2.6, 0, 1), chance2 = swim.schools.map((s) => {
           const w2 = whiteOf(s.kind);
@@ -1524,7 +1552,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         }
       }
       const tire = 0.055 * clamp(0.3 / Math.sqrt(f2.mass), 0.35, 3);
-      this.energy = clamp(this.energy - tire * (0.3 + 1.2 * run) * (0.3 + clamp(T / (burst + 0.5), 0, 1.2)) * dt * 1.4, 0, 1);
+      this.energy = clamp(this.energy - tire * (0.3 + 1.2 * run) * (0.3 + clamp(T / (burst + 0.5), 0, 1.2)) * dt * (this.easy ? 3 : 1.4), 0, 1);
       this.tension = T;
       if (T > this.peakN) this.peakN = T;
       this.loose = T < 0.06 ? this.loose + dt : Math.max(0, this.loose - 3 * dt);
@@ -1534,10 +1562,11 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         const soft2 = this.tackle.breakN / 2;
         if (T > soft2) this.hold -= (T - soft2) * 0.035 * dt;
       }
-      if (T > this.tackle.breakN) return this.end("lijnbreuk");
+      if (this.easy) this.hold = 1;
+      else if (T > this.tackle.breakN) return this.end("lijnbreuk");
       if (this.hold <= 0) return this.end(this.loose > 0.8 ? "slap" : "uitgescheurd");
       const R = this.reach(p);
-      if (p.y < -0.45 && R < 3 || R < 3.4 && p.y < 0.6 && this.energy < (this.tackle.net ? 0.55 : 0.3) && this.phaseTime > 1.5) this.end("geland");
+      if (p.y < -0.45 && R < 3 || R < 3.4 && p.y < 0.6 && this.energy < (this.easy ? 0.7 : this.tackle.net ? 0.55 : 0.3) && this.phaseTime > 1.5) this.end("geland");
       void input;
     }
     end(cause) {
@@ -1549,7 +1578,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         uitgescheurd: "De haak scheurde uit. Til een zware vis niet uit het water, maar trek hem moe naar de kant."
       };
       const r = { cause, legend: this.legend && this.legend.pike === this.fish ? this.legend.id : void 0, species: this.species, length: this.fish.length, mass: this.fish.mass, time: this.phaseTime, peakN: this.peakN, dragN: 0, runs: this.runs, jumps: 0, maxDrag: 0, tip: tips[cause] ?? "" };
-      if (cause !== "kwijt") this.pond.swim?.took(this.species, this.bait.id, cause === "geland", this.school, this.chum > 0 ? 0.6 : 1);
+      if (cause !== "kwijt" && !this.easy) this.pond.swim?.took(this.species, this.bait.id, cause === "geland", this.school, this.chum > 0 ? 0.6 : 1);
       this.result = r;
       this.setPhase("einde");
     }
@@ -1604,9 +1633,71 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
   }
   var DAY_BONUS = 8;
 
+  // src/view/who.ts
+  var NOW = "strakke-wie";
+  var ALL = "strakke-spelers";
+  var read = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  };
+  var ok = (x) => typeof x === "string" && /^[0-9]{0,3}$/.test(x);
+  var players = () => {
+    try {
+      const l = JSON.parse(read(ALL) ?? '[""]');
+      const a = l.filter(ok);
+      return a.includes("") ? a : ["", ...a];
+    } catch {
+      return [""];
+    }
+  };
+  var who = (() => {
+    const w = read(NOW) ?? "";
+    return players().includes(w) ? w : "";
+  })();
+  var slot = (key, id = who) => id ? `${key}:${id}` : key;
+  var nameAt = (id, i) => {
+    try {
+      return String(JSON.parse(read(slot("strakke-lijn", id)) ?? "{}").name ?? "").trim().slice(0, 20) || `Speler ${i + 1}`;
+    } catch {
+      return `Speler ${i + 1}`;
+    }
+  };
+  var MOST = 6;
+  function become(id) {
+    try {
+      localStorage.setItem(NOW, id);
+      sessionStorage.setItem("strakke-open", "profiel");
+      location.reload();
+    } catch {
+    }
+  }
+  function join() {
+    const l = players();
+    if (l.length >= MOST) return;
+    const id = String(Math.max(1, ...l.map(Number)) + 1);
+    try {
+      localStorage.setItem(ALL, JSON.stringify([...l, id]));
+    } catch {
+      return;
+    }
+    become(id);
+  }
+  var justSwitched = () => {
+    try {
+      const v = sessionStorage.getItem("strakke-open");
+      sessionStorage.removeItem("strakke-open");
+      return v === "profiel";
+    } catch {
+      return false;
+    }
+  };
+
   // src/view/board.ts
   var BOARDS = [{ id: "xp", name: "Punten" }, { id: "snoek", name: "Snoek" }, { id: "brasem", name: "Brasem" }, { id: "baars", name: "Baars" }, { id: "blankvoorn", name: "Blankvoorn" }, { id: "rietvoorn", name: "Rietvoorn" }];
-  var KEY = "strakke-bord";
+  var KEY = slot("strakke-bord");
   var url = "";
   var apikey = "";
   var me = null;
@@ -1652,28 +1743,28 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     if (!me) return false;
     const s = JSON.stringify([c.name.trim(), scoreOf(c)]);
     if (s === sent) return true;
-    const ok = await call("submit_score", { p_id: me.id, p_key: me.key, p_name: c.name.trim(), p_score: scoreOf(c) });
-    if (ok) sent = s;
-    return ok;
+    const ok2 = await call("submit_score", { p_id: me.id, p_key: me.key, p_name: c.name.trim(), p_score: scoreOf(c) });
+    if (ok2) sent = s;
+    return ok2;
   }
-  async function join(c) {
+  async function join2(c) {
     me ??= { id: uuid(), key: hex(24), on: false };
-    const ok = await send(c);
-    if (ok) {
+    const ok2 = await send(c);
+    if (ok2) {
       me.on = true;
       save();
     }
-    return ok;
+    return ok2;
   }
   async function leave() {
     if (!me) return true;
-    const ok = await call("remove_score", { p_id: me.id, p_key: me.key });
-    if (ok) {
+    const ok2 = await call("remove_score", { p_id: me.id, p_key: me.key });
+    if (ok2) {
       me = null;
       sent = "";
       save();
     }
-    return ok;
+    return ok2;
   }
   function report(c) {
     if (!url || !me?.on || !c.name.trim()) return;
@@ -6427,7 +6518,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   };
   var hot = globalThis.claude?.hot;
   var seed = () => Math.floor(Math.random() * 2 ** 31);
-  var KEY2 = "strakke-lijn";
+  var KEY2 = slot("strakke-lijn");
   var load0 = () => {
     try {
       return revive(JSON.parse(localStorage.getItem(KEY2) ?? "null"));
@@ -6505,12 +6596,12 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     return i;
   }
   var priceOf = (id) => ITEMS.find((i) => i.id === id)?.price ?? 0;
-  var MOOD = "strakke-sfeer";
+  var MOOD = slot("strakke-sfeer");
   var isScene = (x) => SCENES.some((s) => s.id === x);
   var mood = {};
   try {
     const m = JSON.parse(localStorage.getItem(MOOD) ?? "{}");
-    mood = { signs: !!m.signs, last: isScene(m.last) ? m.last : void 0, pick: isScene(m.pick) ? m.pick : null, quiet: !!m.quiet, place: PLACES.some((p) => p.id === m.place) ? m.place : void 0 };
+    mood = { easy: !!m.easy, signs: !!m.signs, last: isScene(m.last) ? m.last : void 0, pick: isScene(m.pick) ? m.pick : null, quiet: !!m.quiet, place: PLACES.some((p) => p.id === m.place) ? m.place : void 0 };
   } catch {
   }
   {
@@ -6539,7 +6630,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       p.chum = feed;
       g = p;
     }
-    g.flow = challenge(career.skill, levelOf(career));
+    g.easy = !!mood.easy;
+    g.flow = g.easy ? 0 : challenge(career.skill, levelOf(career));
     const l = rare();
     if (l && new Rng(career.total * 7919 + career.lost * 104729 + career.dry.legend * 31 + 5).next() < chance(LEGEND_STEP, career.dry.legend)) g.legend = { id: l.id, pike: legendPike(l), species: l.fish };
     return g;
@@ -7002,9 +7094,20 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   var stuckIn = () => place.junk ?? (game.snag === "riet" ? "het riet" : "de planten");
   var earlySeen = 0;
   var earlyAt = 0;
+  function sayEasy() {
+    const g = game, on = held.reel || held.rod;
+    if (sail) return boat.anchor ? "Haal het anker op" : "Roei maar!";
+    if (g.phase === "klaar") return view?.throwing ? "" : charging ? "Laat los!" : !overWater() ? "Draai naar het water" : "Druk op de knop";
+    if (g.phase === "vlucht" || g.phase === "einde") return "";
+    if (g.phase === "aanbeet") return "Beet! Druk!";
+    if (g.phase === "dril") return on ? "Goed zo! Hou vast!" : "Druk en hou vast!";
+    if (g.pole) return g.mood === "volgt" ? "Daar komt een vis!" : "Kijk naar je dobber";
+    return g.mood === "merkt" || g.mood === "volgt" ? "Een snoek! Draai door!" : on ? "Goed zo! Draai door!" : "Druk en hou vast!";
+  }
   function say() {
     const g = game;
     if (toldFor > 0) return told;
+    if (mood.easy) return sayEasy();
     if (g.stuck > 0) return `Je aas zit vast in ${stuckIn()}: ${g.pole ? "wip het los met je hengel" : "wip het los, trek niet te hard"}`;
     if (sail) return boat.anchor ? "Het anker ligt uit: haal het eerst op" : boat.speed < 0.15 && !held.ahead ? aimed ? "Roei naar een stek en laat je het laatste stuk drijven" : "Sleep om rond te kijken" : "";
     if (g.phase === "klaar") return view?.throwing ? "" : charging ? career.total < 3 ? game.pole ? "Langer vasthouden is verder" : "Loslaten om te werpen" : "" : !overWater() ? "Draai naar het water" : tray ? `${ROD[rod]}, ${bait.name.toLowerCase()}` : hint > 0 && career.total > 2 ? game.pole ? poleTip(game.sky, place.fish) : FEED[game.sky].cast : aimed || career.total > 2 ? "" : "Sleep om te richten";
@@ -7057,6 +7160,10 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     show("tip", !won);
     show("size", won);
     const near = rare(), { career: next, news } = settle(career, { result: r, rod, lure: bait.id, boat: stand.boat, day: today(), place: place.id });
+    if (mood.easy) {
+      next.stock = { ...next.stock, [bait.id]: Math.max(stockOf(next, bait.id), stockOf(career, bait.id)) };
+      next.skill = career.skill;
+    }
     if (near) next.dry = { ...next.dry, legend: r.legend && r.time ? 0 : next.dry.legend + 1 };
     keep(next);
     showLures();
@@ -7327,7 +7434,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       const b2 = el("button", "Van het bord af", "pill soft");
       b2.id = "unjoin";
       b2.addEventListener("click", () => {
-        leave().then((ok2) => ok2 ? again() : fail()).catch(fail);
+        leave().then((ok3) => ok3 ? again() : fail()).catch(fail);
       });
       foot.append(b2);
       return;
@@ -7341,15 +7448,15 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     name.autocomplete = "off";
     name.setAttribute("aria-label", "Naam op het scorebord");
     b.id = "join";
-    const ok = () => {
+    const ok2 = () => {
       b.disabled = !name.value.trim();
     };
-    ok();
-    name.addEventListener("input", ok);
+    ok2();
+    name.addEventListener("input", ok2);
     b.addEventListener("click", () => {
       b.disabled = true;
       keep({ ...career, name: name.value.trim() });
-      join(career).then((done) => done ? again() : fail()).catch(fail);
+      join2(career).then((done) => done ? again() : fail()).catch(fail);
     });
     foot.append(el("p", "Iedereen ziet deze naam, je punten en je grootste vissen. Gebruik een bijnaam."), name, b);
   }
@@ -7428,11 +7535,26 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       mood.quiet = true;
       mute(true);
     }));
+    const hard = el("div", "", "chips", pick("Makkelijk", !!mood.easy, () => {
+      mood.easy = true;
+      if (!playing || game.phase === "klaar") fresh();
+    }), pick("Gewoon", !mood.easy, () => {
+      mood.easy = false;
+      if (!playing || game.phase === "klaar") fresh();
+    }));
+    const all = players(), team = el("div", "", "chips", ...all.map((id, i) => chip(id === who ? career.name.trim() || nameAt(id, i) : nameAt(id, i), id === who, () => {
+      if (id !== who) become(id);
+    })), ...all.length < MOST ? [chip("Nieuwe speler", false, join)] : []);
     const at = $("page").scrollTop;
     $("page").replaceChildren(
       name,
       el("p", `${LEVELS[lv].name}${up ? `, nog ${up.xp - career.xp} punten tot ${up.name}` : ""}`, "rank"),
       el("div", "", "stats", stat(career.total, "gevangen"), stat(career.lost, "verspeeld"), stat(career.done.length, "opdrachten")),
+      el("h3", "Wie speelt er?"),
+      team,
+      el("h3", "Hoe moeilijk?"),
+      hard,
+      el("p", mood.easy ? "Eén knop, overal vis en je aas raakt niet op." : "Zoek de vis, kies je aas en let op je lijn.", "rank"),
       el("h3", own.length > 1 ? "Je hengels" : "Je hengel"),
       el("div", "", "gear", ...own.map((q) => el("div", "", "", photo(q), el("span", ROD[q])))),
       el("h3", "Grootste per soort"),
@@ -7572,7 +7694,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       }
       if (game.phase === "klaar" && stok()?.bare) {
         stok().bare = false;
-        keep(spend(career, bait.id));
+        if (!mood.easy) keep(spend(career, bait.id));
         if (!stockOf(career, bait.id)) {
           const was = bait.name.toLowerCase(), y = view.yaw;
           fresh();
@@ -7622,8 +7744,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     text("mlevel", LEVELS[levelOf(career)].name);
     $("mxp").style.width = $("sxp").style.width;
     show("swap2", calm && own);
-    show("rod", !ready && !game.pole);
-    show("knob", game.pole ? calm : !ready);
+    show("rod", !ready && !game.pole && !mood.easy);
+    show("knob", !mood.easy && (game.pole ? calm : !ready));
     text("cash", String(career.money));
     const side = stand.boat ? "riem" : "boot";
     if ($("swap2").dataset.is !== side) {
@@ -7657,7 +7779,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     text("reelcap", busy ? "" : ready ? "Werpen" : game.pole ? "Hengel op" : "Inhalen");
     ring.setAttribute("stroke-dasharray", `${(strain * 100).toFixed(1)} 100`);
     ring.style.opacity = strain > 0.01 ? "1" : "0";
-    ring.style.stroke = ready || strain < 0.5 ? "#f6efdf" : strain < 0.75 ? "#e0bd7c" : "#f0906a";
+    ring.style.stroke = ready || mood.easy || strain < 0.5 ? "#f6efdf" : strain < 0.75 ? "#e0bd7c" : "#f0906a";
     $("mark").style.display = ready || game.pole ? "none" : "";
     crank += game.winding * dt * 480;
     $("crank").style.transform = `rotate(${crank % 360}deg)`;
@@ -7688,8 +7810,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   else boot({});
   showDrag();
   showLures();
-  connect().then((ok) => {
-    if (ok && !$("shop").hidden && tab === "vangstboek") book();
+  connect().then((ok2) => {
+    if (ok2 && !$("shop").hidden && tab === "vangstboek") book();
   });
   var shot2 = 0;
   function load(t) {
@@ -7717,6 +7839,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     startCards();
     last = t;
     frame2(t);
+    if (justSwitched()) shop("profiel");
   }
   try {
     view = new View(cv, opening());

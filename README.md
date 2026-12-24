@@ -21,6 +21,7 @@ npm run build   # maakt docs/index.html, los te openen in de browser
 - `src/view`: het 3D-beeld (WebGL2), geluid en bediening. Leest de simulatie, verandert er niets aan. Vorm en diepte van de plas komen voor beeld en simulatie uit dezelfde getallen.
 - `src/view/index.html`, `art.ts`: de bediening en de winkel. Productfoto's worden bij het laden gemaakt van dezelfde 3D-modellen als in het spel.
 - `src/view/fish.ts`: de vissen, opgebouwd naar hun anatomie (profiel, kop in reliëf, vinstralen, schubben). Na een vangst ligt de vis op een onthaakmat met meetlat op ware grootte.
+- `src/view/who.ts`: meerdere spelers op één toestel, elk met een eigen stand. Per speler kies je Makkelijk (één knop, overal vis, niets raakt kwijt) of Gewoon.
 - `src/sim/swim.ts`: levend water. Scholen trekken rond, worden schuw en leren je aas kennen; snoek wil telkens een ander tempo. Kringen, belletjes en opspattende visjes verraden waar vis zit.
 - `src/sim/rewards.ts`: moeilijkheid en beloningen: medailles, aantallen, dagopdrachten, vondsten en twaalf legendarische vissen. De moeilijkheid volgt hoe goed je het doet, en geluk heeft een vangnet: na elke misser groeit de kans.
 - `src/view/board.ts`, `server/scorebord.sql`: het scorebord (zie onder).
