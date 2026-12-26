@@ -20,9 +20,9 @@ export interface Lure {
 }
 export const LURES: Lure[] = [
   { id: 'spinner', name: 'Spinner', hint: 'Draait en flitst. Haal rustig in en stop af en toe kort.', cm: 7, sink: 0.42, lift: 0.38, dive: 0, maxDepth: 9, cast: 1, flash: 1, flutter: 0.15 },
-  { id: 'lepel', name: 'Lepel', hint: 'Werpt het verst. Laat hem tussendoor zakken: dan schommelt hij.', cm: 9, sink: 0.62, lift: 0.5, dive: 0, maxDepth: 9, cast: 1.06, flash: 0.75, flutter: 0.65 },
+  { id: 'lepel', name: 'Lepel', hint: 'Werpt het verst. Draai vlot door voor roofblei, of laat hem tussendoor schommelen.', cm: 9, sink: 0.62, lift: 0.5, dive: 0, maxDepth: 9, cast: 1.06, flash: 0.75, flutter: 0.65 },
   { id: 'plug', name: 'Plug', hint: 'Drijft, en duikt als je inhaalt. Blijft boven de planten.', cm: 11, sink: -0.2, lift: 0, dive: 1.5, maxDepth: 1.7, cast: 0.94, flash: 1.1, flutter: 0 },
-  { id: 'shad', name: 'Shad', hint: 'Zinkt snel. Vis hem met tikjes langs de bodem, voor de grote.', cm: 13, sink: 0.85, lift: 0.55, dive: 0, maxDepth: 9, cast: 1.03, flash: 0.6, flutter: 0.6 },
+  { id: 'shad', name: 'Shad', hint: 'Zinkt snel. Laat hem telkens tot op de bodem zakken: voor snoekbaars en grote snoek.', cm: 13, sink: 0.85, lift: 0.55, dive: 0, maxDepth: 9, cast: 1.03, flash: 0.6, flutter: 0.6 },
   { id: 'baarsshad', name: 'Baarsshad', hint: 'Klein en zacht, op een licht loodkopje. Laat hem over de bodem huppelen voor baars.', cm: 7, sink: 0.6, lift: 0.45, dive: 0, maxDepth: 9, cast: 0.9, flash: 0.85, flutter: 0.75, best: 'stop' },
   { id: 'kikker', name: 'Kikker', hint: 'Zwemt over het blad van de waterplanten zonder vast te lopen.', cm: 10, sink: -0.9, lift: 0, dive: 0, maxDepth: 1, cast: 0.92, flash: 1.25, flutter: 0, weedless: true },
   { id: 'swimbait', name: 'Swimbait', hint: 'Geleed lijf dat zwemt als een echte voorn. Haal hem rustig en gelijkmatig in.', cm: 16, sink: 0.36, lift: 0.3, dive: 0, maxDepth: 9, cast: 1.06, flash: 0.8, flutter: 0.25, best: 'traag' },
@@ -37,8 +37,6 @@ const ground = (id: 'boilie' | 'tros', name: string, hint: string, cm: number, c
 export const GROUND: Lure[] = [ground('boilie', 'Boilie', 'Harde aasbal op een haar naast de haak. Voor karper.', 2, 1.12), ground('tros', 'Tros wormen', 'Dikke bos dauwwormen op een grote haak. Voor meerval.', 9, 0.95)];
 export const isGround = (id: Lure['id']) => id === 'boilie' || id === 'tros';
 export const ALL_BAIT = [...BAITS, ...LURES, ...GROUND];
-/** Baars jaagt op kleiner spul dan snoek: zo'n kwart van zijn eigen lengte. */
-export const perchFit = (lureCm: number, fishCm: number) => Math.max(0.04, 1 - 0.85 * Math.abs(lureCm / (fishCm * 0.25) - 1));
 export const isBait = (id: Lure['id']) => BAITS.some(b => b.id === id);
 /** Een snoek kiest het liefst een prooi van zo'n 13% van zijn eigen lengte. */
 export const sizeFit = (lureCm: number, fishCm: number) => Math.max(0.6, 1 - 0.55 * Math.abs(lureCm / (fishCm * 0.13) - 1));

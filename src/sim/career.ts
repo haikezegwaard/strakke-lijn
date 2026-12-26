@@ -1,7 +1,7 @@
 /** Loopbaan: geld, ervaring, uitrusting en opdrachten. Alle bedragen zijn startwaarden. */
 import type { Result } from './game.ts';
 import { ALL_BAIT, BAITS, GROUND, isBait, isGround, type Lure } from './lures.ts';
-import { NAMES, WHITES, type SpeciesId } from './white.ts';
+import { NAMES, whiteOf, WHITES, type SpeciesId } from './white.ts';
 import { isBig } from './big.ts';
 import { BAITCASTER, CARP, CATFISH, RODS, SPINNING, type RodId, type Tackle } from './tackle.ts';
 import { clamp } from './rng.ts';
@@ -48,7 +48,7 @@ export const ITEMS: Item[] = [
   { id: 'elastiek', name: 'Topelastiek', text: 'Vangt klappen op: je haaklijn houdt bijna de helft meer.', price: 30, level: 0 },
   { id: 'werphengel', name: 'Werphengel', text: 'Met molen en drie spinners, op snoek.', price: 100, level: 0, needs: 'carbon' },
   { id: 'spinner', pack: 1, name: 'Spinner', text: 'Draait en flitst. Goed om mee te beginnen.', price: 8, level: 0, needs: 'werphengel' },
-  { id: 'baarsshad', pack: 1, name: 'Baarsshad', text: 'Klein en zacht. Laat hem huppelen: baars!', price: 6, level: 0, needs: 'werphengel' },
+  { id: 'baarsshad', pack: 1, name: 'Baarsshad', text: 'Klein en zacht. Laat hem huppelen: baars en snoekbaars!', price: 6, level: 0, needs: 'werphengel' },
   { id: 'lepel', pack: 1, name: 'Lepel', text: 'Werpt het verst en schommelt als hij zakt.', price: 15, level: 0, needs: 'werphengel' },
   { id: 'shad', pack: 1, name: 'Shad', text: 'Voor langs de bodem, vooral voor grotere snoek.', price: 18, level: 0, needs: 'werphengel' },
   { id: 'plug', pack: 1, name: 'Plug', text: 'Duikt bij het inhalen en blijft boven de planten.', price: 25, level: 0, needs: 'werphengel' },
@@ -105,6 +105,9 @@ export const reward = (cm: number) => Math.round(6 + 44 * Math.pow(clamp((cm - 4
 /** Karper en meerval leveren meer op; een grote meerval is de hoofdprijs. */
 export const rewardBig = (fish: SpeciesId, cm: number) => Math.round(fish === 'karper' ? 8 + 34 * Math.pow(clamp((cm - 42) / 48, 0, 1.3), 1.8) : 18 + 90 * Math.pow(clamp((cm - 72) / 128, 0, 1.2), 1.7));
 
+/** Snoekbaars en roofblei: kleiner dan snoek, maar lastiger te verleiden. */
+export const rewardChase = (cm: number) => Math.round(6 + 30 * Math.pow(clamp((cm - 34) / 42, 0, 1.4), 1.9));
+
 interface Outcome { result: Result; rod?: RodId; lure: LureId; boat: boolean; day: string; place?: PlaceId; /** Toeval, voor vondsten. */ rnd?: () => number }
 export interface Quest { id: string; text: string; art: SpeciesId | 'mais' | 'baitcaster' | 'lepel' | 'plug' | 'shad' | 'kikker' | 'jerk' | 'brood' | 'baarsshad' | 'swimbait' | 'glide' | 'karperhengel' | 'meervalhengel' | 'molen' | 'boot'; pay: number; needs?: string; pole?: boolean; met: (o: Outcome, c: Career) => boolean }
 const pike = (o: Outcome) => o.result.species === 'snoek', lured = (o: Outcome) => !isBait(o.lure) && !isGround(o.lure);
@@ -119,6 +122,8 @@ export const QUESTS: Quest[] = [
   { id: 'eerste', art: 'snoek', text: 'Vang je eerste snoek', pay: 15, met: pike },
   { id: 'lepel', art: 'lepel', text: 'Vang een snoek op de lepel', pay: 20, met: o => pike(o) && o.lure === 'lepel' },
   { id: 'jager', art: 'baarsshad', text: 'Vang een baars op kunstaas', pay: 15, met: o => lured(o) && o.result.species === 'baars' },
+  { id: 'snoekbaars', art: 'snoekbaars', text: 'Vang je eerste snoekbaars', pay: 25, met: o => o.result.species === 'snoekbaars' },
+  { id: 'roofblei', art: 'roofblei', text: 'Vang je eerste roofblei', pay: 30, met: o => o.result.species === 'roofblei' },
   { id: 'slip', art: 'molen', text: 'Land een snoek met de slip steeds onder 1 kg', pay: 30, met: o => pike(o) && o.result.maxDrag < 9.81 },
   { id: 'plug', art: 'plug', text: 'Vang een snoek op de plug', pay: 25, met: o => pike(o) && o.lure === 'plug' },
   { id: 'tachtig', art: 'snoek', text: 'Vang een snoek van 80 cm of meer', pay: 40, met: o => pike(o) && o.result.length >= 80 },
@@ -135,6 +140,8 @@ export const QUESTS: Quest[] = [
   { id: 'karper75', art: 'karper', text: 'Vang een karper van 75 cm of meer', pay: 50, needs: 'karperhengel', met: o => o.result.species === 'karper' && o.result.length >= 75 },
   { id: 'meerval', art: 'meerval', text: 'Vang je eerste meerval', pay: 60, needs: 'meervalhengel', met: o => o.result.species === 'meerval' },
   { id: 'reus', art: 'meerval', text: 'Vang een meerval van anderhalve meter', pay: 150, needs: 'meervalhengel', met: o => o.result.species === 'meerval' && o.result.length >= 150 },
+  { id: 'glasoog', art: 'snoekbaars', text: 'Vang een snoekbaars van 70 cm of meer', pay: 60, met: o => o.result.species === 'snoekbaars' && o.result.length >= 70 },
+  { id: 'torpedo', art: 'roofblei', text: 'Vang een roofblei van 65 cm of meer', pay: 60, met: o => o.result.species === 'roofblei' && o.result.length >= 65 },
   { id: 'meter', art: 'snoek', text: 'Vang een snoek van een meter', pay: 100, met: o => pike(o) && o.result.length >= 100 },
 ];
 /** Drie open opdrachten tegelijk; met werphengel twee voor snoek en één voor de stok. */
@@ -148,15 +155,15 @@ export type News = { kind: 'pay' | 'quest' | 'medal' | 'count' | 'daily' | 'find
 export const todays = (c: Career, day: string) => dailies(day, { places: openPlaces(c), casting: has(c, 'werphengel'), level: levelOf(c), carp: has(c, 'karperhengel'), cat: has(c, 'meervalhengel') });
 /** Medailles en aantallen die het dichtst bij zijn, voor het overzicht. */
 export function goals(c: Career): { fish: SpeciesId; text: string; at: number; pay: number }[] {
-  const out = (Object.keys(NAMES) as SpeciesId[]).filter(f => (f !== 'snoek' || has(c, 'werphengel')) && (f !== 'karper' || has(c, 'karperhengel')) && (f !== 'meerval' || has(c, 'meervalhengel'))).map(fish => { const n = c.count[fish] ?? 0, g = COUNTS.find(k => k > n) ?? 0; return { fish, text: `${g} keer ${NAMES[fish].toLowerCase()}`, at: g ? n / g : 0, pay: countPay(g, fish) }; });
+  const out = (Object.keys(NAMES) as SpeciesId[]).filter(f => ((f !== 'snoek' && f !== 'snoekbaars' && f !== 'roofblei') || has(c, 'werphengel')) && (f !== 'karper' || has(c, 'karperhengel')) && (f !== 'meerval' || has(c, 'meervalhengel'))).map(fish => { const n = c.count[fish] ?? 0, g = COUNTS.find(k => k > n) ?? 0; return { fish, text: `${g} keer ${NAMES[fish].toLowerCase()}`, at: g ? n / g : 0, pay: countPay(g, fish) }; });
   return out.sort((a, b) => b.at - a.at).slice(0, 3);
 }
 /** Verwerkt een afgelopen worp. Geeft de nieuwe stand en wat er te melden is. */
 export function settle(c0: Career, o: Outcome): { career: Career; news: News[] } {
   const c: Career = { ...c0, stock: { ...c0.stock }, best: { ...c0.best }, top: { ...c0.top }, done: [...c0.done], count: { ...c0.count }, dry: { ...c0.dry } }, news: News[] = [], before = levelOf(c0), { cause, length, mass } = o.result;
   if (cause === 'geland') {
-    const cm = Math.round(length), fish = o.result.species, big = isBig(fish), white = fish !== 'snoek' && !big, record = c0.top[fish] ?? 0, grade = gradeOf(fish, cm), g = GRADES[grade], rnd = o.rnd ?? Math.random, give = (kind: 'quest' | 'medal' | 'count' | 'daily' | 'find' | 'legend', amount: number, text: string, xp = 0) => { c.money += amount; c.xp += xp; news.push({ kind, amount, text }); };
-    c.total++; c.streak++; c.skill = learn(c0.skill, true); const row = rowBonus(c.streak), pay = Math.round((big ? rewardBig(fish, length) : white ? rewardWhite(length) : reward(length)) * g.pay * row);
+    const cm = Math.round(length), fish = o.result.species, big = isBig(fish), chase = fish === 'snoekbaars' || fish === 'roofblei', white = fish !== 'snoek' && !big && !chase, record = c0.top[fish] ?? 0, grade = gradeOf(fish, cm), g = GRADES[grade], rnd = o.rnd ?? Math.random, give = (kind: 'quest' | 'medal' | 'count' | 'daily' | 'find' | 'legend', amount: number, text: string, xp = 0) => { c.money += amount; c.xp += xp; news.push({ kind, amount, text }); };
+    c.total++; c.streak++; c.skill = learn(c0.skill, true); const row = rowBonus(c.streak), pay = Math.round((big ? rewardBig(fish, length) : chase ? rewardChase(length) : white ? rewardWhite(length) : reward(length)) * g.pay * row);
     c.money += pay; c.xp += (fish === 'meerval' ? 18 : white ? 3 : 10) + [0, 0, 2, 6, 15][grade]; news.push({ kind: 'pay', amount: pay, text: g.name || (c.streak > 2 ? `${c.streak} op rij` : 'Van de visclub') });
     const L = LEGENDS.find(l => l.id === o.result.legend); if (L && !c.legends.includes(L.id)) { c.legends = [...c.legends, L.id]; give('legend', L.pay, `${L.name} gevangen!`, 60); }
     if (!record) { c.xp += white ? 5 : 10; if (c0.total) news.push({ kind: 'first', text: `Je eerste ${NAMES[fish].toLowerCase()}` }); }
@@ -177,7 +184,7 @@ export function settle(c0: Career, o: Outcome): { career: Career; news: News[] }
     if (rnd() < chance(FIND_STEP, c0.dry.find)) { c.dry.find = 0; const q = rnd(), lv = levelOf(c); if (q < 0.45) give('find', Math.round(2 + rnd() * (3 + 3 * lv)), 'Gevonden aan de waterkant'); else { const pool: [StockId, number, string][] = has(c, 'werphengel') && q > 0.72 ? [['spinner', 1, 'spinner'], ['baarsshad', 1, 'baarsshad'], ['lepel', 1, 'lepel'], ['shad', 1, 'shad']] : [['lokvoer', 1, 'bal lokvoer'], ['worm', 5, 'handje wormen'], ['mais', 6, 'beetje mais']], [id, k, t] = pool[Math.floor(rnd() * pool.length) % pool.length]; c.stock[id] = stockOf(c, id) + k; news.push({ kind: 'gift', text: `Gekregen van een andere visser: ${t}` }); } } else c.dry.find = c0.dry.find + 1;
   } else if (cause === 'kwijt') { if (!isBait(o.lure) && !isGround(o.lure)) { c.stock = spend(c, o.lure).stock; news.push({ kind: 'lost', text: `${ALL_BAIT.find(l => l.id === o.lure)!.name} kwijt` }); }
   } else if (o.result.time) {
-    c.streak = 0; c.lost++; c.skill = learn(c0.skill, false); if (c.daily.day === o.day && o.day) { const i = todays(c0, o.day).findIndex(d => d.id === 'rij'); if (i >= 0 && c.daily.prog[i] < 5) c.daily = { ...c.daily, prog: c.daily.prog.map((p, k) => (k === i ? 0 : p)) }; } c.xp += o.result.species === 'snoek' || isBig(o.result.species) ? 2 : 1;
+    c.streak = 0; c.lost++; c.skill = learn(c0.skill, false); if (c.daily.day === o.day && o.day) { const i = todays(c0, o.day).findIndex(d => d.id === 'rij'); if (i >= 0 && c.daily.prog[i] < 5) c.daily = { ...c.daily, prog: c.daily.prog.map((p, k) => (k === i ? 0 : p)) }; } c.xp += !whiteOf(o.result.species) ? 2 : 1;
     if (['lijnbreuk', 'plant', 'doorgebeten'].includes(cause) && !isBait(o.lure) && !isGround(o.lure)) { c.stock = spend(c, o.lure).stock; news.push({ kind: 'lost', text: `${ALL_BAIT.find(l => l.id === o.lure)!.name} kwijt` }); }
   }
   if (isGround(o.lure)) { c.stock = spend(c, o.lure).stock; if (!stockOf(c, o.lure)) news.push({ kind: 'lost', text: `Je ${GROUND.find(l => l.id === o.lure)!.id === 'boilie' ? 'boilies' : 'trossen wormen'} zijn op` }); }

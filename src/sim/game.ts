@@ -1,6 +1,7 @@
 /** Eén worp: vlucht, binnenvissen, aanbeet en dril. x en z zijn plek op de plas, y is diepte. */
 import { Rng, clamp } from './rng.ts';
-import { LURES, perchFit, sizeFit, type Lure } from './lures.ts';
+import { HUNTERS, isHunter, lies, lured, preyFit, takes } from './hunters.ts';
+import { LURES, sizeFit, type Lure } from './lures.ts';
 import { SPINNING, dragForce, rodBend, tensionFor, type Tackle } from './tackle.ts';
 import { burstForce, chooseMove, waterDrag, type Move, type Pike } from './pike.ts';
 import type { SpeciesId } from './white.ts';
@@ -68,9 +69,10 @@ export class Game {
   get fish(): Pike { return this.who.pike; }
   /** Kracht en taaiheid ten opzichte van een snoek, en de trekkracht waarboven de haak gaat scheuren (N). */
   protected vigor = 1; protected stamina = 1; protected soft = 17; /** Hoe snel de haak losraakt als je doordraait terwijl hij lijn neemt. */ protected twist = 0; twisted = 0; private against = 0; /** Hoe hard de lijn in de planten slijt. */ protected chafe = 1;
-  /** Vissen die dit aas aankunnen: snoek, en baars op klein spul. */
-  private get pool(): Resident[] { const c = this.bait.cm; return this.pond.perch.length && !this.bait.weedless ? [...this.pond.fish, ...this.pond.perch.filter(p => p.pike.length * 0.36 > c)] : this.pond.fish; }
-  private take(r: Resident) { this.who = r; this.species = r.species ?? 'snoek'; this.pos = { x: r.x, y: Math.max(depth(r.x, r.z) - 0.7, 0.2), z: r.z, vx: 0, vy: 0, vz: 0 }; }
+  /** Vissen die dit aas aankunnen: snoek, en de andere jagers als het hun maat en smaak is. */
+  private prey(): Resident[] { return this.pond.hunters.filter(p => takes(p.species as 'baars', p.pike.length, this.bait)); }
+  private get pool(): Resident[] { return this.pond.hunters.length ? [...this.pond.fish, ...this.prey()] : this.pond.fish; }
+  private take(r: Resident) { this.who = r; this.species = r.species ?? 'snoek'; this.pos = { x: r.x, y: lies(this.species, depth(r.x, r.z)), z: r.z, vx: 0, vy: 0, vz: 0 }; }
 
   tip() { const f = 2.1 - 2 * this.rod; return { x: this.stand.x + Math.sin(this.aim) * f, y: -(0.9 + 1.9 * this.rod), z: this.stand.z + Math.cos(this.aim) * f }; }
   /** Horizontale afstand tot de visser. */
@@ -119,9 +121,9 @@ export class Game {
   /** Aas op het water. */
   protected splashDown(brake: boolean) {
     const l = this.lure;
-    if (this.legend && this.legend.species === 'snoek') { const k = this.rng.range(0.25, 0.45), o = this.rng.next() < 0.5 ? 1.2 : -1.2; /* op de baan van je aas */ this.who = { pike: this.legend.pike, x: l.x + (this.stand.x - l.x) * k + o * Math.cos(this.aim), z: l.z + (this.stand.z - l.z) * k - o * Math.sin(this.aim), spooked: 0 }; keepIn(this.who, 1); this.pond.fish.push(this.who); }
-    if (this.kid && this.who.pike !== this.legend?.pike && this.rng.next() < (this.easy ? 0.85 : 0.6)) { // er ligt altijd wel een snoek op de baan van je aas
-      const small = this.pond.perch.length && this.bait.cm < 10 && this.rng.next() < 0.5, f = (small ? this.pond.perch : this.pond.fish).reduce((a, b) => (Math.hypot(a.x - l.x, a.z - l.z) < Math.hypot(b.x - l.x, b.z - l.z) ? a : b)), k = this.rng.range(0.15, 0.4); f.x = l.x + (this.stand.x - l.x) * k; f.z = l.z + (this.stand.z - l.z) * k; f.spooked = 0; keepIn(f, 1); this.take(f);
+    if (this.legend && (this.legend.species === 'snoek' || isHunter(this.legend.species))) { const k = this.rng.range(0.25, 0.45), o = this.rng.next() < 0.5 ? 1.2 : -1.2; /* op de baan van je aas */ this.who = { pike: this.legend.pike, x: l.x + (this.stand.x - l.x) * k + o * Math.cos(this.aim), z: l.z + (this.stand.z - l.z) * k - o * Math.sin(this.aim), spooked: 0, species: this.legend.species === 'snoek' ? undefined : this.legend.species }; keepIn(this.who, 1); this.pond.fish.push(this.who); }
+    if (this.kid && this.who.pike !== this.legend?.pike && this.rng.next() < (this.easy ? 0.85 : 0.6)) { // er ligt altijd wel een roofvis op de baan van je aas
+      const prey = this.prey(), kinds = [...new Set(prey.map(p => p.species))], kind = kinds[Math.floor(this.rng.next() * kinds.length)], f = (kind && this.rng.next() < 0.6 ? prey.filter(p => p.species === kind) : this.pond.fish).reduce((a, b) => (Math.hypot(a.x - l.x, a.z - l.z) < Math.hypot(b.x - l.x, b.z - l.z) ? a : b)), k = this.rng.range(0.15, 0.4); f.x = l.x + (this.stand.x - l.x) * k; f.z = l.z + (this.stand.z - l.z) * k; f.spooked = 0; keepIn(f, 1); this.take(f);
     }
     this.seek(); if (this.tackle.thumb && !brake && !this.kid) this.grace = 0.3;
     if (Math.hypot(l.x - this.pos.x, l.z - this.pos.z) < 1.5) this.interest -= this.fish.wariness;
@@ -168,11 +170,12 @@ export class Game {
     const change0 = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
     this.jerky += (change0 - this.jerky) * Math.min(1, dt / 2.5); this.suit = this.pond.swim ? this.pond.swim.suits(this.speedAvg / this.tackle.lureSpeed, this.jerky) : 1;
     // Zonder levend water telt alleen afwisseling; anders het tempo waar de snoek nu zin in heeft
-    const change = this.pond.swim ? 0.08 * change0 + 0.5 * this.suit * (0.7 + 0.3 * Math.min(1.2, b.flash)) : change0, wise = this.pond.swim?.wise(this.species, b.id) ?? 0, perch = this.species === 'baars', likes = b.best && b.best === this.pond.swim?.style ? 1.2 : 1;
+    const kind = isHunter(this.species) ? this.species : null, own = kind && lured(kind, { y: l.y, deep: depth(l.x, l.z), pace: this.speedAvg / this.tackle.lureSpeed, jerky: this.jerky }); if (own !== null) this.suit = own;
+    const change = this.pond.swim || own !== null ? 0.08 * change0 + 0.5 * this.suit * (0.7 + 0.3 * Math.min(1.2, b.flash)) : change0, wise = this.pond.swim?.wise(this.species, b.id) ?? 0, likes = own !== null ? 0.25 + own : b.best && b.best === this.pond.swim?.style ? 1.2 : 1;
     const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz);
     const seen = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
     if (this.mood !== 'weigert') {
-      const gain = seen * alive * height * f.hunger * FEED[this.sky].bite[perch ? 'baars' : 'snoek'] * (perch ? 1.5 * Math.min(1.3, 0.55 + 0.45 * place.fish.baars) : 1) * likes * (1 - 0.12 * this.flow) * (1 - 0.75 * this.who.spooked) * (perch ? perchFit(b.cm, f.length) : sizeFit(b.cm, f.length)) * (f === this.legend?.pike ? 1.6 : 1) * (0.2 + 1.1 * change) * (1 - 0.8 * wise);
+      const gain = seen * alive * height * f.hunger * FEED[this.sky].bite[this.species] * (kind ? HUNTERS[kind].keen * (HUNTERS[kind].taste[b.id] ?? 0) * (kind === 'baars' ? Math.min(1.3, 0.55 + 0.45 * place.fish.baars) : 1) : 1) * likes * (1 - 0.12 * this.flow) * (1 - 0.75 * this.who.spooked) * (kind ? preyFit(kind, b.cm, f.length) : sizeFit(b.cm, f.length)) * (f === this.legend?.pike ? 1.6 : 1) * (0.2 + 1.1 * change) * (1 - 0.8 * wise);
       if (this.kid) this.interest = Math.max(0, Math.min(1.2, this.interest + Math.max(gain, seen * (this.easy ? 0.55 : 0.36)) * dt)); else this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f.wariness * (seen > 0 ? 1 : 0)) * dt, -0.5, 1.2);
     }
     if (seen > 0.3 && this.mood === 'rust' && this.interest > 0.02) this.mood = 'merkt';
@@ -187,7 +190,7 @@ export class Game {
     } else {
       const back = this.mood === 'weigert' ? 1 : 0, k = Math.min(1, 3 * dt);
       p.vx += (clamp((this.who.x - p.x) * 0.8, -1, 1) * back - p.vx) * k; p.vz += (clamp((this.who.z - p.z) * 0.8, -1, 1) * back - p.vz) * k;
-      p.vy += (clamp(depth(p.x, p.z) - 0.7 - p.y, -0.4, 0.4) - p.vy) * k;
+      p.vy += (clamp(lies(this.species, depth(p.x, p.z)) - p.y, -0.4, 0.4) - p.vy) * k;
     }
     // Laag door de waterplanten: af en toe grijpt een stengel de haak
     if (!this.kid && !b.weedless && l.u > 0.2 && this.mood === 'rust' && deep - l.y < WEED_HEIGHT * 0.75 && weedAt(l.x, l.z) > 0.3 && this.rng.next() < 0.022 * dt) { this.stuck = 0.01; this.stuckIn = 'planten'; }
@@ -195,7 +198,7 @@ export class Game {
     if (this.reach(l) < 1.7) this.finish(this.mood === 'weigert' || this.mood === 'volgt' ? 'geweigerd' : 'geen-interesse');
   }
 
-  protected strike(hold: number) { this.hold = hold; if (this.species === 'baars') this.stamina = 2.4; this.lineOut = this.span(this.pos); this.setPhase('dril'); this.move = 'vlucht'; this.moveLeft = 2.2; this.runs = 1; this.turn = this.rng.range(-0.7, 0.7); }
+  protected strike(hold: number) { this.hold = hold; if (isHunter(this.species)) { this.stamina = HUNTERS[this.species].tire; this.vigor = HUNTERS[this.species].power; } this.lineOut = this.span(this.pos); this.setPhase('dril'); this.move = 'vlucht'; this.moveLeft = 2.2; this.runs = 1; this.turn = this.rng.range(-0.7, 0.7); }
   protected bite(input: Input, _dt = DT) {
     this.tension = 5 + 4 * Math.sin(this.phaseTime * 34);
     if (input.rodUp) {
@@ -312,7 +315,7 @@ export class Game {
       'doorgebeten': 'Hij beet door je dunne onderlijn. Een kortere dril helpt; met een stalen onderlijn gebeurt dit niet.',
       'te-laat': `Hij had je ${aas} en spuugde hem weer uit. Haal de hengel op zodra je de tik ziet.`,
       'geen-interesse': this.nearest > 6.5 ? 'Hier lag geen vis in de buurt. Zoek waterplanten, de rietkant of een diepteverschil op.' : `Er lag een ${this.species}, maar je ${aas} kwam niet goed langs. Vis er dichter en op zijn diepte langs, of kies ander kunstaas.`,
-      'geweigerd': this.who.spooked > 0.35 ? 'Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven.' : `Hij volgde je ${aas}, maar vertrouwde het niet. ${this.pond.swim ? this.pond.swim.wise(this.species, this.bait.id) > 0.4 ? 'Ze hebben dit aas hier te vaak gezien: neem iets anders.' : { traag: 'Hij wil het nu rustig: haal in met korte halen.', stop: 'Hij wil het nu grillig: haal in en stop steeds even.', snel: 'Hij wil het nu vlot: blijf doordraaien.' }[this.pond.swim.style] : 'Wissel meer van tempo of kies een ander formaat.'}`,
+      'geweigerd': this.who.spooked > 0.35 ? 'Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven.' : `Hij volgde je ${aas}, maar vertrouwde het niet. ${this.species === 'snoekbaars' ? 'Snoekbaars wil je aas over de bodem zien huppelen: laat het telkens zakken.' : this.species === 'roofblei' ? 'Roofblei jaagt hoog en snel: blijf vlot doordraaien.' : this.pond.swim ? this.pond.swim.wise(this.species, this.bait.id) > 0.4 ? 'Ze hebben dit aas hier te vaak gezien: neem iets anders.' : { traag: 'Hij wil het nu rustig: haal in met korte halen.', stop: 'Hij wil het nu grillig: haal in en stop steeds even.', snel: 'Hij wil het nu vlot: blijf doordraaien.' }[this.pond.swim.style] : 'Wissel meer van tempo of kies een ander formaat.'}`,
     };
     const fought = this.phase === 'dril';
     this.result = { cause, legend: this.legend && this.legend.pike === this.fish ? this.legend.id : undefined, species: this.species, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: this.excuse(cause) ?? tips[cause] };

@@ -1,10 +1,9 @@
 import { DT, Game, kg, type Cause, type Stand } from '../sim/game.ts';
 import { ALL_BAIT, BAITS, isBait, isGround, type Lure } from '../sim/lures.ts';
 import { Ground } from '../sim/ground.ts';
-import { isBig } from '../sim/big.ts';
 import { Pole } from '../sim/pole.ts';
 import { isGroundRod, isPole, RODS, type RodId } from '../sim/tackle.ts';
-import { NAMES, type SpeciesId } from '../sim/white.ts';
+import { NAMES, whiteOf, type SpeciesId } from '../sim/white.ts';
 import { LEGENDS, LEGEND_STEP, MEDALS, SIZES, challenge, chance, gradeOf, legendFor, legendPike } from '../sim/rewards.ts';
 import { BOARDS, boardOpen, connect, join, joined, leave, report, top, type BoardId } from './board.ts';
 import { ITEMS, LEVELS, blocked, buy, goals, has, relief, spend, todays, levelOf, openPlaces, openQuests, QUESTS, revive, rodsOf, settle, start as newCareer, stockOf, tackleOf, type Career, type Item, type News, type StockId } from '../sim/career.ts';
@@ -49,7 +48,7 @@ function standard(): Lure {
 }
 let view: View | null = null, bait = standard();
 /** Foto's van de echte 3D-modellen, gemaakt tijdens het laden. */
-const SHOTS: [Product, number, number][] = [['spinner', 220, 160], ['lepel', 220, 160], ['plug', 220, 160], ['shad', 220, 160], ['staal', 220, 160], ['lijn', 220, 160], ['kikker', 220, 160], ['jerk', 220, 160], ['baarsshad', 220, 160], ['swimbait', 220, 160], ['glide', 220, 160], ['boilie', 220, 160], ['tros', 220, 160], ['zak', 220, 160], ['emmer', 220, 160], ['karperhengel', 320, 160], ['meervalhengel', 320, 160], ['karper', 520, 220], ['meerval', 640, 200], ['brood', 220, 160], ['doosje', 220, 160], ['broodje', 220, 160], ['lokvoer', 220, 160], ['elastiek', 220, 160], ['schepnet', 220, 160], ['bril', 220, 160], ['molen', 280, 200], ['boot', 320, 220], ['anker', 220, 160], ['diepte', 220, 160], ['riem', 260, 120], ['snoek', 640, 180],
+const SHOTS: [Product, number, number][] = [['spinner', 220, 160], ['lepel', 220, 160], ['plug', 220, 160], ['shad', 220, 160], ['staal', 220, 160], ['lijn', 220, 160], ['kikker', 220, 160], ['jerk', 220, 160], ['baarsshad', 220, 160], ['swimbait', 220, 160], ['glide', 220, 160], ['boilie', 220, 160], ['tros', 220, 160], ['zak', 220, 160], ['emmer', 220, 160], ['karperhengel', 320, 160], ['meervalhengel', 320, 160], ['karper', 520, 220], ['snoekbaars', 480, 170], ['roofblei', 480, 190], ['meerval', 640, 200], ['brood', 220, 160], ['doosje', 220, 160], ['broodje', 220, 160], ['lokvoer', 220, 160], ['elastiek', 220, 160], ['schepnet', 220, 160], ['bril', 220, 160], ['molen', 280, 200], ['boot', 320, 220], ['anker', 220, 160], ['diepte', 220, 160], ['riem', 260, 120], ['snoek', 640, 180],
   ['maden', 220, 160], ['mais', 220, 160], ['worm', 220, 160], ['blik', 220, 160], ['bakje', 220, 160], ['werphengel', 320, 160], ['baitcaster', 320, 160], ['carbon', 320, 160], ['bamboe', 320, 160], ['blankvoorn', 400, 160], ['rietvoorn', 400, 170], ['baars', 400, 170], ['brasem', 400, 210]];
 /** Wat er op de plank ligt: het aas in zijn verpakking. */
 const goods = (id: string): Product => (({ mais: 'blik', worm: 'bakje', maden: 'doosje', brood: 'broodje', boilie: 'zak', tros: 'emmer' } as Record<string, Product>)[id] ?? (id as Product));
@@ -74,7 +73,7 @@ let feed = 0;
 /** Zwemt er bij dit weer en dit aas een legende langs? De kans groeit elke keer dat het niet zo is. */
 const rare = () => legendFor(career.legends, place.id, view?.scene.id ?? 'goud', bait.id);
 function rig(): Game {
-  let g: Game; for (let i = pond.fish.length; i--;) if (LEGENDS.some(l => l.fish === 'snoek' && l.cm === pond.fish[i].pike.length)) pond.fish.splice(i, 1); /* een legende blijft niet hangen */ pond.luck = Math.min(1.5, career.dry.big * 0.08);
+  let g: Game; for (let i = pond.fish.length; i--;) if (LEGENDS.some(l => l.cm === pond.fish[i].pike.length)) pond.fish.splice(i, 1); /* een legende blijft niet hangen */ pond.luck = Math.min(1.5, career.dry.big * 0.08);
   slipStart(); if (isGroundRod(rod)) { const q = new Ground(seed(), bait, pond, stand, tackleOf(career, rod)); q.chum = feed; g = q; }
   else if (rod === 'werphengel' || rod === 'baitcaster') g = new Game(seed(), bait, pond, stand, tackleOf(career, rod));
   else { const p = new Pole(seed(), bait, pond, stand, rod === 'carbon' ? 'carbon' : 'bamboe', { elastic: has(career, 'elastiek'), net: has(career, 'schepnet') }); deep = Math.min(deep, rod === 'carbon' ? 2.6 : 2); p.deep = deep; p.chum = feed; g = p; }
@@ -384,7 +383,7 @@ function quests() {
   const day = today(), list = todays(career, day), prog = career.daily.day === day ? career.daily.prog : [0, 0, 0], open = openQuests(career);
   const daily = list.map((d, i) => { const n = Math.min(prog[i], d.goal), done = n >= d.goal; return el('div', '', done ? 'quest day done' : 'quest day', el('div', '', '', document.createTextNode(d.text), ...(done ? [] : [bar(n / d.goal)])), done ? icon('check') : sum(d.pay)); });
   $('page').replaceChildren(el('h3', 'Vandaag'), ...daily, el('h3', 'Opdrachten'),
-    ...open.map(q => { const d = el('div', '', '', document.createTextNode(q.text)); const n = q.id === 'drie' ? career.streak : q.id === 'soorten' ? Object.keys(career.top).filter(k => k !== 'snoek' && !isBig(k as SpeciesId)).length : -1; if (n >= 0) d.append(el('div', '', 'pips', ...[0, 1, 2].map(i => el('i', '', i < n ? 'hit' : '')))); return el('div', '', 'quest', photo(q.art), d, sum(q.pay)); }),
+    ...open.map(q => { const d = el('div', '', '', document.createTextNode(q.text)); const n = q.id === 'drie' ? career.streak : q.id === 'soorten' ? Object.keys(career.top).filter(k => whiteOf(k as SpeciesId)).length : -1; if (n >= 0) d.append(el('div', '', 'pips', ...[0, 1, 2].map(i => el('i', '', i < n ? 'hit' : '')))); return el('div', '', 'quest', photo(q.art), d, sum(q.pay)); }),
     el('div', `${career.done.length} van ${QUESTS.length} gehaald`, 'note'), el('h3', 'Onderweg'), ...goals(career).map(g => el('div', '', 'quest day', el('div', '', '', document.createTextNode(g.text), bar(g.at)), sum(g.pay))));
 }
 let shelfOf: 'boek' | 'legendes' | 'scores' = 'boek', board: BoardId = 'xp', asked = 0;
@@ -412,7 +411,7 @@ function scores(to: HTMLElement) {
 function catches(to: HTMLElement) {
   const date = (d: string) => { const [y, m, k] = d.split('-').map(Number); return y ? new Date(y, m - 1, k).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : ''; };
   to.replaceChildren(...(career.catches.length ? career.catches.map(c => {
-    const p = photo(c.fish), n = el('b', c.fish === 'snoek' ? `${c.cm} cm` : `${NAMES[c.fish]} ${c.cm} cm`); p.className = c.fish === 'snoek' || isBig(c.fish) ? 'pike' : 'pike white'; p.style.width = `${Math.min(1, c.cm / RULE) * 100}%`; if (c.cm === career.top[c.fish]) n.append(icon('star'));
+    const p = photo(c.fish), n = el('b', c.fish === 'snoek' ? `${c.cm} cm` : `${NAMES[c.fish]} ${c.cm} cm`); p.className = !whiteOf(c.fish) ? 'pike' : 'pike white'; p.style.width = `${Math.min(1, c.cm / RULE) * 100}%`; if (c.cm === career.top[c.fish]) n.append(icon('star'));
     return el('div', '', 'fish', ruler(document.createElementNS('http://www.w3.org/2000/svg', 'svg')), p, n, el('span', `${weight(c.kg)}, ${date(c.day)}`));
   }) : [el('div', '', 'none-yet', photo('blankvoorn'), el('b', 'Hier komt je eerste vis'))]));
 }
@@ -473,7 +472,7 @@ function frame(ms: number) {
     keep({ ...career, stock: { ...career.stock, [id]: stockOf(career, id) + n } }); showLures(); note(id === 'worm' ? 'Gevonden in het riet: een bakje met wat wormen' : `Gevonden in het riet: een ${id}`, 6); coin();
   }
   if (playing && pond.swim) { // tekenen van vis: kijken loont
-    pond.swim.sky = view!.scene.id; pond.swim.step(dt, pond.fish);
+    pond.swim.sky = view!.scene.id; pond.swim.step(dt, [...pond.fish, ...pond.hunters.flatMap(f => (f.species === 'roofblei' ? [f, f, f] : []))]); // roofblei jaagt het vaakst zichtbaar
     for (const s of pond.swim.signs.splice(0)) { const d = Math.hypot(s.x - stand.x, s.z - stand.z); if (d > 38) continue; view!.sign(s.type, s.x, s.z); if (s.type !== 'bel' && s.type !== 'brok') splash((s.type === 'jacht' ? 0.4 : s.type === 'rol' ? 0.3 : 0.08) * clamp(9 / d, 0.15, 1)); }
     if (career.total > 2 && !mood.signs && game.phase === 'klaar' && toldFor <= 0) { mood.signs = true; saveMood(); note('Kringen en belletjes verraden waar de vis zit', 8); }
   }

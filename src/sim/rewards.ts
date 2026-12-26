@@ -5,6 +5,7 @@ import type { PlaceId } from './places.ts';
 import type { LureId } from './career.ts';
 import { whiteMass, whiteOf, type SpeciesId } from './white.ts';
 import { pikeMass, type Pike } from './pike.ts';
+import { hunterMass, isHunter } from './hunters.ts';
 import { bigMass, isBig } from './big.ts';
 
 // 1. Flow: het spel volgt hoe goed je het doet. Landen maakt de vis iets sterker, verspelen iets makkelijker;
@@ -18,13 +19,13 @@ export const chance = (step: number, tries: number) => Math.min(1, step * (tries
 
 // 3. Maat: medailles per soort, en een betere vergoeding voor een betere vis.
 export const MEDALS = ['brons', 'zilver', 'goud', 'platina'] as const;
-export const SIZES: Record<SpeciesId, [number, number, number, number]> = { blankvoorn: [18, 24, 29, 34], rietvoorn: [17, 22, 26, 31], baars: [20, 27, 33, 40], brasem: [32, 42, 50, 58], snoek: [60, 80, 100, 115], karper: [50, 62, 75, 87], meerval: [90, 120, 160, 200] };
+export const SIZES: Record<SpeciesId, [number, number, number, number]> = { blankvoorn: [18, 24, 29, 34], rietvoorn: [17, 22, 26, 31], baars: [20, 27, 33, 40], brasem: [32, 42, 50, 58], snoek: [60, 80, 100, 115], karper: [50, 62, 75, 87], meerval: [90, 120, 160, 200], snoekbaars: [42, 55, 70, 85], roofblei: [42, 54, 65, 75] };
 export const gradeOf = (fish: SpeciesId, cm: number) => SIZES[fish].filter(n => cm >= n).length;
 export const GRADES = [{ name: '', pay: 1 }, { name: '', pay: 1 }, { name: 'Mooie vis', pay: 1.25 }, { name: 'Grote vis', pay: 1.6 }, { name: 'Kapitaal!', pay: 2.5 }];
-export const medalPay = (fish: SpeciesId, grade: number) => (fish === 'meerval' ? [12, 35, 90, 220] : fish === 'snoek' || fish === 'karper' ? [5, 15, 45, 120] : [1, 3, 12, 50])[grade - 1];
+export const medalPay = (fish: SpeciesId, grade: number) => (fish === 'meerval' ? [12, 35, 90, 220] : fish === 'snoek' || fish === 'karper' || fish === 'snoekbaars' || fish === 'roofblei' ? [5, 15, 45, 120] : [1, 3, 12, 50])[grade - 1];
 /** Op dreef: elke vis op rij telt 5% extra, tot de helft. */
 export const rowBonus = (streak: number) => 1 + 0.05 * clamp(streak - 1, 0, 10);
-export const COUNTS = [10, 25, 50, 100, 250, 500], countPay = (n: number, fish: SpeciesId) => Math.round((fish === 'snoek' ? 2.4 : isBig(fish) ? 3 : 1) * Math.sqrt(n) * 1.3);
+export const COUNTS = [10, 25, 50, 100, 250, 500], countPay = (n: number, fish: SpeciesId) => Math.round((fish === 'snoek' || fish === 'snoekbaars' || fish === 'roofblei' ? 2.4 : isBig(fish) ? 3 : 1) * Math.sqrt(n) * 1.3);
 /** Beloning bij een nieuw level. */
 export const levelPay = (level: number) => 3 * level + Math.round(0.8 * level * level);
 
@@ -45,10 +46,12 @@ export const LEGENDS: Legend[] = [
   { id: 'gletsjer', name: 'De Gletsjer', fish: 'snoek', cm: 126, place: 'berg', sky: ['mist', 'goud', 'wolken'], lure: ['lepel', 'jerk'], pay: 420, clue: 'Een bleke schim in het blauw. Iets blinkends of iets groots, vroeg op de dag.' },
   { id: 'abt', name: 'De Abt', fish: 'karper', cm: 98, place: 'kasteel', sky: ['mist', 'schemer', 'goud'], lure: ['boilie'], pay: 380, clue: 'Zwaar en oud. Rolt in mist of schemer bij de lelies en raapt alleen een boilie op.' },
   { id: 'neptunus', name: 'Neptunus', fish: 'meerval', cm: 228, place: 'rivier', sky: ['schemer', 'regen', 'avond'], lure: ['tros'], pay: 700, clue: 'In de diepste kuil van de rivier, als het donker wordt of giet. Alleen vanaf de boot.' },
+  { id: 'nachtwaker', name: 'De Nachtwaker', fish: 'snoekbaars', cm: 98, place: 'gracht', sky: ['schemer', 'avond', 'mist'], lure: ['shad', 'swimbait'], pay: 320, clue: 'Glazen ogen onder de brug als het donker wordt. Laat een shad over de bodem huppelen.' },
+  { id: 'bliksem', name: 'De Bliksem', fish: 'roofblei', cm: 84, place: 'rivier', sky: ['zon', 'goud', 'wolken'], lure: ['lepel', 'spinner'], pay: 340, clue: 'Slaat bij helder weer kleine visjes uit de stroom. Iets blinkends, hoog en snel.' },
 ];
 export const legendFor = (caught: string[], place: PlaceId, sky: SkyId, lure: LureId) => LEGENDS.find(l => !caught.includes(l.id) && l.place === place && l.sky.includes(sky) && l.lure.includes(lure));
 export const LEGEND_STEP = 0.022;
-export function legendPike(l: Legend): Pike { const w = whiteOf(l.fish); return { length: l.cm, mass: w ? whiteMass(w, l.cm) : isBig(l.fish) ? bigMass(l.fish, l.cm) : pikeMass(l.cm), aggression: 0.8, jumper: isBig(l.fish) ? 0 : 0.7, weedLover: 0.5, hunger: 1.8, wariness: 0.05 }; }
+export function legendPike(l: Legend): Pike { const w = whiteOf(l.fish); return { length: l.cm, mass: w ? whiteMass(w, l.cm) : isBig(l.fish) ? bigMass(l.fish, l.cm) : isHunter(l.fish) ? hunterMass(l.fish, l.cm) : pikeMass(l.cm), aggression: 0.8, jumper: isBig(l.fish) ? 0 : 0.7, weedLover: 0.5, hunger: 1.8, wariness: 0.05 }; }
 
 // 5. Vondsten: af en toe komt er iets extra's mee.
 export const FIND_STEP = 0.022;
@@ -57,13 +60,13 @@ export const FIND_STEP = 0.022;
 export interface Daily { id: string; text: string; goal: number; pay: number; /** Telt mee per gelande vis. */ hit: (e: DayCatch) => number }
 export interface DayCatch { fish: SpeciesId; cm: number; lure: LureId; place: PlaceId; streak: number; paid: number }
 export interface DayKit { places: PlaceId[]; casting: boolean; level: number; carp?: boolean; cat?: boolean }
-const PL: Record<PlaceId, string> = { plas: 'op de Polderplas', vaart: 'in de Poldervaart', ven: 'in het Bosven', meer: 'op het Groot meer', gracht: 'in de Stadsgracht', kasteel: 'in de Kasteelvijver', rivier: 'op de Rivier', berg: 'op het Bergmeer' }, plural: Record<SpeciesId, string> = { blankvoorn: 'blankvoorns', rietvoorn: 'rietvoorns', baars: 'baarzen', brasem: 'brasems', snoek: 'snoeken', karper: 'karpers', meerval: 'meervallen' };
+const PL: Record<PlaceId, string> = { plas: 'op de Polderplas', vaart: 'in de Poldervaart', ven: 'in het Bosven', meer: 'op het Groot meer', gracht: 'in de Stadsgracht', kasteel: 'in de Kasteelvijver', rivier: 'op de Rivier', berg: 'op het Bergmeer' }, plural: Record<SpeciesId, string> = { blankvoorn: 'blankvoorns', rietvoorn: 'rietvoorns', baars: 'baarzen', brasem: 'brasems', snoek: 'snoeken', karper: 'karpers', meerval: 'meervallen', snoekbaars: 'snoekbaarzen', roofblei: 'roofbleien' };
 export function dailies(day: string, kit: DayKit): Daily[] {
   let h = 2166136261; for (const c of day) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const r = new Rng(h >>> 0), k = 1 + 0.18 * kit.level, pay = (n: number) => Math.round(n * k), pick = <T,>(a: T[]) => a[Math.floor(r.next() * a.length) % a.length];
   const w = pick<SpeciesId>(['blankvoorn', 'rietvoorn', 'blankvoorn', 'brasem', 'baars']), w2 = pick<SpeciesId>(['blankvoorn', 'rietvoorn', 'baars', 'brasem']), p = pick(kit.places), b = pick<LureId>(['maden', 'brood', 'mais', 'worm']), n = 4 + Math.floor(r.next() * 4), m = w === 'brasem' || w === 'baars' ? 2 : 3;
   const bn = { maden: 'maden', brood: 'brood', mais: 'mais', worm: 'worm' }[b as 'maden'];
   const easy: Daily[] = [{ id: 'veel', text: `Vang ${n} vissen`, goal: n, pay: pay(n), hit: () => 1 }, { id: 'plek', text: `Vang ${n - 1} vissen ${PL[p]}`, goal: n - 1, pay: pay(n + 1), hit: e => (e.place === p ? 1 : 0) }, { id: 'aas', text: `Vang 3 vissen op ${bn}`, goal: 3, pay: pay(5), hit: e => (e.lure === b ? 1 : 0) }];
-  const mid: Daily[] = [{ id: 'soort', text: `Vang ${m} ${plural[w]}`, goal: m, pay: pay(7), hit: e => (e.fish === w ? 1 : 0) }, { id: 'geld', text: 'Verdien €15 met je vangst', goal: 15, pay: pay(6), hit: e => e.paid }, ...(kit.casting ? [{ id: 'snoek', text: 'Land een snoek', goal: 1, pay: pay(12), hit: (e: DayCatch) => (e.fish === 'snoek' ? 1 : 0) }, { id: 'jager', text: 'Vang 2 baarzen op kunstaas', goal: 2, pay: pay(10), hit: (e: DayCatch) => (e.fish === 'baars' && !BAIT.includes(e.lure) ? 1 : 0) }] : []), ...(kit.carp ? [{ id: 'karper', text: 'Land een karper', goal: 1, pay: pay(12), hit: (e: DayCatch) => (e.fish === 'karper' ? 1 : 0) }] : []), ...(kit.cat ? [{ id: 'meerval', text: 'Land een meerval', goal: 1, pay: pay(16), hit: (e: DayCatch) => (e.fish === 'meerval' ? 1 : 0) }] : [])];
+  const mid: Daily[] = [{ id: 'soort', text: `Vang ${m} ${plural[w]}`, goal: m, pay: pay(7), hit: e => (e.fish === w ? 1 : 0) }, { id: 'geld', text: 'Verdien €15 met je vangst', goal: 15, pay: pay(6), hit: e => e.paid }, ...(kit.casting ? [{ id: 'snoek', text: 'Land een snoek', goal: 1, pay: pay(12), hit: (e: DayCatch) => (e.fish === 'snoek' ? 1 : 0) }, { id: 'jager', text: 'Vang 2 baarzen op kunstaas', goal: 2, pay: pay(10), hit: (e: DayCatch) => (e.fish === 'baars' && !BAIT.includes(e.lure) ? 1 : 0) }, { id: 'nacht', text: 'Land een snoekbaars of roofblei', goal: 1, pay: pay(14), hit: (e: DayCatch) => (e.fish === 'snoekbaars' || e.fish === 'roofblei' ? 1 : 0) }] : []), ...(kit.carp ? [{ id: 'karper', text: 'Land een karper', goal: 1, pay: pay(12), hit: (e: DayCatch) => (e.fish === 'karper' ? 1 : 0) }] : []), ...(kit.cat ? [{ id: 'meerval', text: 'Land een meerval', goal: 1, pay: pay(16), hit: (e: DayCatch) => (e.fish === 'meerval' ? 1 : 0) }] : [])];
   const cm = kit.casting && r.next() < 0.5 ? 75 : SIZES[w2][1], hard: Daily[] = [{ id: 'rij', text: 'Land vijf vissen op rij', goal: 5, pay: pay(9), hit: () => 1 }, cm === 75 ? { id: 'groot', text: 'Land een snoek van 75 cm of meer', goal: 1, pay: pay(18), hit: e => (e.fish === 'snoek' && e.cm >= 75 ? 1 : 0) } : { id: 'groot', text: `Vang een ${w2} van ${cm} cm of meer`, goal: 1, pay: pay(11), hit: e => (e.fish === w2 && e.cm >= cm ? 1 : 0) }];
   return [pick(easy), pick(mid), pick(hard)];
 }

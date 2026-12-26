@@ -146,12 +146,33 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
   };
   var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+  // src/sim/hunters.ts
+  var HUNTERS = {
+    baars: { id: "baars", min: 14, max: 44, a: 0.0105, b: 3.08, skew: 2.5, prey: 0.25, limit: 0.36, taste: { spinner: 1, baarsshad: 1, lepel: 1, plug: 1, shad: 1, swimbait: 1 }, pod: 3, keen: 1.5, power: 1, tire: 2.4, jumper: 0.15, weeds: 0.1 },
+    snoekbaars: { id: "snoekbaars", min: 34, max: 94, a: 72e-4, b: 3.07, skew: 1.9, prey: 0.17, limit: 0.25, taste: { shad: 1.25, baarsshad: 1.15, swimbait: 0.8, plug: 0.3, lepel: 0.22, spinner: 0.18 }, pod: 2, keen: 1.6, power: 0.85, tire: 1.8, jumper: 0, weeds: 0.05 },
+    roofblei: { id: "roofblei", min: 34, max: 80, a: 78e-4, b: 3.05, skew: 1.7, prey: 0.14, limit: 0.19, taste: { lepel: 1.25, spinner: 1.1, plug: 0.9, baarsshad: 0.6, shad: 0.5 }, pod: 2, keen: 2.3, power: 1.3, tire: 2.1, jumper: 0.35, weeds: 0 }
+  };
+  var isHunter = (s) => s in HUNTERS;
+  var hunterMass = (id, cm) => HUNTERS[id].a * Math.pow(cm, HUNTERS[id].b) / 1e3;
+  function spawnHunter(r, id, big, boost) {
+    const h = HUNTERS[id], length = h.min + (h.max - h.min) * Math.pow(clamp(big + r.range(-0.12, 0.12), 0, 1), Math.max(1, h.skew - 0.5 * boost));
+    return { length, mass: hunterMass(id, length), aggression: r.next(), jumper: h.jumper, weedLover: h.weeds, hunger: r.range(0.7, 1.1), wariness: r.range(0.05, 0.4) };
+  }
+  var takes = (id, fishCm, lure) => !!HUNTERS[id].taste[lure.id] && lure.cm < fishCm * HUNTERS[id].limit;
+  var preyFit = (id, lureCm, fishCm) => Math.max(0.04, 1 - (id === "baars" ? 0.85 : 0.6) * Math.abs(lureCm / (fishCm * HUNTERS[id].prey) - 1));
+  var lies = (s, deep2) => Math.max(s === "snoekbaars" ? deep2 - 0.25 : s === "roofblei" ? Math.min(0.6, deep2 - 0.3) : deep2 - 0.7, 0.2);
+  function lured(id, l) {
+    if (id === "snoekbaars") return clamp((l.y / Math.max(l.deep, 0.3) - 0.5) / 0.28, 0, 1) * clamp(l.jerky * 2.4, 0.1, 1) * clamp((0.95 - l.pace) / 0.2, 0.15, 1);
+    if (id === "roofblei") return clamp((l.pace - 0.5) / 0.3, 0, 1) * clamp((1.9 - l.y) / 0.7, 0.1, 1);
+    return null;
+  }
+
   // src/sim/lures.ts
   var LURES = [
     { id: "spinner", name: "Spinner", hint: "Draait en flitst. Haal rustig in en stop af en toe kort.", cm: 7, sink: 0.42, lift: 0.38, dive: 0, maxDepth: 9, cast: 1, flash: 1, flutter: 0.15 },
-    { id: "lepel", name: "Lepel", hint: "Werpt het verst. Laat hem tussendoor zakken: dan schommelt hij.", cm: 9, sink: 0.62, lift: 0.5, dive: 0, maxDepth: 9, cast: 1.06, flash: 0.75, flutter: 0.65 },
+    { id: "lepel", name: "Lepel", hint: "Werpt het verst. Draai vlot door voor roofblei, of laat hem tussendoor schommelen.", cm: 9, sink: 0.62, lift: 0.5, dive: 0, maxDepth: 9, cast: 1.06, flash: 0.75, flutter: 0.65 },
     { id: "plug", name: "Plug", hint: "Drijft, en duikt als je inhaalt. Blijft boven de planten.", cm: 11, sink: -0.2, lift: 0, dive: 1.5, maxDepth: 1.7, cast: 0.94, flash: 1.1, flutter: 0 },
-    { id: "shad", name: "Shad", hint: "Zinkt snel. Vis hem met tikjes langs de bodem, voor de grote.", cm: 13, sink: 0.85, lift: 0.55, dive: 0, maxDepth: 9, cast: 1.03, flash: 0.6, flutter: 0.6 },
+    { id: "shad", name: "Shad", hint: "Zinkt snel. Laat hem telkens tot op de bodem zakken: voor snoekbaars en grote snoek.", cm: 13, sink: 0.85, lift: 0.55, dive: 0, maxDepth: 9, cast: 1.03, flash: 0.6, flutter: 0.6 },
     { id: "baarsshad", name: "Baarsshad", hint: "Klein en zacht, op een licht loodkopje. Laat hem over de bodem huppelen voor baars.", cm: 7, sink: 0.6, lift: 0.45, dive: 0, maxDepth: 9, cast: 0.9, flash: 0.85, flutter: 0.75, best: "stop" },
     { id: "kikker", name: "Kikker", hint: "Zwemt over het blad van de waterplanten zonder vast te lopen.", cm: 10, sink: -0.9, lift: 0, dive: 0, maxDepth: 1, cast: 0.92, flash: 1.25, flutter: 0, weedless: true },
     { id: "swimbait", name: "Swimbait", hint: "Geleed lijf dat zwemt als een echte voorn. Haal hem rustig en gelijkmatig in.", cm: 16, sink: 0.36, lift: 0.3, dive: 0, maxDepth: 9, cast: 1.06, flash: 0.8, flutter: 0.25, best: "traag" },
@@ -164,7 +185,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
   var GROUND = [ground("boilie", "Boilie", "Harde aasbal op een haar naast de haak. Voor karper.", 2, 1.12), ground("tros", "Tros wormen", "Dikke bos dauwwormen op een grote haak. Voor meerval.", 9, 0.95)];
   var isGround = (id) => id === "boilie" || id === "tros";
   var ALL_BAIT = [...BAITS, ...LURES, ...GROUND];
-  var perchFit = (lureCm, fishCm) => Math.max(0.04, 1 - 0.85 * Math.abs(lureCm / (fishCm * 0.25) - 1));
   var isBait = (id) => BAITS.some((b) => b.id === id);
   var sizeFit = (lureCm, fishCm) => Math.max(0.6, 1 - 0.55 * Math.abs(lureCm / (fishCm * 0.13) - 1));
 
@@ -247,14 +267,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 
   // src/sim/sky.ts
   var FEED = {
-    goud: { bite: { snoek: 1, blankvoorn: 1, rietvoorn: 1, baars: 1, brasem: 1, karper: 1, meerval: 0.8 }, bold: 0, cast: "De snoek jaagt rustig" },
-    mist: { bite: { snoek: 1.1, blankvoorn: 1.1, rietvoorn: 0.8, baars: 0.7, brasem: 1.4, karper: 1.2, meerval: 0.8 }, bold: 0.4, cast: "De snoek is minder schuw" },
-    zon: { bite: { snoek: 0.6, blankvoorn: 0.8, rietvoorn: 1.7, baars: 1, brasem: 0.4, karper: 1.1, meerval: 0.5 }, bold: 0, cast: "De snoek is lui: vis langzaam bij de planten" },
-    wolken: { bite: { snoek: 1.2, blankvoorn: 1, rietvoorn: 0.9, baars: 1.4, brasem: 1, karper: 1, meerval: 0.8 }, bold: 0.1, cast: "De snoek is actief" },
-    grijs: { bite: { snoek: 1.4, blankvoorn: 1.2, rietvoorn: 0.7, baars: 0.9, brasem: 1.1, karper: 0.9, meerval: 1 }, bold: 0.2, cast: "Echt snoekweer" },
-    regen: { bite: { snoek: 1.2, blankvoorn: 1.3, rietvoorn: 0.5, baars: 0.8, brasem: 1.5, karper: 1.2, meerval: 1.3 }, bold: 0.5, cast: "De snoek is actief" },
-    avond: { bite: { snoek: 1.3, blankvoorn: 1, rietvoorn: 1.3, baars: 1.5, brasem: 1.3, karper: 1.3, meerval: 1.5 }, bold: 0.6, cast: "De snoek jaagt voor het donker wordt" },
-    schemer: { bite: { snoek: 0.65, blankvoorn: 0.7, rietvoorn: 0.5, baars: 0.15, brasem: 2.3, karper: 1.4, meerval: 1.9 }, bold: 1, cast: "De snoek houdt het bijna voor gezien" }
+    goud: { bite: { snoek: 1, blankvoorn: 1, rietvoorn: 1, baars: 1, brasem: 1, karper: 1, meerval: 0.8, snoekbaars: 0.9, roofblei: 1.2 }, bold: 0, cast: "De snoek jaagt rustig" },
+    mist: { bite: { snoek: 1.1, blankvoorn: 1.1, rietvoorn: 0.8, baars: 0.7, brasem: 1.4, karper: 1.2, meerval: 0.8, snoekbaars: 1.3, roofblei: 0.5 }, bold: 0.4, cast: "De snoek is minder schuw" },
+    zon: { bite: { snoek: 0.6, blankvoorn: 0.8, rietvoorn: 1.7, baars: 1, brasem: 0.4, karper: 1.1, meerval: 0.5, snoekbaars: 0.35, roofblei: 1.5 }, bold: 0, cast: "De snoek is lui: vis langzaam bij de planten" },
+    wolken: { bite: { snoek: 1.2, blankvoorn: 1, rietvoorn: 0.9, baars: 1.4, brasem: 1, karper: 1, meerval: 0.8, snoekbaars: 0.9, roofblei: 1.1 }, bold: 0.1, cast: "De snoek is actief" },
+    grijs: { bite: { snoek: 1.4, blankvoorn: 1.2, rietvoorn: 0.7, baars: 0.9, brasem: 1.1, karper: 0.9, meerval: 1, snoekbaars: 1.3, roofblei: 0.8 }, bold: 0.2, cast: "Echt snoekweer" },
+    regen: { bite: { snoek: 1.2, blankvoorn: 1.3, rietvoorn: 0.5, baars: 0.8, brasem: 1.5, karper: 1.2, meerval: 1.3, snoekbaars: 1.2, roofblei: 0.7 }, bold: 0.5, cast: "De snoek is actief" },
+    avond: { bite: { snoek: 1.3, blankvoorn: 1, rietvoorn: 1.3, baars: 1.5, brasem: 1.3, karper: 1.3, meerval: 1.5, snoekbaars: 1.6, roofblei: 1.1 }, bold: 0.6, cast: "De snoek jaagt voor het donker wordt" },
+    schemer: { bite: { snoek: 0.65, blankvoorn: 0.7, rietvoorn: 0.5, baars: 0.15, brasem: 2.3, karper: 1.4, meerval: 1.9, snoekbaars: 2, roofblei: 0.3 }, bold: 1, cast: "Nu wordt de snoekbaars wakker" }
   };
   function poleTip(sky, fish) {
     const [best, second] = Object.keys(fish).map((id) => ({ id, n: fish[id] * FEED[sky].bite[id] })).sort((a, b) => b.n - a.n);
@@ -270,7 +290,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     { id: "baars", name: "Baars", level: 0.8, min: 9, max: 36, a: 0.0105, b: 3.08, common: 0.5, taste: { maden: 0.5, mais: 0, worm: 1.7, brood: 0 }, power: 1.15, holds: 1.9, take: "onder" },
     { id: "brasem", name: "Brasem", level: 1, min: 20, max: 54, a: 85e-4, b: 3.12, common: 0.4, taste: { maden: 0.35, mais: 1.4, worm: 0.9, brood: 0.45 }, power: 0.72, holds: 2.6, take: "plat" }
   ];
-  var NAMES = { snoek: "Snoek", blankvoorn: "Blankvoorn", rietvoorn: "Rietvoorn", baars: "Baars", brasem: "Brasem", karper: "Karper", meerval: "Meerval" };
+  var NAMES = { snoek: "Snoek", blankvoorn: "Blankvoorn", rietvoorn: "Rietvoorn", baars: "Baars", brasem: "Brasem", karper: "Karper", meerval: "Meerval", snoekbaars: "Snoekbaars", roofblei: "Roofblei" };
   var whiteOf = (id) => WHITES.find((w) => w.id === id);
   var whiteMass = (w, cm) => w.a * Math.pow(cm, w.b) / 1e3;
   var appetite = (w, bait2, at, reed, sky = "goud") => FEED[sky].bite[w.id] * place.fish[w.id] * w.common * w.taste[bait2] * Math.exp(-Math.pow((at - w.level) / 0.24, 2)) * (w.id === "rietvoorn" ? 0.7 + 1.3 * reed : w.id === "brasem" ? 1.1 - 0.9 * reed * (1 - FEED[sky].bold) : 1);
@@ -466,6 +486,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
   var PLACES = [
     {
       id: "plas",
+      hunt: { snoekbaars: 0.6, roofblei: 0.25 },
       big: { karper: 1, meerval: 0.8 },
       name: "Polderplas",
       level: 0,
@@ -490,6 +511,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     },
     {
       id: "ven",
+      hunt: { snoekbaars: 0, roofblei: 0 },
       big: { karper: 0.45, meerval: 0.15 },
       name: "Bosven",
       level: 1,
@@ -514,6 +536,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     },
     {
       id: "vaart",
+      hunt: { snoekbaars: 0.8, roofblei: 0.55 },
       big: { karper: 1, meerval: 0.6 },
       name: "Poldervaart",
       level: 0,
@@ -538,10 +561,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     },
     {
       id: "meer",
+      hunt: { snoekbaars: 1.3, roofblei: 1.1 },
       big: { karper: 1, meerval: 1.2 },
       name: "Groot meer",
       level: 2,
-      about: "Grote brasem en metersnoek",
+      about: "Metersnoek, snoekbaars en grote brasem",
       boost: 0.7,
       fish: { blankvoorn: 1, rietvoorn: 0.5, baars: 1.3, brasem: 1.8 },
       shore: round((a) => 80 + 9 * Math.sin(2 * a + 2) + 5 * Math.sin(3 * a + 1) + 2 * Math.sin(8 * a)),
@@ -562,10 +586,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     },
     {
       id: "gracht",
+      hunt: { snoekbaars: 1.2, roofblei: 0.3 },
       big: { karper: 0.9, meerval: 0.8 },
       name: "Stadsgracht",
       level: 1,
-      about: "Baars en brasem langs de muur",
+      about: "Baars en snoekbaars langs de muur",
       boost: 0.4,
       fish: { blankvoorn: 1.1, rietvoorn: 0.3, baars: 1.6, brasem: 1.2 },
       hug: true,
@@ -589,6 +614,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     },
     {
       id: "kasteel",
+      hunt: { snoekbaars: 0.3, roofblei: 0 },
       big: { karper: 1.6, meerval: 0.4 },
       name: "Kasteelvijver",
       level: 2,
@@ -614,10 +640,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     },
     {
       id: "rivier",
+      hunt: { snoekbaars: 1.2, roofblei: 1.7 },
       big: { karper: 0.8, meerval: 1.7 },
       name: "De Rivier",
       level: 3,
-      about: "Stroming, dikke brasem en voorn",
+      about: "Stroming, roofblei en dikke brasem",
       boost: 0.85,
       fish: { blankvoorn: 1.6, rietvoorn: 0.15, baars: 1.1, brasem: 2 },
       flow: [0.065, 0.16],
@@ -641,6 +668,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
     },
     {
       id: "berg",
+      hunt: { snoekbaars: 0.2, roofblei: 0 },
       big: { karper: 0.25, meerval: 0.1 },
       name: "Bergmeer",
       level: 4,
@@ -722,26 +750,46 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     swim = null;
     live(sky) {
       this.swim = new Swim(Math.floor(this.rng.next() * 2 ** 31), { shore, bank: { ...BANK }, fish: place.fish, weeds: WEEDS, hug: place.hug, shy: place.shy, depth }, sky);
-      for (let i = 0; i < 4; i++) this.pod(i);
+      this.gather();
       return this;
     }
-    /** Baarzen die in groepjes van drie op kleine visjes jagen; ze pakken ook kunstaas. */
-    perch = [];
-    pod(i) {
+    /** Baars, snoekbaars en roofblei jagen in groepjes en pakken kunstaas. `hunters` is alles bij elkaar. */
+    packs = [];
+    hunters = [];
+    gather() {
+      this.packs = Array.from({ length: 4 }, () => ({ id: "baars", wide: false, at: [] }));
+      for (const id of ["snoekbaars", "roofblei"]) for (let i = 0; i < 5; i++) if (this.rng.next() < place.hunt[id] * (i < 3 ? 0.62 : 0.8)) this.packs.push({ id, wide: i > 2, at: [] });
+      for (const p of this.packs) this.pod(p);
+    }
+    /** Zoekt een plek die bij de soort past: baars bij de kant, snoekbaars in het diepste, roofblei in open water. */
+    pod(p) {
       const r = this.rng, big = r.next();
-      let x = BANK.x, z = BANK.z + 9;
+      let x = BANK.x, z = BANK.z + 12, best = -1;
       for (let k = 0; k < 80; k++) {
-        const a = r.range(-1.05, 1.05), d = r.range(8, 27);
-        x = BANK.x + Math.sin(a) * d;
-        z = BANK.z + Math.cos(a) * d;
-        const e = shore(x, z);
-        if (e > 1.3 && (e < 6 || weedAt(x, z) > 0.05 || k > 40)) break;
+        const a = p.wide ? r.range(0, 6.283) : r.range(-1.05, 1.05), d = p.wide ? r.range(4, 60) : r.range(p.id === "baars" ? 8 : 10, 27), o = p.wide ? { x: 0, z: 0 } : BANK, px = o.x + Math.sin(a) * d, pz = o.z + Math.cos(a) * d, e = shore(px, pz);
+        if (e < 1.3) continue;
+        if (p.id === "baars") {
+          if (e < 6 || weedAt(px, pz) > 0.05 || k > 40) {
+            x = px;
+            z = pz;
+            break;
+          }
+        } else {
+          const v = p.id === "snoekbaars" ? depth(px, pz) + r.next() * 0.9 : Math.min(e, 9) / 9 + r.next();
+          if (v > best) {
+            best = v;
+            x = px;
+            z = pz;
+          }
+          if (k > 14 && best > 0) break;
+        }
       }
-      for (let k = 0; k < 3; k++) {
-        const cm = 14 + 30 * Math.pow(clamp(big + r.range(-0.12, 0.12), 0, 1), 2.5 - 0.5 * place.boost), q = { x: x + r.range(-1.6, 1.6), z: z + r.range(-1.6, 1.6) };
+      p.at = Array.from({ length: HUNTERS[p.id].pod }, () => {
+        const q = { x: x + r.range(-1.6, 1.6), z: z + r.range(-1.6, 1.6) };
         keepIn(q, 1);
-        this.perch[i * 3 + k] = { species: "baars", pike: { length: cm, mass: 0.0105 * Math.pow(cm, 3.08) / 1e3, aggression: r.next(), jumper: 0.15, weedLover: 0.1, hunger: r.range(0.7, 1.1), wariness: r.range(0.05, 0.4) }, x: q.x, z: q.z, spooked: 0 };
-      }
+        return { species: p.id, pike: spawnHunter(r, p.id, big, place.boost), x: q.x, z: q.z, spooked: 0 };
+      });
+      this.hunters = this.packs.flatMap((p2) => p2.at);
     }
     /** Vangnet: groeit zolang er geen mooie vis is gevangen (0..1,5). */
     luck = 0;
@@ -770,8 +818,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     /** Na een vangst zwemt er een andere snoek naar een van de stekken. */
     replace(r) {
       if (r.species) {
-        const i = this.perch.indexOf(r);
-        if (i >= 0) r.spooked = 1;
+        r.spooked = 1;
         return;
       }
       const [x, z, w] = WEEDS[Math.floor(this.rng.next() * WEEDS.length)];
@@ -804,10 +851,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         }
         f2.pike.hunger = r.range(0.45, 1);
       };
-      if (this.perch.length) for (let i = 0; i < 4; i++) {
-        const pod = this.perch.slice(i * 3, i * 3 + 3);
-        if (pod.every((p) => p.spooked > 0.6) || r.next() < 0.22) this.pod(i);
-      }
+      for (const p of this.packs) if (p.at.every((f2) => f2.spooked > 0.6) || r.next() < 0.22) this.pod(p);
       for (const f2 of this.fish) if (r.next() < (f2.spooked > 0.6 ? 0.9 : 0.35)) move(f2, r.next() < 0.35);
       let n = this.fish.filter(near).length;
       while (n < 5) {
@@ -920,15 +964,17 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     against = 0;
     /** Hoe hard de lijn in de planten slijt. */
     chafe = 1;
-    /** Vissen die dit aas aankunnen: snoek, en baars op klein spul. */
+    /** Vissen die dit aas aankunnen: snoek, en de andere jagers als het hun maat en smaak is. */
+    prey() {
+      return this.pond.hunters.filter((p) => takes(p.species, p.pike.length, this.bait));
+    }
     get pool() {
-      const c = this.bait.cm;
-      return this.pond.perch.length && !this.bait.weedless ? [...this.pond.fish, ...this.pond.perch.filter((p) => p.pike.length * 0.36 > c)] : this.pond.fish;
+      return this.pond.hunters.length ? [...this.pond.fish, ...this.prey()] : this.pond.fish;
     }
     take(r) {
       this.who = r;
       this.species = r.species ?? "snoek";
-      this.pos = { x: r.x, y: Math.max(depth(r.x, r.z) - 0.7, 0.2), z: r.z, vx: 0, vy: 0, vz: 0 };
+      this.pos = { x: r.x, y: lies(this.species, depth(r.x, r.z)), z: r.z, vx: 0, vy: 0, vz: 0 };
     }
     tip() {
       const f2 = 2.1 - 2 * this.rod;
@@ -1005,14 +1051,14 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     /** Aas op het water. */
     splashDown(brake) {
       const l = this.lure;
-      if (this.legend && this.legend.species === "snoek") {
+      if (this.legend && (this.legend.species === "snoek" || isHunter(this.legend.species))) {
         const k = this.rng.range(0.25, 0.45), o = this.rng.next() < 0.5 ? 1.2 : -1.2;
-        this.who = { pike: this.legend.pike, x: l.x + (this.stand.x - l.x) * k + o * Math.cos(this.aim), z: l.z + (this.stand.z - l.z) * k - o * Math.sin(this.aim), spooked: 0 };
+        this.who = { pike: this.legend.pike, x: l.x + (this.stand.x - l.x) * k + o * Math.cos(this.aim), z: l.z + (this.stand.z - l.z) * k - o * Math.sin(this.aim), spooked: 0, species: this.legend.species === "snoek" ? void 0 : this.legend.species };
         keepIn(this.who, 1);
         this.pond.fish.push(this.who);
       }
       if (this.kid && this.who.pike !== this.legend?.pike && this.rng.next() < (this.easy ? 0.85 : 0.6)) {
-        const small = this.pond.perch.length && this.bait.cm < 10 && this.rng.next() < 0.5, f2 = (small ? this.pond.perch : this.pond.fish).reduce((a, b) => Math.hypot(a.x - l.x, a.z - l.z) < Math.hypot(b.x - l.x, b.z - l.z) ? a : b), k = this.rng.range(0.15, 0.4);
+        const prey = this.prey(), kinds2 = [...new Set(prey.map((p) => p.species))], kind = kinds2[Math.floor(this.rng.next() * kinds2.length)], f2 = (kind && this.rng.next() < 0.6 ? prey.filter((p) => p.species === kind) : this.pond.fish).reduce((a, b) => Math.hypot(a.x - l.x, a.z - l.z) < Math.hypot(b.x - l.x, b.z - l.z) ? a : b), k = this.rng.range(0.15, 0.4);
         f2.x = l.x + (this.stand.x - l.x) * k;
         f2.z = l.z + (this.stand.z - l.z) * k;
         f2.spooked = 0;
@@ -1104,11 +1150,13 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       const change0 = clamp(Math.abs(l.u - this.speedAvg) * 2.2 * b.flash + (falling ? b.flutter : 0), 0, 1);
       this.jerky += (change0 - this.jerky) * Math.min(1, dt / 2.5);
       this.suit = this.pond.swim ? this.pond.swim.suits(this.speedAvg / this.tackle.lureSpeed, this.jerky) : 1;
-      const change2 = this.pond.swim ? 0.08 * change0 + 0.5 * this.suit * (0.7 + 0.3 * Math.min(1.2, b.flash)) : change0, wise = this.pond.swim?.wise(this.species, b.id) ?? 0, perch = this.species === "baars", likes = b.best && b.best === this.pond.swim?.style ? 1.2 : 1;
+      const kind = isHunter(this.species) ? this.species : null, own = kind && lured(kind, { y: l.y, deep: depth(l.x, l.z), pace: this.speedAvg / this.tackle.lureSpeed, jerky: this.jerky });
+      if (own !== null) this.suit = own;
+      const change2 = this.pond.swim || own !== null ? 0.08 * change0 + 0.5 * this.suit * (0.7 + 0.3 * Math.min(1.2, b.flash)) : change0, wise = this.pond.swim?.wise(this.species, b.id) ?? 0, likes = own !== null ? 0.25 + own : b.best && b.best === this.pond.swim?.style ? 1.2 : 1;
       const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d = Math.hypot(dx, dy, dz);
       const seen2 = clamp((6.5 - d) / 4, 0, 1), alive = l.u > 0.15 || l.y < deep2 - 0.3 ? 1 : 0, height = 1 - clamp(Math.abs(dy) / 2.6, 0, 0.7);
       if (this.mood !== "weigert") {
-        const gain = seen2 * alive * height * f2.hunger * FEED[this.sky].bite[perch ? "baars" : "snoek"] * (perch ? 1.5 * Math.min(1.3, 0.55 + 0.45 * place.fish.baars) : 1) * likes * (1 - 0.12 * this.flow) * (1 - 0.75 * this.who.spooked) * (perch ? perchFit(b.cm, f2.length) : sizeFit(b.cm, f2.length)) * (f2 === this.legend?.pike ? 1.6 : 1) * (0.2 + 1.1 * change2) * (1 - 0.8 * wise);
+        const gain = seen2 * alive * height * f2.hunger * FEED[this.sky].bite[this.species] * (kind ? HUNTERS[kind].keen * (HUNTERS[kind].taste[b.id] ?? 0) * (kind === "baars" ? Math.min(1.3, 0.55 + 0.45 * place.fish.baars) : 1) : 1) * likes * (1 - 0.12 * this.flow) * (1 - 0.75 * this.who.spooked) * (kind ? preyFit(kind, b.cm, f2.length) : sizeFit(b.cm, f2.length)) * (f2 === this.legend?.pike ? 1.6 : 1) * (0.2 + 1.1 * change2) * (1 - 0.8 * wise);
         if (this.kid) this.interest = Math.max(0, Math.min(1.2, this.interest + Math.max(gain, seen2 * (this.easy ? 0.55 : 0.36)) * dt));
         else this.interest = clamp(this.interest + (gain - 0.05 - 0.13 * f2.wariness * (seen2 > 0 ? 1 : 0)) * dt, -0.5, 1.2);
       }
@@ -1133,7 +1181,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         const back = this.mood === "weigert" ? 1 : 0, k = Math.min(1, 3 * dt);
         p.vx += (clamp((this.who.x - p.x) * 0.8, -1, 1) * back - p.vx) * k;
         p.vz += (clamp((this.who.z - p.z) * 0.8, -1, 1) * back - p.vz) * k;
-        p.vy += (clamp(depth(p.x, p.z) - 0.7 - p.y, -0.4, 0.4) - p.vy) * k;
+        p.vy += (clamp(lies(this.species, depth(p.x, p.z)) - p.y, -0.4, 0.4) - p.vy) * k;
       }
       if (!this.kid && !b.weedless && l.u > 0.2 && this.mood === "rust" && deep2 - l.y < WEED_HEIGHT * 0.75 && weedAt(l.x, l.z) > 0.3 && this.rng.next() < 0.022 * dt) {
         this.stuck = 0.01;
@@ -1144,7 +1192,10 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     }
     strike(hold) {
       this.hold = hold;
-      if (this.species === "baars") this.stamina = 2.4;
+      if (isHunter(this.species)) {
+        this.stamina = HUNTERS[this.species].tire;
+        this.vigor = HUNTERS[this.species].power;
+      }
       this.lineOut = this.span(this.pos);
       this.setPhase("dril");
       this.move = "vlucht";
@@ -1323,7 +1374,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         "doorgebeten": "Hij beet door je dunne onderlijn. Een kortere dril helpt; met een stalen onderlijn gebeurt dit niet.",
         "te-laat": `Hij had je ${aas} en spuugde hem weer uit. Haal de hengel op zodra je de tik ziet.`,
         "geen-interesse": this.nearest > 6.5 ? "Hier lag geen vis in de buurt. Zoek waterplanten, de rietkant of een diepteverschil op." : `Er lag een ${this.species}, maar je ${aas} kwam niet goed langs. Vis er dichter en op zijn diepte langs, of kies ander kunstaas.`,
-        "geweigerd": this.who.spooked > 0.35 ? "Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven." : `Hij volgde je ${aas}, maar vertrouwde het niet. ${this.pond.swim ? this.pond.swim.wise(this.species, this.bait.id) > 0.4 ? "Ze hebben dit aas hier te vaak gezien: neem iets anders." : { traag: "Hij wil het nu rustig: haal in met korte halen.", stop: "Hij wil het nu grillig: haal in en stop steeds even.", snel: "Hij wil het nu vlot: blijf doordraaien." }[this.pond.swim.style] : "Wissel meer van tempo of kies een ander formaat."}`
+        "geweigerd": this.who.spooked > 0.35 ? "Hij was al verstoord door de boot. Roei de laatste meters niet en laat je erheen drijven." : `Hij volgde je ${aas}, maar vertrouwde het niet. ${this.species === "snoekbaars" ? "Snoekbaars wil je aas over de bodem zien huppelen: laat het telkens zakken." : this.species === "roofblei" ? "Roofblei jaagt hoog en snel: blijf vlot doordraaien." : this.pond.swim ? this.pond.swim.wise(this.species, this.bait.id) > 0.4 ? "Ze hebben dit aas hier te vaak gezien: neem iets anders." : { traag: "Hij wil het nu rustig: haal in met korte halen.", stop: "Hij wil het nu grillig: haal in en stop steeds even.", snel: "Hij wil het nu vlot: blijf doordraaien." }[this.pond.swim.style] : "Wissel meer van tempo of kies een ander formaat."}`
       };
       const fought = this.phase === "dril";
       this.result = { cause, legend: this.legend && this.legend.pike === this.fish ? this.legend.id : void 0, species: this.species, length: this.fish.length, mass: this.fish.mass, time: fought ? this.phaseTime : 0, peakN: this.peakN, dragN: this.peakDrag, runs: this.runs, jumps: this.jumps, maxDrag: this.maxDrag, tip: this.excuse(cause) ?? tips[cause] };
@@ -1935,13 +1986,13 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
   var challenge = (skill, level) => clamp(skill + 0.05 * level, -1, 1.3);
   var chance = (step2, tries) => Math.min(1, step2 * (tries + 1));
   var MEDALS = ["brons", "zilver", "goud", "platina"];
-  var SIZES = { blankvoorn: [18, 24, 29, 34], rietvoorn: [17, 22, 26, 31], baars: [20, 27, 33, 40], brasem: [32, 42, 50, 58], snoek: [60, 80, 100, 115], karper: [50, 62, 75, 87], meerval: [90, 120, 160, 200] };
+  var SIZES = { blankvoorn: [18, 24, 29, 34], rietvoorn: [17, 22, 26, 31], baars: [20, 27, 33, 40], brasem: [32, 42, 50, 58], snoek: [60, 80, 100, 115], karper: [50, 62, 75, 87], meerval: [90, 120, 160, 200], snoekbaars: [42, 55, 70, 85], roofblei: [42, 54, 65, 75] };
   var gradeOf = (fish, cm) => SIZES[fish].filter((n) => cm >= n).length;
   var GRADES = [{ name: "", pay: 1 }, { name: "", pay: 1 }, { name: "Mooie vis", pay: 1.25 }, { name: "Grote vis", pay: 1.6 }, { name: "Kapitaal!", pay: 2.5 }];
-  var medalPay = (fish, grade) => (fish === "meerval" ? [12, 35, 90, 220] : fish === "snoek" || fish === "karper" ? [5, 15, 45, 120] : [1, 3, 12, 50])[grade - 1];
+  var medalPay = (fish, grade) => (fish === "meerval" ? [12, 35, 90, 220] : fish === "snoek" || fish === "karper" || fish === "snoekbaars" || fish === "roofblei" ? [5, 15, 45, 120] : [1, 3, 12, 50])[grade - 1];
   var rowBonus = (streak) => 1 + 0.05 * clamp(streak - 1, 0, 10);
   var COUNTS = [10, 25, 50, 100, 250, 500];
-  var countPay = (n, fish) => Math.round((fish === "snoek" ? 2.4 : isBig(fish) ? 3 : 1) * Math.sqrt(n) * 1.3);
+  var countPay = (n, fish) => Math.round((fish === "snoek" || fish === "snoekbaars" || fish === "roofblei" ? 2.4 : isBig(fish) ? 3 : 1) * Math.sqrt(n) * 1.3);
   var levelPay = (level) => 3 * level + Math.round(0.8 * level * level);
   var LEGENDS = [
     { id: "zilver", name: "De Zilveren", fish: "blankvoorn", cm: 41, place: "plas", sky: ["goud", "wolken"], lure: ["maden"], pay: 90, clue: "Azen op maden als de zon laag staat of door de wolken breekt." },
@@ -1957,17 +2008,19 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     { id: "schipper", name: "De Schipper", fish: "brasem", cm: 66, place: "rivier", sky: ["wolken", "grijs", "regen"], lure: ["mais", "worm"], pay: 260, clue: "Volgt de stroomnaad onder een grijze lucht en raapt mais van de bodem." },
     { id: "gletsjer", name: "De Gletsjer", fish: "snoek", cm: 126, place: "berg", sky: ["mist", "goud", "wolken"], lure: ["lepel", "jerk"], pay: 420, clue: "Een bleke schim in het blauw. Iets blinkends of iets groots, vroeg op de dag." },
     { id: "abt", name: "De Abt", fish: "karper", cm: 98, place: "kasteel", sky: ["mist", "schemer", "goud"], lure: ["boilie"], pay: 380, clue: "Zwaar en oud. Rolt in mist of schemer bij de lelies en raapt alleen een boilie op." },
-    { id: "neptunus", name: "Neptunus", fish: "meerval", cm: 228, place: "rivier", sky: ["schemer", "regen", "avond"], lure: ["tros"], pay: 700, clue: "In de diepste kuil van de rivier, als het donker wordt of giet. Alleen vanaf de boot." }
+    { id: "neptunus", name: "Neptunus", fish: "meerval", cm: 228, place: "rivier", sky: ["schemer", "regen", "avond"], lure: ["tros"], pay: 700, clue: "In de diepste kuil van de rivier, als het donker wordt of giet. Alleen vanaf de boot." },
+    { id: "nachtwaker", name: "De Nachtwaker", fish: "snoekbaars", cm: 98, place: "gracht", sky: ["schemer", "avond", "mist"], lure: ["shad", "swimbait"], pay: 320, clue: "Glazen ogen onder de brug als het donker wordt. Laat een shad over de bodem huppelen." },
+    { id: "bliksem", name: "De Bliksem", fish: "roofblei", cm: 84, place: "rivier", sky: ["zon", "goud", "wolken"], lure: ["lepel", "spinner"], pay: 340, clue: "Slaat bij helder weer kleine visjes uit de stroom. Iets blinkends, hoog en snel." }
   ];
   var legendFor = (caught, place2, sky, lure) => LEGENDS.find((l) => !caught.includes(l.id) && l.place === place2 && l.sky.includes(sky) && l.lure.includes(lure));
   var LEGEND_STEP = 0.022;
   function legendPike(l) {
     const w = whiteOf(l.fish);
-    return { length: l.cm, mass: w ? whiteMass(w, l.cm) : isBig(l.fish) ? bigMass(l.fish, l.cm) : pikeMass(l.cm), aggression: 0.8, jumper: isBig(l.fish) ? 0 : 0.7, weedLover: 0.5, hunger: 1.8, wariness: 0.05 };
+    return { length: l.cm, mass: w ? whiteMass(w, l.cm) : isBig(l.fish) ? bigMass(l.fish, l.cm) : isHunter(l.fish) ? hunterMass(l.fish, l.cm) : pikeMass(l.cm), aggression: 0.8, jumper: isBig(l.fish) ? 0 : 0.7, weedLover: 0.5, hunger: 1.8, wariness: 0.05 };
   }
   var FIND_STEP = 0.022;
   var PL = { plas: "op de Polderplas", vaart: "in de Poldervaart", ven: "in het Bosven", meer: "op het Groot meer", gracht: "in de Stadsgracht", kasteel: "in de Kasteelvijver", rivier: "op de Rivier", berg: "op het Bergmeer" };
-  var plural = { blankvoorn: "blankvoorns", rietvoorn: "rietvoorns", baars: "baarzen", brasem: "brasems", snoek: "snoeken", karper: "karpers", meerval: "meervallen" };
+  var plural = { blankvoorn: "blankvoorns", rietvoorn: "rietvoorns", baars: "baarzen", brasem: "brasems", snoek: "snoeken", karper: "karpers", meerval: "meervallen", snoekbaars: "snoekbaarzen", roofblei: "roofbleien" };
   function dailies(day, kit) {
     let h = 2166136261;
     for (const c of day) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -1975,7 +2028,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     const w = pick(["blankvoorn", "rietvoorn", "blankvoorn", "brasem", "baars"]), w2 = pick(["blankvoorn", "rietvoorn", "baars", "brasem"]), p = pick(kit.places), b = pick(["maden", "brood", "mais", "worm"]), n = 4 + Math.floor(r.next() * 4), m = w === "brasem" || w === "baars" ? 2 : 3;
     const bn = { maden: "maden", brood: "brood", mais: "mais", worm: "worm" }[b];
     const easy = [{ id: "veel", text: `Vang ${n} vissen`, goal: n, pay: pay(n), hit: () => 1 }, { id: "plek", text: `Vang ${n - 1} vissen ${PL[p]}`, goal: n - 1, pay: pay(n + 1), hit: (e) => e.place === p ? 1 : 0 }, { id: "aas", text: `Vang 3 vissen op ${bn}`, goal: 3, pay: pay(5), hit: (e) => e.lure === b ? 1 : 0 }];
-    const mid = [{ id: "soort", text: `Vang ${m} ${plural[w]}`, goal: m, pay: pay(7), hit: (e) => e.fish === w ? 1 : 0 }, { id: "geld", text: "Verdien €15 met je vangst", goal: 15, pay: pay(6), hit: (e) => e.paid }, ...kit.casting ? [{ id: "snoek", text: "Land een snoek", goal: 1, pay: pay(12), hit: (e) => e.fish === "snoek" ? 1 : 0 }, { id: "jager", text: "Vang 2 baarzen op kunstaas", goal: 2, pay: pay(10), hit: (e) => e.fish === "baars" && !BAIT.includes(e.lure) ? 1 : 0 }] : [], ...kit.carp ? [{ id: "karper", text: "Land een karper", goal: 1, pay: pay(12), hit: (e) => e.fish === "karper" ? 1 : 0 }] : [], ...kit.cat ? [{ id: "meerval", text: "Land een meerval", goal: 1, pay: pay(16), hit: (e) => e.fish === "meerval" ? 1 : 0 }] : []];
+    const mid = [{ id: "soort", text: `Vang ${m} ${plural[w]}`, goal: m, pay: pay(7), hit: (e) => e.fish === w ? 1 : 0 }, { id: "geld", text: "Verdien €15 met je vangst", goal: 15, pay: pay(6), hit: (e) => e.paid }, ...kit.casting ? [{ id: "snoek", text: "Land een snoek", goal: 1, pay: pay(12), hit: (e) => e.fish === "snoek" ? 1 : 0 }, { id: "jager", text: "Vang 2 baarzen op kunstaas", goal: 2, pay: pay(10), hit: (e) => e.fish === "baars" && !BAIT.includes(e.lure) ? 1 : 0 }, { id: "nacht", text: "Land een snoekbaars of roofblei", goal: 1, pay: pay(14), hit: (e) => e.fish === "snoekbaars" || e.fish === "roofblei" ? 1 : 0 }] : [], ...kit.carp ? [{ id: "karper", text: "Land een karper", goal: 1, pay: pay(12), hit: (e) => e.fish === "karper" ? 1 : 0 }] : [], ...kit.cat ? [{ id: "meerval", text: "Land een meerval", goal: 1, pay: pay(16), hit: (e) => e.fish === "meerval" ? 1 : 0 }] : []];
     const cm = kit.casting && r.next() < 0.5 ? 75 : SIZES[w2][1], hard = [{ id: "rij", text: "Land vijf vissen op rij", goal: 5, pay: pay(9), hit: () => 1 }, cm === 75 ? { id: "groot", text: "Land een snoek van 75 cm of meer", goal: 1, pay: pay(18), hit: (e) => e.fish === "snoek" && e.cm >= 75 ? 1 : 0 } : { id: "groot", text: `Vang een ${w2} van ${cm} cm of meer`, goal: 1, pay: pay(11), hit: (e) => e.fish === w2 && e.cm >= cm ? 1 : 0 }];
     return [pick(easy), pick(mid), pick(hard)];
   }
@@ -2151,7 +2204,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     { id: "elastiek", name: "Topelastiek", text: "Vangt klappen op: je haaklijn houdt bijna de helft meer.", price: 30, level: 0 },
     { id: "werphengel", name: "Werphengel", text: "Met molen en drie spinners, op snoek.", price: 100, level: 0, needs: "carbon" },
     { id: "spinner", pack: 1, name: "Spinner", text: "Draait en flitst. Goed om mee te beginnen.", price: 8, level: 0, needs: "werphengel" },
-    { id: "baarsshad", pack: 1, name: "Baarsshad", text: "Klein en zacht. Laat hem huppelen: baars!", price: 6, level: 0, needs: "werphengel" },
+    { id: "baarsshad", pack: 1, name: "Baarsshad", text: "Klein en zacht. Laat hem huppelen: baars en snoekbaars!", price: 6, level: 0, needs: "werphengel" },
     { id: "lepel", pack: 1, name: "Lepel", text: "Werpt het verst en schommelt als hij zakt.", price: 15, level: 0, needs: "werphengel" },
     { id: "shad", pack: 1, name: "Shad", text: "Voor langs de bodem, vooral voor grotere snoek.", price: 18, level: 0, needs: "werphengel" },
     { id: "plug", pack: 1, name: "Plug", text: "Duikt bij het inhalen en blijft boven de planten.", price: 25, level: 0, needs: "werphengel" },
@@ -2204,8 +2257,9 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
   };
   var reward = (cm) => Math.round(6 + 44 * Math.pow(clamp((cm - 45) / 55, 0, 1.3), 2.1));
   var rewardBig = (fish, cm) => Math.round(fish === "karper" ? 8 + 34 * Math.pow(clamp((cm - 42) / 48, 0, 1.3), 1.8) : 18 + 90 * Math.pow(clamp((cm - 72) / 128, 0, 1.2), 1.7));
+  var rewardChase = (cm) => Math.round(6 + 30 * Math.pow(clamp((cm - 34) / 42, 0, 1.4), 1.9));
   var pike = (o) => o.result.species === "snoek";
-  var lured = (o) => !isBait(o.lure) && !isGround(o.lure);
+  var lured2 = (o) => !isBait(o.lure) && !isGround(o.lure);
   var kinds = (c) => WHITES.filter((w) => c.top[w.id]).length;
   var QUESTS = [
     { id: "witvis", art: "blankvoorn", text: "Vang je eerste witvis", pay: 5, pole: true, met: () => true },
@@ -2216,7 +2270,9 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     { id: "brasem", art: "brasem", text: "Vang een brasem van 35 cm of meer", pay: 15, pole: true, met: (o) => o.result.species === "brasem" && o.result.length >= 35 },
     { id: "eerste", art: "snoek", text: "Vang je eerste snoek", pay: 15, met: pike },
     { id: "lepel", art: "lepel", text: "Vang een snoek op de lepel", pay: 20, met: (o) => pike(o) && o.lure === "lepel" },
-    { id: "jager", art: "baarsshad", text: "Vang een baars op kunstaas", pay: 15, met: (o) => lured(o) && o.result.species === "baars" },
+    { id: "jager", art: "baarsshad", text: "Vang een baars op kunstaas", pay: 15, met: (o) => lured2(o) && o.result.species === "baars" },
+    { id: "snoekbaars", art: "snoekbaars", text: "Vang je eerste snoekbaars", pay: 25, met: (o) => o.result.species === "snoekbaars" },
+    { id: "roofblei", art: "roofblei", text: "Vang je eerste roofblei", pay: 30, met: (o) => o.result.species === "roofblei" },
     { id: "slip", art: "molen", text: "Land een snoek met de slip steeds onder 1 kg", pay: 30, met: (o) => pike(o) && o.result.maxDrag < 9.81 },
     { id: "plug", art: "plug", text: "Vang een snoek op de plug", pay: 25, met: (o) => pike(o) && o.lure === "plug" },
     { id: "tachtig", art: "snoek", text: "Vang een snoek van 80 cm of meer", pay: 40, met: (o) => pike(o) && o.result.length >= 80 },
@@ -2233,6 +2289,8 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
     { id: "karper75", art: "karper", text: "Vang een karper van 75 cm of meer", pay: 50, needs: "karperhengel", met: (o) => o.result.species === "karper" && o.result.length >= 75 },
     { id: "meerval", art: "meerval", text: "Vang je eerste meerval", pay: 60, needs: "meervalhengel", met: (o) => o.result.species === "meerval" },
     { id: "reus", art: "meerval", text: "Vang een meerval van anderhalve meter", pay: 150, needs: "meervalhengel", met: (o) => o.result.species === "meerval" && o.result.length >= 150 },
+    { id: "glasoog", art: "snoekbaars", text: "Vang een snoekbaars van 70 cm of meer", pay: 60, met: (o) => o.result.species === "snoekbaars" && o.result.length >= 70 },
+    { id: "torpedo", art: "roofblei", text: "Vang een roofblei van 65 cm of meer", pay: 60, met: (o) => o.result.species === "roofblei" && o.result.length >= 65 },
     { id: "meter", art: "snoek", text: "Vang een snoek van een meter", pay: 100, met: (o) => pike(o) && o.result.length >= 100 }
   ];
   function openQuests(c) {
@@ -2242,7 +2300,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
   }
   var todays = (c, day) => dailies(day, { places: openPlaces(c), casting: has(c, "werphengel"), level: levelOf(c), carp: has(c, "karperhengel"), cat: has(c, "meervalhengel") });
   function goals(c) {
-    const out2 = Object.keys(NAMES).filter((f2) => (f2 !== "snoek" || has(c, "werphengel")) && (f2 !== "karper" || has(c, "karperhengel")) && (f2 !== "meerval" || has(c, "meervalhengel"))).map((fish) => {
+    const out2 = Object.keys(NAMES).filter((f2) => (f2 !== "snoek" && f2 !== "snoekbaars" && f2 !== "roofblei" || has(c, "werphengel")) && (f2 !== "karper" || has(c, "karperhengel")) && (f2 !== "meerval" || has(c, "meervalhengel"))).map((fish) => {
       const n = c.count[fish] ?? 0, g2 = COUNTS.find((k) => k > n) ?? 0;
       return { fish, text: `${g2} keer ${NAMES[fish].toLowerCase()}`, at: g2 ? n / g2 : 0, pay: countPay(g2, fish) };
     });
@@ -2251,7 +2309,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
   function settle(c0, o) {
     const c = { ...c0, stock: { ...c0.stock }, best: { ...c0.best }, top: { ...c0.top }, done: [...c0.done], count: { ...c0.count }, dry: { ...c0.dry } }, news = [], before = levelOf(c0), { cause, length, mass } = o.result;
     if (cause === "geland") {
-      const cm = Math.round(length), fish = o.result.species, big = isBig(fish), white = fish !== "snoek" && !big, record = c0.top[fish] ?? 0, grade = gradeOf(fish, cm), g2 = GRADES[grade], rnd3 = o.rnd ?? Math.random, give = (kind, amount, text2, xp = 0) => {
+      const cm = Math.round(length), fish = o.result.species, big = isBig(fish), chase = fish === "snoekbaars" || fish === "roofblei", white = fish !== "snoek" && !big && !chase, record = c0.top[fish] ?? 0, grade = gradeOf(fish, cm), g2 = GRADES[grade], rnd3 = o.rnd ?? Math.random, give = (kind, amount, text2, xp = 0) => {
         c.money += amount;
         c.xp += xp;
         news.push({ kind, amount, text: text2 });
@@ -2259,7 +2317,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
       c.total++;
       c.streak++;
       c.skill = learn(c0.skill, true);
-      const row = rowBonus(c.streak), pay = Math.round((big ? rewardBig(fish, length) : white ? rewardWhite(length) : reward(length)) * g2.pay * row);
+      const row = rowBonus(c.streak), pay = Math.round((big ? rewardBig(fish, length) : chase ? rewardChase(length) : white ? rewardWhite(length) : reward(length)) * g2.pay * row);
       c.money += pay;
       c.xp += (fish === "meerval" ? 18 : white ? 3 : 10) + [0, 0, 2, 6, 15][grade];
       news.push({ kind: "pay", amount: pay, text: g2.name || (c.streak > 2 ? `${c.streak} op rij` : "Van de visclub") });
@@ -2327,7 +2385,7 @@ float bed(vec2 p,float d){ if(d<=0.) return 0.; float k=clamp(d/8.,0.,1.),y=.3+$
         const i = todays(c0, o.day).findIndex((d) => d.id === "rij");
         if (i >= 0 && c.daily.prog[i] < 5) c.daily = { ...c.daily, prog: c.daily.prog.map((p, k) => k === i ? 0 : p) };
       }
-      c.xp += o.result.species === "snoek" || isBig(o.result.species) ? 2 : 1;
+      c.xp += !whiteOf(o.result.species) ? 2 : 1;
       if (["lijnbreuk", "plant", "doorgebeten"].includes(cause) && !isBait(o.lure) && !isGround(o.lure)) {
         c.stock = spend(c, o.lure).stock;
         news.push({ kind: "lost", text: `${ALL_BAIT.find((l) => l.id === o.lure).name} kwijt` });
@@ -2964,24 +3022,29 @@ void main(){ float L=A.x; float t=.5-a.z; float env=.12+t*t; float ph=W.x-t*W.z;
   vec3 g=P+L*(r*p.x+u*p.y+f*p.z); if(A.w>.5&&A.w<1.5) g.y=min(g.y,0.)*.75+max(g.y,0.); nn=r*k.x+u*k.y+f*k.z; tt=-f; w=g; q=m; sc=s; loc=vec2(a.y,a.x); gl_Position=proj(g); }`;
   var FISH_FS = `${HEAD}${COMMON}${UWFOG}
 in vec3 nn,w,tt; in vec3 q,sc; in vec2 loc; uniform vec3 E; uniform vec4 A; uniform float show,kind; out vec4 o;
+/* Snoekbaars deelt de bouw van de baars en roofblei die van de voorn; hun kleur staat apart. */
+bool isZb(){ return kind>6.5&&kind<7.5; } bool isRb(){ return kind>7.5; } float base_(){ return kind>7.5?1.:kind>6.5?3.:kind; }
+#define kind base_()
 /** Dakpansgewijs overlappende schubben: geeft plek binnen de schub en zijn nummer. */
 vec4 scales(vec2 p){ float best=1e3; vec2 bq=vec2(0.),bi=vec2(0.); vec2 b=floor(vec2(p.x,p.y*2.)); for(int j=-1;j<=2;j++) for(int i=-2;i<=1;i++){ float r=b.y+float(j); vec2 c=vec2(b.x+float(i)+.5*mod(r,2.)+.12*(h21(vec2(b.x+float(i),r))-.5),r*.5+.06*(h21(vec2(r,b.x+float(i)))-.5)), d=p-c; if(length(d*vec2(.92,1.12))<.72&&c.x<best){ best=c.x; bq=d; bi=vec2(b.x+float(i),r); } } return vec4(bq,bi); }
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,vec3 e){ return kind<.5?a:kind<1.5?b:kind<2.5?c:kind<3.5?d:e; } // snoek, blankvoorn, rietvoorn, baars, brasem
 vec3 zwaar(vec3 a,vec3 k,vec3 m){ return kind<4.5?a:kind<5.5?k:m; } // karper, meerval
-void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; float part=q.z,t=q.x,h=q.y; vec3 T=normalize(tt), B=normalize(cross(n,T)); bool Pk=kind<.5,Pe=kind>2.5&&kind<3.5,Br=kind>3.5&&kind<4.5,Ka=kind>4.5&&kind<5.5,Me=kind>5.5;
+void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; float part=q.z,t=q.x,h=q.y; vec3 T=normalize(tt), B=normalize(cross(n,T)); bool Pk=kind<.5,Pe=kind>2.5&&kind<3.5,Br=kind>3.5&&kind<4.5,Ka=kind>4.5&&kind<5.5,Me=kind>5.5, Zb=isZb(), Rb=isRb();
   vec3 col=vec3(0.), metal=vec3(0.); float wet=1., rough=.28, al=1., thru=0.; vec3 film=n;
-  if(part<.5){ float y=loc.x; vec2 p=sc.xy; float det=smoothstep(.75,.22,length(fwidth(p))), hl=Pk?.232:Pe?.214:Ka?.196:Me?.186:.163; // hl = eind van de kop
-    float END=Pk?.868:Br||Ka?.844:Me?.915:Pe?.864:.856, hy=Pk?.027:Me?.020:Ka?.050:.044; if(t>END-.024+.020*(1.-loc.x*loc.x/(hy*hy))-.007*abs(fract(p.y)-.5)*2.) discard; float big=fbm(vec2(t*9.+kind*5.,y*22.),4), fine=fbm(vec2(t*70.,y*150.),3), head=1.-smoothstep(hl-.012,hl+.006,t+(Pk?.6:1.)*y*y*4.);
+  if(part<.5){ float y=loc.x; vec2 p=sc.xy; float det=smoothstep(.75,.22,length(fwidth(p))), hl=Pk?.232:Zb?.234:Rb?.180:Pe?.214:Ka?.196:Me?.186:.163; // hl = eind van de kop
+    float END=Pk?.868:Br||Ka?.844:Me?.915:Pe?.864:.856, hy=Pk?.027:Me?.020:Zb||Rb?.036:Ka?.050:.044; if(t>END-.024+.020*(1.-loc.x*loc.x/(hy*hy))-.007*abs(fract(p.y)-.5)*2.) discard; float big=fbm(vec2(t*9.+kind*5.,y*22.),4), fine=fbm(vec2(t*70.,y*150.),3), head=1.-smoothstep(hl-.012,hl+.006,t+(Pk?.6:1.)*y*y*4.);
     vec3 bk=zwaar(pick(vec3(.026,.030,.012),vec3(.030,.044,.040),vec3(.060,.055,.020),vec3(.024,.034,.014),vec3(.040,.040,.030)),vec3(.050,.046,.018),vec3(.016,.018,.012)), sd=zwaar(pick(vec3(.080,.080,.030),vec3(.205,.225,.215),vec3(.265,.215,.105),vec3(.140,.150,.060),vec3(.155,.138,.092)),vec3(.235,.165,.055),vec3(.082,.080,.048)), be=zwaar(pick(vec3(.52,.47,.33),vec3(.56,.56,.52),vec3(.56,.47,.30),vec3(.58,.53,.41),vec3(.40,.36,.27)),vec3(.52,.40,.19),vec3(.46,.43,.35));
+    if(Zb){ bk=vec3(.034,.038,.026); sd=vec3(.175,.180,.125); be=vec3(.60,.58,.50); } if(Rb){ bk=vec3(.026,.038,.042); sd=vec3(.215,.245,.250); be=vec3(.62,.63,.60); }
     float hh=h+(big-.47)*.30; col=mix(sd,bk,smoothstep(Pk?.15:.30,Pk?.95:.86,hh)); col=mix(be,col,smoothstep(Pk?-.86:-.95,Pk?-.38:-.45,hh)); float flank=smoothstep(-1.,-.55,h)*smoothstep(.93,.38,hh);
-    float met=zwaar(pick(vec3(.20),vec3(.92),vec3(.62),vec3(.34),vec3(.50)),vec3(.55),vec3(.05)).x*flank; vec3 mc=zwaar(pick(vec3(.58,.55,.32),vec3(.80,.84,.83),vec3(.92,.79,.50),vec3(.70,.70,.42),vec3(.72,.66,.50)),vec3(.88,.66,.33),vec3(.40,.40,.32));
+    float met=zwaar(pick(vec3(.20),vec3(.92),vec3(.62),vec3(.34),vec3(.50)),vec3(.55),vec3(.05)).x*flank; vec3 mc=zwaar(pick(vec3(.58,.55,.32),vec3(.80,.84,.83),vec3(.92,.79,.50),vec3(.70,.70,.42),vec3(.72,.66,.50)),vec3(.88,.66,.33),vec3(.40,.40,.32)); if(Zb){ met=.46*flank; mc=vec3(.80,.78,.58); } if(Rb){ met=1.05*flank; mc=vec3(.80,.86,.88); }
     vec4 S=scales(p); vec2 sq=S.xy; float R=length(sq*vec2(.92,1.12))/.72, rim=smoothstep(.70,1.,R), rnd=h21(S.zw+.5), body=(Me?0.:1.)*(1.-head)*det*smoothstep(-1.02,-.9,h)*smoothstep(1.02,.95,h);
     if(Pk){ // lichte bonen in golvende rijen, grillig van maat, en gemarmerde kop
       vec2 g=vec2(t*29.+.5*sin(y*60.),(y+.006*sin(t*31.))*66.); g.x+=.5*mod(floor(g.y),2.)+.35*h21(vec2(floor(g.y),4.)); vec2 id=floor(g), f=fract(g)-.5; f+=(vec2(h21(id),h21(id+9.))-.5)*vec2(.42,.36); f.y+=.5*f.x*(h21(id+5.)-.5);
       float k=h21(id+21.), sz=mix(.46,1.02,k); float sp=smoothstep(1.,.62,length(f*vec2(1.55,2.35)/sz)+(vn(p*.55)-.5)*.55)*step(.10,k); sp*=(1.-head)*smoothstep(-.80,-.50,h)*smoothstep(1.,.70,h)*smoothstep(.86,.80,t);
       col=mix(col,vec3(.315,.300,.150)*(.8+.4*fine),sp*.84); float ve=fbm(vec2(t*52.,y*95.)+2.*vec2(fbm(vec2(t*30.,y*50.),2)),4); col=mix(col,mix(vec3(.020,.024,.008),vec3(.22,.195,.075),smoothstep(.40,.62,ve)),head*smoothstep(-.62,-.15,h)*.80);
       col+=vec3(.11,.095,.035)*smoothstep(.42,.10,length(sq-vec2(.36,0.)))*body*flank*.8; }
-    if(Pe){ float bar=0.; for(int i=0;i<8;i++){ float fi=float(i), c=.236+.083*fi+.010*(h21(vec2(fi,2.))-.5)+.012*sin(y*40.+fi*2.), wd=(.021+.010*h21(vec2(fi,7.)))*mix(.34,1.15,smoothstep(-.75,.75,h)), lo=mix(-.75,-.30,h21(vec2(fi,5.))); bar=max(bar,smoothstep(wd,wd*.42,abs(t-c+(fine-.45)*.016))*smoothstep(lo-.18,lo+.22,h)*smoothstep(.86,.82,t)); } col=mix(col,vec3(.018,.024,.009),bar*.86*(1.-head*.75)); met*=1.-.75*bar; }
+    if(Zb){ float bar=0.; for(int i=0;i<10;i++){ float fi=float(i), c=.225+.066*fi+.014*(h21(vec2(fi,2.))-.5)+.010*sin(y*55.+fi*3.), wd=(.013+.010*h21(vec2(fi,7.)))*mix(.5,1.2,smoothstep(-.5,.7,h)); bar=max(bar,smoothstep(wd,wd*.25,abs(t-c+(fine-.45)*.030))*smoothstep(-.45,.15,h+(h21(vec2(fi,5.))-.5)*.5)*smoothstep(.87,.83,t)); } bar*=smoothstep(.30,.56,fbm(vec2(t*42.,y*60.),4)); col=mix(col,vec3(.026,.028,.017),bar*.78*(1.-head)); float mar=fbm(vec2(t*38.,y*70.)+2.,4); col=mix(col,vec3(.040,.042,.026),head*smoothstep(-.1,.5,h)*smoothstep(.42,.60,mar)*.7); met*=1.-.6*bar; }
+    if(Pe&&!Zb){ float bar=0.; for(int i=0;i<8;i++){ float fi=float(i), c=.236+.083*fi+.010*(h21(vec2(fi,2.))-.5)+.012*sin(y*40.+fi*2.), wd=(.021+.010*h21(vec2(fi,7.)))*mix(.34,1.15,smoothstep(-.75,.75,h)), lo=mix(-.75,-.30,h21(vec2(fi,5.))); bar=max(bar,smoothstep(wd,wd*.42,abs(t-c+(fine-.45)*.016))*smoothstep(lo-.18,lo+.22,h)*smoothstep(.86,.82,t)); } col=mix(col,vec3(.018,.024,.009),bar*.86*(1.-head*.75)); met*=1.-.75*bar; }
     if(Me){ // gemarmerde, schubloze huid
       vec2 g=vec2(t*17.,y*30.); float ma=fbm(g+2.6*vec2(fbm(g*.8+3.,3),fbm(g*.8+11.,3)),5), m2=fbm(g*3.4+7.,4); col=mix(col,vec3(.205,.190,.105),smoothstep(.50,.64,ma+.16*(m2-.5))*smoothstep(-.85,-.25,h)*smoothstep(1.02,.45,h)*.72); col=mix(col,vec3(.012,.014,.010),smoothstep(.47,.33,ma)*smoothstep(-.75,-.1,h)*.65); col*=.82+.36*fine; }
     // Schubben: elke schub vangt het licht net anders, met pigment langs de vrije rand
@@ -2995,16 +3058,19 @@ void main(){ vec3 n=normalize(nn),v=normalize(E-w); if(dot(n,v)<0.) n=-n; float 
     col=mix(col,vec3(.50,.16,.11),(smoothstep(.030,.0,abs(t-hl-.012))*smoothstep(-.35,-.85,h)*.30+smoothstep(.05,.0,t)*smoothstep(-.2,-.7,h)*.14)*(Pk?.5:1.)); shade*=.84+.34*big; shade*=.93+.14*fine; shade*=1.-.86*clamp(sc.z,0.,1.); met*=1.-.8*sc.z; col*=shade; metal=mc*met; rough=mix(.30,.20,flank);
     film=normalize(mix(film,n,.42)+(T*(fine-.45)+B*(vn(vec2(y*120.,t*60.))-.5))*.07);
   } else if(part>5.5&&part<6.5){ // oog: pupil, metalige iris, donkere rand
-    float r=length(sc.xy), a=atan(sc.y,sc.x); vec3 iris=zwaar(pick(vec3(.50,.36,.07),vec3(.42,.080,.028),vec3(.50,.24,.04),vec3(.36,.22,.05),vec3(.46,.38,.20)),vec3(.44,.27,.06),vec3(.26,.21,.09)); float pr=length((sc.xy-vec2(.035,0.))*vec2(Pk?.86:.96,1.)); float streak=.62+.75*fbm(vec2(a*5.,r*3.),4);
+    float r=length(sc.xy), a=atan(sc.y,sc.x); vec3 iris=zwaar(pick(vec3(.50,.36,.07),vec3(.42,.080,.028),vec3(.50,.24,.04),vec3(.36,.22,.05),vec3(.46,.38,.20)),vec3(.44,.27,.06),vec3(.26,.21,.09)); if(Zb) iris=vec3(.40,.40,.30); if(Rb) iris=vec3(.56,.48,.20); float pr=length((sc.xy-vec2(.035,0.))*vec2(Pk?.86:.96,1.)); float streak=.62+.75*fbm(vec2(a*5.,r*3.),4);
     col=iris*streak*mix(1.15,.55,smoothstep(.45,.95,r)); if(kind>.5&&kind<2.5) col=mix(col,vec3(.62,.50,.26)*streak,smoothstep(.10,.0,abs(r-.50))*.7); col=mix(col,col*.35,smoothstep(.15,.75,sin(a)-.05)*.75); col=mix(vec3(.004),col,smoothstep(.40,.45,pr)); col+=vec3(.55,.45,.20)*smoothstep(.045,.0,abs(pr-.455))*.55; col=mix(col,vec3(.018,.016,.010),smoothstep(.80,.96,r)); metal=iris*1.3*smoothstep(.45,.52,pr)*smoothstep(.92,.75,r)*.5; rough=.05; wet=2.6;
+    if(Zb){ col=mix(col,vec3(.20,.24,.21),smoothstep(.50,.05,pr)*.55); metal+=vec3(.34,.38,.34)*smoothstep(.75,.1,r); } // glasoog
   } else if(part>6.5&&part<7.5){ // bekdraad
     col=zwaar(vec3(.1),vec3(.30,.17,.07),mix(vec3(.10,.095,.065),vec3(.30,.27,.20),smoothstep(.2,1.,t)))*(.8+.4*vn(vec2(t*40.,h*3.))); rough=.35; wet=.8; thru=.3;
   } else { // vin: stralen die zich vertakken, met dun vlies ertussen
     float spiny=step(7.5,part), u=h, r=sc.x, aa=fwidth(r), f=abs(fract(r)-.5), id=floor(r); float sp1=.25*smoothstep(.34,.80,t)*(1.-spiny), f1=abs(f-sp1), f2=abs(f1-.115*smoothstep(.62,1.,t)*(1.-spiny)); float wd=mix(.17,.055,sqrt(t))*(spiny>.5?.62:1.); float ray=smoothstep(wd+aa*.9,max(wd-aa*.6,0.),f2); ray=mix(ray,wd*3.2,smoothstep(.35,.9,aa)); float lead=smoothstep(1.35,.25,r)*(part<2.5?1.:.6); ray=max(ray,lead*.9);
     float seg=smoothstep(.22,.05,abs(fract(t*(26.+8.*h21(vec2(id,part))))-.5))*smoothstep(.25,.05,aa); vec3 c0=zwaar(pick(vec3(.15,.088,.028),part<1.5?vec3(.085,.082,.062):part>2.5&&part<3.5?vec3(.125,.085,.055):vec3(.34,.105,.040),part<1.5?vec3(.20,.075,.028):vec3(.47,.050,.014),part<1.5||spiny>.5?vec3(.095,.095,.042):vec3(.50,.085,.014),vec3(.055,.050,.042)),part<1.5?vec3(.080,.066,.028):part<2.5||part>3.5?vec3(.30,.115,.030):vec3(.17,.090,.030),vec3(.115,.100,.062)), c1=zwaar(pick(vec3(.27,.120,.036),part<1.5?vec3(.13,.115,.090):part>2.5&&part<3.5?vec3(.20,.105,.062):vec3(.46,.120,.036),part<1.5?vec3(.33,.085,.028):vec3(.60,.045,.012),part<1.5||spiny>.5?vec3(.15,.145,.065):vec3(.62,.095,.012),vec3(.050,.045,.040)),part<1.5?vec3(.11,.090,.040):part<2.5||part>3.5?vec3(.38,.135,.030):vec3(.24,.115,.035),vec3(.085,.074,.050));
+    if(Zb){ c0=part<3.5&&part!=2.||spiny>.5?vec3(.150,.150,.105):vec3(.240,.205,.140); c1=part<3.5&&part!=2.||spiny>.5?vec3(.190,.185,.125):vec3(.300,.250,.165); } if(Rb){ c0=part<1.5||part>2.5&&part<3.5?vec3(.085,.095,.095):vec3(.270,.150,.110); c1=part<1.5||part>2.5&&part<3.5?vec3(.070,.078,.080):vec3(.350,.130,.085); }
     float pat=fbm(vec2(u*9.+part*3.,t*5.),4); col=mix(c0,c1,smoothstep(0.,.75,t+.25*(pat-.5))); vec3 rc=mix(col*.8,vec3(.30,.25,.17),.12); if(part>2.5&&part<3.5) col=mix(zwaar(pick(vec3(.10,.09,.035),vec3(.20,.21,.20),vec3(.26,.20,.10),vec3(.15,.15,.06),vec3(.14,.125,.085)),vec3(.19,.135,.05),vec3(.06,.058,.036)),col,smoothstep(.16,.42,t)); col=mix(col*(.72+.5*pat),rc*(1.-.30*seg),ray); if(!Pk) col=mix(col,vec3(.030,.028,.024),smoothstep(.80,1.02,t)*(part>2.5&&part<3.5?.55:part<1.5?.35:.12));
     if(Pk){ float bl=smoothstep(.50,.60,fbm(vec2(t*4.6,u*(part<3.5?6.5:3.))+part*3.7,4)); col=mix(col,vec3(.030,.026,.010),bl*.86*smoothstep(-.05,.18,t)); }
-    if(spiny>.5) col=mix(col,vec3(.010),smoothstep(.16,.07,length(vec2((u-.885)*1.15,(t-.52)*.36)))*.92);
+    if(Zb&&(spiny>.5||part<1.5||part>2.5&&part<3.5)){ float dots=smoothstep(.34,.16,length(vec2((fract(r)-.5)*.75,(fract(t*5.2+.12*sin(u*21.))-.5)*1.15)))*smoothstep(.06,.16,t); col=mix(col,vec3(.022,.024,.016),dots*.85); }
+    if(spiny>.5&&!Zb) col=mix(col,vec3(.010),smoothstep(.16,.07,length(vec2((u-.885)*1.15,(t-.52)*.36)))*.92);
     // Gerafelde rand: het vlies wijkt terug tussen de stralen
     float gap=spiny>.5?.34*pow(clamp(f*2.,0.,1.),1.4)*(1.-.6*u):.035+.055*h21(vec2(id,9.))*smoothstep(.0,.3,f1)+.03*vn(vec2(r*3.,part)); float edge=1.-gap*(1.-ray*.8), cut=smoothstep(edge+fwidth(t),edge-fwidth(t),t); float tear=smoothstep(.012,.0,abs(fract(r)-.02-.02*sin(t*9.)))*step(.80,h21(vec2(id,31.+part)))*smoothstep(.55,.95,t); al=mix(mix(.80,.42,smoothstep(.05,.7,t)),.97,ray)*cut*(1.-tear); al=max(al,smoothstep(.10,.0,t)); if(al<.02) discard;
     n=normalize(n+(ray-.4)*cross(n,T)*.05+T*(fract(r)-.5)*.35*(1.-ray)); film=n; thru=1.-.55*ray; rough=.46; wet=.42;
@@ -3107,6 +3173,30 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       pect: { t: 0.243, y: -0.04, len: 0.1, rays: 14 },
       pelv: { t: 0.272, len: 0.1, rays: 6 }
     },
+    snoekbaars: {
+      body: [[0, 2e-3, -8e-3, 5e-3], [6e-3, 0.011, -0.017, 0.013], [0.018, 0.018, -0.024, 0.02], [0.045, 0.028, -0.034, 0.029], [0.08, 0.039, -0.044, 0.036], [0.12, 0.051, -0.053, 0.0415], [0.17, 0.065, -0.063, 0.046], [0.23, 0.078, -0.073, 0.049], [0.3, 0.085, -0.079, 0.05], [0.38, 0.084, -0.079, 0.0485], [0.46, 0.077, -0.074, 0.044], [0.55, 0.066, -0.064, 0.037], [0.63, 0.054, -0.051, 0.029], [0.7, 0.043, -0.04, 0.0215], [0.765, 0.036, -0.033, 0.0155], [0.82, 0.034, -0.032, 95e-4], [0.85, 0.035, -0.034, 55e-4], [0.864, 0.031, -0.03, 15e-4]],
+      sq: () => 0.98,
+      scale: 88e-4,
+      eye: { t: 0.077, y: 0.013, r: 0.0128 },
+      gill: { t: 0.25, y: -2e-3, r: 0.075, k: 0.05 },
+      mouth: { y0: -4e-3, t1: 0.096, y1: -0.024, lip: 1.15 },
+      fins: [{ kind: 8, rays: 14, from: 0.3, to: 0.505, len: (u) => 0.03 + 0.058 * pow(sin(PI * min(1, 0.2 + 0.78 * pow(u, 0.72))), 0.8), tilt: [0.32, 0.9], curl: 0.05 }, { kind: 1, rays: 21, from: 0.527, to: 0.715, len: soft(lin(0.078, 0.034, 0.9)), tilt: [0.55, 1], curl: 0.08 }, { kind: 2, rays: 12, from: 0.6, to: 0.692, len: soft(lin(0.074, 0.036, 0.9)), tilt: [0.6, 1], curl: 0.08 }],
+      tail: { t: 0.851, h: 0.03, rays: 17, out: 0.137, mid: 0.092, spread: 0.43, low: 1 },
+      pect: { t: 0.262, y: -0.028, len: 0.088, rays: 15 },
+      pelv: { t: 0.292, len: 0.09, rays: 6 }
+    },
+    roofblei: {
+      body: [[0, 1e-3, -0.011, 5e-3], [6e-3, 0.011, -0.02, 0.013], [0.018, 0.02, -0.028, 0.0205], [0.045, 0.033, -0.04, 0.0295], [0.08, 0.046, -0.052, 0.037], [0.12, 0.059, -0.063, 0.0425], [0.17, 0.073, -0.075, 0.047], [0.24, 0.085, -0.087, 0.05], [0.32, 0.09, -0.094, 0.05], [0.4, 0.088, -0.093, 0.048], [0.48, 0.08, -0.086, 0.0435], [0.56, 0.068, -0.074, 0.0365], [0.64, 0.054, -0.057, 0.028], [0.71, 0.042, -0.043, 0.0205], [0.77, 0.036, -0.037, 0.014], [0.815, 0.035, -0.036, 9e-3], [0.842, 0.037, -0.038, 5e-3], [0.856, 0.033, -0.034, 15e-4]],
+      sq: () => 1.03,
+      scale: 0.0134,
+      eye: { t: 0.066, y: 9e-3, r: 0.0108 },
+      gill: { t: 0.196, y: -0.01, r: 0.076, k: 0.04 },
+      mouth: { y0: 0, t1: 0.07, y1: -0.024, lip: 1.25 },
+      fins: [{ kind: 1, rays: 11, from: 0.462, to: 0.552, len: soft(lin(0.13, 0.05, 0.8)), tilt: [0.48, 1.02], curl: 0.1 }, { kind: 2, rays: 16, from: 0.6, to: 0.705, len: soft((u) => 0.036 + 0.062 * pow(1 - u, 2.4)), tilt: [0.6, 1.05], curl: 0.1 }],
+      tail: { t: 0.843, h: 0.032, rays: 19, out: 0.178, mid: 0.072, spread: 0.5, low: 1.06 },
+      pect: { t: 0.206, y: -0.05, len: 0.115, rays: 16 },
+      pelv: { t: 0.395, len: 0.095, rays: 9 }
+    },
     karper: {
       body: [[0, -2e-3, -0.014, 7e-3], [6e-3, 0.011, -0.025, 0.018], [0.018, 0.022, -0.034, 0.0275], [0.045, 0.04, -0.05, 0.04], [0.08, 0.062, -0.067, 0.051], [0.12, 0.088, -0.083, 0.06], [0.17, 0.118, -0.1, 0.067], [0.23, 0.142, -0.116, 0.0715], [0.3, 0.153, -0.126, 0.0725], [0.38, 0.15, -0.127, 0.07], [0.46, 0.137, -0.12, 0.064], [0.55, 0.116, -0.105, 0.0545], [0.63, 0.093, -0.083, 0.043], [0.7, 0.072, -0.063, 0.032], [0.76, 0.058, -0.052, 0.0225], [0.805, 0.053, -0.049, 0.014], [0.83, 0.055, -0.052, 75e-4], [0.844, 0.047, -0.045, 2e-3]],
       sq: () => 0.98,
@@ -3186,7 +3276,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       const fold2 = hypot((t - M.t1) * 1.4, (y - M.y1) * 0.7);
       c += 0.3 * gauss(fold2, 5e-3);
       r -= 1e-3 * gauss(fold2, 6e-3);
-      if (id === "baars") {
+      if (id === "baars" || id === "snoekbaars") {
         const mx = y - (my + 0.012 * q), a = t - M.t1;
         r += 14e-4 * gauss(mx + 4e-3, 6e-3) * ss(0.1, 0.6, q) * in1;
         c += 0.3 * gauss(a - 3e-3, 22e-4) * ss(0.018, 8e-3, abs(y - M.y1 - 6e-3));
@@ -5058,7 +5148,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   var ENV_H = 1024;
   var TILES = 32;
   var halfSize = (m) => Math.hypot(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2]) / 2;
-  var KIND = { snoek: 0, blankvoorn: 1, rietvoorn: 2, baars: 3, brasem: 4, karper: 5, meerval: 6 };
+  var KIND = { snoek: 0, blankvoorn: 1, rietvoorn: 2, baars: 3, brasem: 4, karper: 5, meerval: 6, snoekbaars: 7, roofblei: 8 };
   var isFish = (id) => id in KIND;
   var POSE = {
     spinner: { yaw: 1.35, tilt: 0.12, stand: false },
@@ -5087,6 +5177,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     rietvoorn: { yaw: Math.PI / 2, tilt: 0, stand: false },
     baars: { yaw: Math.PI / 2, tilt: 0, stand: false },
     brasem: { yaw: Math.PI / 2, tilt: 0, stand: false },
+    snoekbaars: { yaw: Math.PI / 2, tilt: 0, stand: false },
+    roofblei: { yaw: Math.PI / 2, tilt: 0, stand: false },
     karper: { yaw: Math.PI / 2, tilt: 0, stand: false },
     meerval: { yaw: Math.PI / 2, tilt: 0, stand: false },
     baarsshad: { yaw: 1.3, tilt: 0.08, stand: false },
@@ -6235,7 +6327,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       const deepBend = 2.6 - 1.15 * clamp(b / 2.6, 0, 1), N = 40, pts = [hand];
       let p = hand;
       for (let i = 1; i <= N; i++) {
-        const t = i / N, k = b * Math.pow(t, deepBend);
+        const t = i / N, k = b * Math.pow(pole ? t : Math.max(0, (t - 0.12) / 0.88), deepBend);
         p = add4(p, norm(add4(dir, pull, k)), len / N);
         pts.push(p);
       }
@@ -6281,21 +6373,21 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       gl.bindBuffer(gl.ARRAY_BUFFER, this.tube.buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STREAM_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, v.length / 8);
-      const at = add4(hand, dir, 0.63), rs = norm(cross4([0, 1, 0], dir)), ru = cross4(dir, rs), osc = 6e-3 * Math.sin(this.crank * 0.8);
+      const sit = 0.63 / len * N, s0 = Math.floor(sit), at = add4(pts[s0], add4(pts[s0 + 1], pts[s0], -1), sit - s0), axis = norm(add4(pts[s0 + 2], pts[s0 - 1], -1)), rs = norm(cross4([0, 1, 0], axis)), ru = cross4(axis, rs), osc = 6e-3 * Math.sin(this.crank * 0.8);
       cam(this.p.prop);
       const q = this.p.prop;
       q.sampler("env", 0);
       q.set("P", ...at);
       q.set("X", ...rs);
       q.set("Y", ...ru);
-      q.set("Z", ...dir);
+      q.set("Z", ...axis);
       q.set("S", 1, 0, 0, 0);
       q.set("G", this.rotor, this.crank, this.spool, osc);
       const top2 = !!g2.tackle.thumb, rv = top2 ? this.good("castreel", castReel) : this.reel;
       q.set("Q", top2 ? CAST_AXIS : AXIS, top2 ? 0 : CRANK, 0);
       if (!pole) gl.bindVertexArray(rv.vao);
       if (!pole) gl.drawElements(gl.TRIANGLES, rv.n, gl.UNSIGNED_INT, 0);
-      const roll = top2 ? add4(add4(add4(at, ru, CAST_AXIS + 15e-4), dir, 0.0295), rs, 0.012 * Math.sin(this.crank * 0.8)) : add4(add4(add4(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), dir, 0.055);
+      const roll = top2 ? add4(add4(add4(at, ru, CAST_AXIS + 15e-4), axis, 0.0295), rs, 0.012 * Math.sin(this.crank * 0.8)) : add4(add4(add4(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), axis, 0.055);
       const tip = eyes[eyes.length - 1], gone = g2.phase === "einde", b0 = g2.bait, half = b0.cm * 52e-4;
       let lp, lz, water3 = 0, big = 1;
       if (!out2) {
@@ -6530,6 +6622,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
         case "brasem":
         case "karper":
         case "meerval":
+        case "snoekbaars":
+        case "roofblei":
           return this.good(id, () => fishMesh(id));
         case "blik":
           return this.good("blik", tin);
@@ -7303,6 +7397,8 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     ["karperhengel", 320, 160],
     ["meervalhengel", 320, 160],
     ["karper", 520, 220],
+    ["snoekbaars", 480, 170],
+    ["roofblei", 480, 190],
     ["meerval", 640, 200],
     ["brood", 220, 160],
     ["doosje", 220, 160],
@@ -7371,7 +7467,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
   var rare = () => legendFor(career.legends, place.id, view?.scene.id ?? "goud", bait.id);
   function rig() {
     let g2;
-    for (let i = pond.fish.length; i--; ) if (LEGENDS.some((l2) => l2.fish === "snoek" && l2.cm === pond.fish[i].pike.length)) pond.fish.splice(i, 1);
+    for (let i = pond.fish.length; i--; ) if (LEGENDS.some((l2) => l2.cm === pond.fish[i].pike.length)) pond.fish.splice(i, 1);
     pond.luck = Math.min(1.5, career.dry.big * 0.08);
     slipStart();
     if (isGroundRod(rod)) {
@@ -8168,7 +8264,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
       el("h3", "Opdrachten"),
       ...open.map((q) => {
         const d = el("div", "", "", document.createTextNode(q.text));
-        const n = q.id === "drie" ? career.streak : q.id === "soorten" ? Object.keys(career.top).filter((k) => k !== "snoek" && !isBig(k)).length : -1;
+        const n = q.id === "drie" ? career.streak : q.id === "soorten" ? Object.keys(career.top).filter((k) => whiteOf(k)).length : -1;
         if (n >= 0) d.append(el("div", "", "pips", ...[0, 1, 2].map((i) => el("i", "", i < n ? "hit" : ""))));
         return el("div", "", "quest", photo(q.art), d, sum(q.pay));
       }),
@@ -8271,7 +8367,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     };
     to.replaceChildren(...career.catches.length ? career.catches.map((c) => {
       const p = photo(c.fish), n = el("b", c.fish === "snoek" ? `${c.cm} cm` : `${NAMES[c.fish]} ${c.cm} cm`);
-      p.className = c.fish === "snoek" || isBig(c.fish) ? "pike" : "pike white";
+      p.className = !whiteOf(c.fish) ? "pike" : "pike white";
       p.style.width = `${Math.min(1, c.cm / RULE) * 100}%`;
       if (c.cm === career.top[c.fish]) n.append(icon("star"));
       return el("div", "", "fish", ruler(document.createElementNS("http://www.w3.org/2000/svg", "svg")), p, n, el("span", `${weight(c.kg)}, ${date(c.day)}`));
@@ -8462,7 +8558,7 @@ void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(F+R*n.x/K.x+U*n.y/K.y); float az=
     }
     if (playing && pond.swim) {
       pond.swim.sky = view.scene.id;
-      pond.swim.step(dt, pond.fish);
+      pond.swim.step(dt, [...pond.fish, ...pond.hunters.flatMap((f2) => f2.species === "roofblei" ? [f2, f2, f2] : [])]);
       for (const s of pond.swim.signs.splice(0)) {
         const d = Math.hypot(s.x - stand.x, s.z - stand.z);
         if (d > 38) continue;

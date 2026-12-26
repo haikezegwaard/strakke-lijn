@@ -28,7 +28,7 @@ const ENV_W = 4096, ENV_H = 1024, TILES = 32;
 interface Vao { vao: WebGLVertexArrayObject; n: number; lo: V3; hi: V3 }
 const halfSize = (m: Vao) => Math.hypot(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2]) / 2;
 /** Alles wat je in de winkel, de koffer of het vangstboek ziet. */
-const KIND: Record<SpeciesId, number> = { snoek: 0, blankvoorn: 1, rietvoorn: 2, baars: 3, brasem: 4, karper: 5, meerval: 6 };
+const KIND: Record<SpeciesId, number> = { snoek: 0, blankvoorn: 1, rietvoorn: 2, baars: 3, brasem: 4, karper: 5, meerval: 6, snoekbaars: 7, roofblei: 8 };
 const isFish = (id: string): id is SpeciesId => id in KIND;
 export type Product = Lure['id'] | SpeciesId | 'blik' | 'bakje' | 'doosje' | 'broodje' | 'lokvoer' | 'elastiek' | 'schepnet' | 'bril' | RodId | 'staal' | 'lijn' | 'molen' | 'boot' | 'anker' | 'diepte' | 'riem' | 'zak' | 'emmer';
 /** Mooiste kant voor de foto (draaiing, kanteling) en of het op de toonbank staat. */
@@ -37,7 +37,7 @@ const POSE: Record<Product, { yaw: number; tilt: number; stand: boolean; up?: bo
   kikker: { yaw: 0.95, tilt: 0.1, stand: false }, jerk: { yaw: 1.3, tilt: 0.1, stand: false }, brood: { yaw: 2.8, tilt: 0, stand: false, up: true }, doosje: { yaw: 0.4, tilt: 0, stand: true }, broodje: { yaw: 0.7, tilt: 0, stand: true }, lokvoer: { yaw: 0.35, tilt: 0, stand: true }, elastiek: { yaw: 0.55, tilt: 0, stand: true }, schepnet: { yaw: 1.05, tilt: 0.1, stand: false }, bril: { yaw: 0.45, tilt: 0, stand: true },
   maden: { yaw: 3.0, tilt: 0, stand: false, up: true }, mais: { yaw: 2.8, tilt: 0, stand: false, up: true }, worm: { yaw: 3.1, tilt: 0, stand: false, up: true }, blik: { yaw: 0.75, tilt: 0, stand: true }, bakje: { yaw: 0.3, tilt: 0, stand: true }, werphengel: { yaw: 1.25, tilt: 0.06, stand: false }, baitcaster: { yaw: 1.05, tilt: 0.12, stand: false }, bamboe: { yaw: 1.25, tilt: 0.05, stand: false }, carbon: { yaw: 1.2, tilt: 0.05, stand: false },
   blankvoorn: { yaw: Math.PI / 2, tilt: 0, stand: false }, rietvoorn: { yaw: Math.PI / 2, tilt: 0, stand: false }, baars: { yaw: Math.PI / 2, tilt: 0, stand: false }, brasem: { yaw: Math.PI / 2, tilt: 0, stand: false },
-  karper: { yaw: Math.PI / 2, tilt: 0, stand: false }, meerval: { yaw: Math.PI / 2, tilt: 0, stand: false }, baarsshad: { yaw: 1.3, tilt: 0.08, stand: false }, swimbait: { yaw: 1.25, tilt: 0.08, stand: false }, glide: { yaw: 1.3, tilt: 0.08, stand: false }, boilie: { yaw: 2.9, tilt: 0, stand: false, up: true }, tros: { yaw: 3.0, tilt: 0, stand: false, up: true }, zak: { yaw: 0.35, tilt: 0, stand: true }, emmer: { yaw: 0.4, tilt: 0, stand: true }, karperhengel: { yaw: 1.25, tilt: 0.06, stand: false }, meervalhengel: { yaw: 1.05, tilt: 0.1, stand: false },
+  snoekbaars: { yaw: Math.PI / 2, tilt: 0, stand: false }, roofblei: { yaw: Math.PI / 2, tilt: 0, stand: false }, karper: { yaw: Math.PI / 2, tilt: 0, stand: false }, meerval: { yaw: Math.PI / 2, tilt: 0, stand: false }, baarsshad: { yaw: 1.3, tilt: 0.08, stand: false }, swimbait: { yaw: 1.25, tilt: 0.08, stand: false }, glide: { yaw: 1.3, tilt: 0.08, stand: false }, boilie: { yaw: 2.9, tilt: 0, stand: false, up: true }, tros: { yaw: 3.0, tilt: 0, stand: false, up: true }, zak: { yaw: 0.35, tilt: 0, stand: true }, emmer: { yaw: 0.4, tilt: 0, stand: true }, karperhengel: { yaw: 1.25, tilt: 0.06, stand: false }, meervalhengel: { yaw: 1.05, tilt: 0.1, stand: false },
   staal: { yaw: 0.35, tilt: 0, stand: true }, lijn: { yaw: 0.6, tilt: 0, stand: true }, molen: { yaw: 2.2, tilt: 0, stand: true }, boot: { yaw: 0.95, tilt: 0, stand: true }, anker: { yaw: 0.4, tilt: 0, stand: true }, diepte: { yaw: -0.35, tilt: 0, stand: true }, snoek: { yaw: Math.PI / 2, tilt: 0, stand: false }, riem: { yaw: 1.2, tilt: 0.3, stand: false },
 };
 /** Hoekverschil in het bereik -pi..pi. */
@@ -518,7 +518,7 @@ export class View {
     const jit = g.phase === 'aanbeet' && !pole ? 0.05 * Math.sin(time * 38) : 0, b = this.bend.x + jit;
     // Kromme: de richting draait naar de top toe steeds verder naar de lijn
     const deepBend = 2.6 - 1.15 * clamp(b / 2.6, 0, 1), N = 40, pts: V3[] = [hand]; let p = hand;
-    for (let i = 1; i <= N; i++) { const t = i / N, k = b * Math.pow(t, deepBend); p = add(p, norm(add(dir, pull, k)), len / N); pts.push(p); }
+    for (let i = 1; i <= N; i++) { const t = i / N, k = b * Math.pow(pole ? t : Math.max(0, (t - 0.12) / 0.88), deepBend); p = add(p, norm(add(dir, pull, k)), len / N); pts.push(p); }
     const v: number[] = [], seg = 10;
     const ringAt = (c: V3, d: V3, r: number, t: number, kind: number) => { const s = norm(cross([0, 1, 0], d)), u = cross(d, s); return Array.from({ length: seg + 1 }, (_, j) => { const a = (j / seg) * 6.2832, n = add([s[0] * Math.cos(a), s[1] * Math.cos(a), s[2] * Math.cos(a)], u, Math.sin(a)); return [...add(c, n, r), ...n, t, kind]; }); };
     const loft = (a: number[][], c: number[][]) => { for (let j = 0; j < seg; j++) v.push(...a[j], ...c[j], ...a[j + 1], ...a[j + 1], ...c[j], ...c[j + 1]); };
@@ -536,10 +536,11 @@ export class View {
     cam(this.p.tube); this.p.tube.set('stok', pole ? (pole.len > 6 ? 2 : 1) : 0); gl.bindVertexArray(this.tube.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.tube.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, v.length / 8);
 
     // Molen onder het handvat, en de lijnrol waar de lijn vandaan komt
-    const at = add(hand, dir, 0.63), rs = norm(cross([0, 1, 0], dir)), ru = cross(dir, rs), osc = 0.006 * Math.sin(this.crank * 0.8);
-    cam(this.p.prop); const q = this.p.prop; q.sampler('env', 0); q.set('P', ...at); q.set('X', ...rs); q.set('Y', ...ru); q.set('Z', ...dir); q.set('S', 1, 0, 0, 0);
+    // Hij zit op de hengel vast: plek en stand komen van de kromme zelf, dus hij buigt en draait mee
+    const sit = (0.63 / len) * N, s0 = Math.floor(sit), at = add(pts[s0], add(pts[s0 + 1], pts[s0], -1), sit - s0), axis = norm(add(pts[s0 + 2], pts[s0 - 1], -1)), rs = norm(cross([0, 1, 0], axis)), ru = cross(axis, rs), osc = 0.006 * Math.sin(this.crank * 0.8);
+    cam(this.p.prop); const q = this.p.prop; q.sampler('env', 0); q.set('P', ...at); q.set('X', ...rs); q.set('Y', ...ru); q.set('Z', ...axis); q.set('S', 1, 0, 0, 0);
     q.set('G', this.rotor, this.crank, this.spool, osc); const top = !!g.tackle.thumb, rv = top ? this.good('castreel', castReel) : this.reel; q.set('Q', top ? CAST_AXIS : AXIS, top ? 0 : CRANK, 0); if (!pole) gl.bindVertexArray(rv.vao); if (!pole) gl.drawElements(gl.TRIANGLES, rv.n, gl.UNSIGNED_INT, 0);
-    const roll = top ? add(add(add(at, ru, CAST_AXIS + 0.0015), dir, 0.0295), rs, 0.012 * Math.sin(this.crank * 0.8)) : add(add(add(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), dir, 0.055);
+    const roll = top ? add(add(add(at, ru, CAST_AXIS + 0.0015), axis, 0.0295), rs, 0.012 * Math.sin(this.crank * 0.8)) : add(add(add(at, rs, 0.0335 * Math.cos(this.rotor)), ru, AXIS + 0.0335 * Math.sin(this.rotor)), axis, 0.055);
 
     // Lijn door de ogen en naar het aas
     const tip = eyes[eyes.length - 1], gone = g.phase === 'einde', b0 = g.bait, half = b0.cm * 0.0052;
@@ -623,7 +624,7 @@ export class View {
       case 'spinner': case 'lepel': case 'plug': case 'shad': case 'maden': case 'mais': case 'worm': case 'kikker': case 'jerk': case 'brood': case 'baarsshad': case 'swimbait': case 'glide': case 'boilie': case 'tros': return this.lures[id];
       case 'zak': return this.good(id, boilieBag); case 'emmer': return this.good(id, wormPail); case 'karperhengel': return this.good(id, () => castingRod('karper')); case 'meervalhengel': return this.good(id, () => castingRod('meerval'));
       case 'doosje': return this.good(id, maggotBox); case 'broodje': return this.good(id, loaf); case 'lokvoer': return this.good(id, groundbait); case 'elastiek': return this.good(id, elastic); case 'schepnet': return this.good(id, net); case 'bril': return this.good(id, shades);
-      case 'blankvoorn': case 'rietvoorn': case 'baars': case 'brasem': case 'karper': case 'meerval': return this.good(id, () => fishMesh(id));
+      case 'blankvoorn': case 'rietvoorn': case 'baars': case 'brasem': case 'karper': case 'meerval': case 'snoekbaars': case 'roofblei': return this.good(id, () => fishMesh(id));
       case 'blik': return this.good('blik', tin); case 'bakje': return this.good('bakje', tub); case 'werphengel': return this.good('werphengel', () => castingRod()); case 'baitcaster': return this.good('baitcaster', baitcastRod); case 'bamboe': return this.good('bamboe', bambooRod); case 'carbon': return this.good('carbon', carbonRod);
       case 'boot': return this.hull; case 'riem': return this.oarV; case 'snoek': return this.fish;
       case 'molen': return this.good('molen11', () => reel(true, true)); case 'lijn': return this.good('lijn', lineSpool); case 'staal': return this.good('staal', leader); case 'anker': return this.good('anker', anchor); default: return this.good('diepte', sounder);
